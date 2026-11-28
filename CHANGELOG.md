@@ -8,6 +8,12 @@ scheme in which packs must come from the same `major.minor` version as the libra
 
 ## Unreleased
 
+### Zig package
+
+- The Zig package is 0.1.2 (tag `zig-v0.1.2`), the last version for Zig 0.16. No code changes.
+  Zig package versions are tagged `zig-v<version>`; the `v<version>` tags are the npm
+  package's.
+
 ### Fixed
 
 - `decimal()` accepted a sign in the middle of a number and moved it to the front: `'1-2'`
