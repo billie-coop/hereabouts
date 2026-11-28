@@ -11,10 +11,11 @@ in [`conformance/`](../conformance) (about 107,000), so the two give the same an
 ## Using it as a package
 
 The repo's root is the package: its `build.zig.zon` keeps only `zig/src`, `zig/packs` and the
-licence, so the conformance cases and the TypeScript stay out. Pin a commit:
+licence, so the conformance cases and the TypeScript stay out. Pin a Zig package tag
+(`zig-v<version>`; the `v<version>` tags are the npm package's) or a commit:
 
 ```sh
-zig fetch --save=hereabouts https://github.com/billie-coop/hereabouts/archive/<commit>.tar.gz
+zig fetch --save=hereabouts https://github.com/billie-coop/hereabouts/archive/refs/tags/zig-v0.1.2.tar.gz
 ```
 
 ```zig
