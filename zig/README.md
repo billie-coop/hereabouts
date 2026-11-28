@@ -3,7 +3,7 @@
 A port of [hereabouts](../README.md) to Zig, with no dependencies beyond the standard library.
 It covers the whole TypeScript library: exact decimal math, number, currency, unit and date
 formatting, calendars, time zones, plurals, ICU messages, language tags, locale matching and
-unit conversion. Needs Zig 0.16.
+unit conversion. Needs Zig 0.17.1.
 
 The TypeScript in `packages/hereabouts` is the reference. Both test suites run the shared cases
 in [`conformance/`](../conformance) (about 107,000), so the two give the same answers.
@@ -15,8 +15,10 @@ licence, so the conformance cases and the TypeScript stay out. Pin a Zig package
 (`zig-v<version>`; the `v<version>` tags are the npm package's) or a commit:
 
 ```sh
-zig fetch --save=hereabouts https://github.com/billie-coop/hereabouts/archive/refs/tags/zig-v0.1.2.tar.gz
+zig fetch --save=hereabouts https://github.com/billie-coop/hereabouts/archive/refs/tags/zig-v0.2.0.tar.gz
 ```
+
+`zig-v0.2.0` and later need Zig 0.17.1; `zig-v0.1.2` is the last version for Zig 0.16.
 
 ```zig
 const dep = b.dependency("hereabouts", .{ .target = target, .optimize = optimize });

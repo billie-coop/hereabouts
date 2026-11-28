@@ -25,8 +25,8 @@ pub const NumberSymbols = struct {
     /// Read the symbols vector ([number-symbol]) of a bundle.
     pub fn read(arrow: VectorArrow, bundle: *const Bundle) NumberSymbols {
         var s: NumberSymbols = .{};
-        inline for (std.meta.fields(NumberSymbols), @import("../types/numbers.zig").number_symbol_names) |f, key| {
-            @field(s, f.name) = arrow.get(bundle, &.{key});
+        inline for (@typeInfo(NumberSymbols).@"struct".field_names, @import("../types/numbers.zig").number_symbol_names) |name, key| {
+            @field(s, name) = arrow.get(bundle, &.{key});
         }
         return s;
     }
@@ -48,8 +48,8 @@ pub const CurrencySpacing = struct {
     pub fn read(arrow: VectorArrow, bundle: *const Bundle) CurrencySpacing {
         var s: CurrencySpacing = .{};
         inline for (.{ "before", "after" }) |pos| {
-            inline for (std.meta.fields(CurrencySpacingPatterns), .{ "currencyMatch", "surroundingMatch", "insertBetween" }) |f, key| {
-                @field(@field(s, pos), f.name) = arrow.get(bundle, &.{ pos, key });
+            inline for (@typeInfo(CurrencySpacingPatterns).@"struct".field_names, .{ "currencyMatch", "surroundingMatch", "insertBetween" }) |name, key| {
+                @field(@field(s, pos), name) = arrow.get(bundle, &.{ pos, key });
             }
         }
         return s;

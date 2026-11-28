@@ -173,7 +173,7 @@ fn arguments(a: Allocator, v: Value) ![]M.Argument {
 
 fn codeFromJson(a: Allocator, v: Value) !M.MessageCode {
     const x = v.array.items;
-    switch (@as(M.MessageOpType, @enumFromInt(x[0].integer))) {
+    switch (@as(M.MessageOpType, @fromBackingInt(@intCast(x[0].integer)))) {
         .text => return .{ .text = x[1].string },
         .arg => return .{ .arg = argument(x[1]) },
         .plural => {
@@ -181,9 +181,9 @@ fn codeFromJson(a: Allocator, v: Value) !M.MessageCode {
             const choices = try a.alloc(M.PluralChoice, cs.len);
             for (cs, choices) |c, *o| {
                 const y = c.array.items;
-                o.* = .{ .type = @enumFromInt(y[0].integer), .value = y[1].string, .code = try codeFromJson(a, y[2]) };
+                o.* = .{ .type = @fromBackingInt(@intCast(y[0].integer)), .value = y[1].string, .code = try codeFromJson(a, y[2]) };
             }
-            return .{ .plural = .{ .args = try arguments(a, x[1]), .offset = num(x[2]), .type = @enumFromInt(x[3].integer), .choices = choices } };
+            return .{ .plural = .{ .args = try arguments(a, x[1]), .offset = num(x[2]), .type = @fromBackingInt(@intCast(x[3].integer)), .choices = choices } };
         },
         .select => {
             const cs = x[2].array.items;
@@ -228,7 +228,7 @@ fn expectStr(want: Value, got: []const u8) !void {
 
 fn expectCode(want: Value, got: M.MessageCode) !void {
     const x = want.array.items;
-    const op: M.MessageOpType = @enumFromInt(x[0].integer);
+    const op: M.MessageOpType = @fromBackingInt(@intCast(x[0].integer));
     if (op != std.meta.activeTag(got)) return fail("code: want op {s}, got {s}", .{ @tagName(op), @tagName(std.meta.activeTag(got)) });
     switch (got) {
         .text => |s| try expectStr(x[1], s),
@@ -236,12 +236,12 @@ fn expectCode(want: Value, got: M.MessageCode) !void {
         .plural => |p| {
             try expectArguments(x[1], p.args);
             if (num(x[2]) != p.offset) return fail("offset: want {d}, got {d}", .{ num(x[2]), p.offset });
-            if (x[3].integer != @intFromEnum(p.type)) return fail("plural type differs", .{});
+            if (x[3].integer != @backingInt(p.type)) return fail("plural type differs", .{});
             const cs = x[4].array.items;
             if (cs.len != p.choices.len) return fail("plural choices: want {d}, got {d}", .{ cs.len, p.choices.len });
             for (cs, p.choices) |c, g| {
                 const y = c.array.items;
-                if (y[0].integer != @intFromEnum(g.type)) return fail("choice type differs", .{});
+                if (y[0].integer != @backingInt(g.type)) return fail("choice type differs", .{});
                 try expectStr(y[1], g.value);
                 try expectCode(y[2], g.code);
             }
@@ -276,7 +276,7 @@ fn expectDecimal(want: Value, got: D.Decimal) !void {
     const o = want.object;
     const data = o.get("data").?.array.items;
     var same = data.len == got.data.len and o.get("sign").?.integer == got.sign and
-        o.get("exp").?.integer == got.exp and o.get("flag").?.integer == @intFromEnum(got.flag);
+        o.get("exp").?.integer == got.exp and o.get("flag").?.integer == @backingInt(got.flag);
     if (same) {
         for (data, got.data) |x, y| {
             if (x.integer != y) same = false;

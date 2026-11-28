@@ -50,8 +50,8 @@ pub const CalendarDateFields = struct {
     /// These fields with `over`'s non-null fields laid on top (`{ ...self, ...over }`).
     pub fn merge(self: CalendarDateFields, over: CalendarDateFields) CalendarDateFields {
         var r = self;
-        inline for (std.meta.fields(CalendarDateFields)) |f| {
-            if (@field(over, f.name)) |v| @field(r, f.name) = v;
+        inline for (@typeInfo(CalendarDateFields).@"struct".field_names) |f_name| {
+            if (@field(over, f_name)) |v| @field(r, f_name) = v;
         }
         return r;
     }

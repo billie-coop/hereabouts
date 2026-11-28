@@ -50,8 +50,9 @@ pub const Locale = struct {
 /// Parses a language tag and resolves it, substituting aliases and adding likely subtags.
 /// A tag with no language, script or region stays undefined ('und'), without extensions.
 pub fn resolveLocaleId(gpa: Allocator, id: []const u8) Allocator.Error!Locale {
-    var sfa = std.heap.stackFallback(512, gpa);
-    const tmp = sfa.get();
+    var buf: [512]u8 = undefined;
+    var bfa: std.heap.BufferFirstAllocator = .init(&buf, gpa);
+    const tmp = bfa.allocator();
     const parsed = try lt.parseLanguageTag(tmp, id);
     defer parsed.deinit(tmp);
     var tag: LanguageTag = .{};

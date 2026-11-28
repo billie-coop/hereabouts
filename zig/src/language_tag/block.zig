@@ -13,7 +13,7 @@ pub const alignment = @alignOf(Extension);
 pub fn canonical(field: lt.Field, value: ?[]const u8) ?[]const u8 {
     const v = value orelse return null;
     if (field == .language and std.mem.eql(u8, v, "root")) return null;
-    if (std.mem.eql(u8, v, lt.undefined_values[@intFromEnum(field)])) return null;
+    if (std.mem.eql(u8, v, lt.undefined_values[@backingInt(field)])) return null;
     if (v.len == 0) return null;
     return v;
 }

@@ -80,8 +80,7 @@ pub fn build(b: *std.Build) void {
     test_all.dependOn(&run_shipped.step);
 
     for (suites) |name| {
-        const zig_name = b.dupe(name);
-        std.mem.replaceScalar(u8, zig_name, '-', '_');
+        const zig_name = std.mem.replaceOwned(u8, b.allocator, name, "-", "_") catch @panic("OOM");
 
         // The cases live outside this package. Copy them next to a small generated file that
         // embeds them, so the test can import them as a module.

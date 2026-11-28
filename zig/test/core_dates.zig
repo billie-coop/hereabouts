@@ -52,19 +52,19 @@ fn fill(comptime T: type, v: V) T {
         const key = snake(e.key_ptr.*);
         const x = e.value_ptr.*;
         if (x == .null) continue;
-        inline for (std.meta.fields(T)) |f| if (eq(key, f.name)) {
-            const C = switch (@typeInfo(f.type)) {
+        inline for (@typeInfo(T).@"struct".field_names, @typeInfo(T).@"struct".field_types) |f_name, f_type| if (eq(key, f_name)) {
+            const C = switch (@typeInfo(f_type)) {
                 .optional => |c| c.child,
-                else => f.type,
+                else => f_type,
             };
             switch (@typeInfo(C)) {
-                .bool => @field(o, f.name) = x.bool,
-                .int => @field(o, f.name) = @intCast(int(x)),
-                .pointer => @field(o, f.name) = x.string,
+                .bool => @field(o, f_name) = x.bool,
+                .int => @field(o, f_name) = @intCast(int(x)),
+                .pointer => @field(o, f_name) = x.string,
                 .@"enum" => {
-                    if (C == core.types.general.ContextType) @field(o, f.name) = C.fromString(x.string) orelse unreachable else @field(o, f.name) = std.meta.stringToEnum(C, x.string) orelse unreachable;
+                    if (C == core.types.general.ContextType) @field(o, f_name) = C.fromString(x.string) orelse unreachable else @field(o, f_name) = std.meta.stringToEnum(C, x.string) orelse unreachable;
                 },
-                .@"struct" => @field(o, f.name) = fill(C, x),
+                .@"struct" => @field(o, f_name) = fill(C, x),
                 else => unreachable,
             }
         };
@@ -114,8 +114,8 @@ fn run(a: A, fw: *core.Framework, name: []const u8, args: []const V) !V {
     if (eq(name, "zoneIds")) return val(a, api.timeZoneIds(h.timezone.defaultDatabase));
     if (eq(name, "quantity")) {
         var p: core.calendars.TimePeriod = .{};
-        inline for (std.meta.fields(@TypeOf(p))) |f| {
-            if (get(args[0], f.name)) |v| @field(p, f.name) = number(v);
+        inline for (@typeInfo(@TypeOf(p)).@"struct".field_names) |f_name| {
+            if (get(args[0], f_name)) |v| @field(p, f_name) = number(v);
         }
         var array: std.array_list.Managed(V) = .init(a);
         for (try api.timePeriodToQuantity(a, p)) |q| try array.append(try val(a, .{ .unit = q.unit, .value = try h.decimal.toString(a, q.value) }));

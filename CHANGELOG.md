@@ -10,6 +10,8 @@ scheme in which packs must come from the same `major.minor` version as the libra
 
 ### Zig package
 
+- The Zig package is 0.2.0 (tag `zig-v0.2.0`) and needs Zig 0.17.1. Same API and results;
+  the sources are ported to 0.17's language and standard library. Use `zig-v0.1.2` with Zig 0.16.
 - The Zig package is 0.1.2 (tag `zig-v0.1.2`), the last version for Zig 0.16. No code changes.
   Zig package versions are tagged `zig-v<version>`; the `v<version>` tags are the npm
   package's.

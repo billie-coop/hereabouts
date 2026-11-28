@@ -295,7 +295,7 @@ pub fn parse(gpa: Allocator, str: []const u8) Allocator.Error!LanguageTag {
     for ([_]?[]const u8{ language, script, region, variant }) |v| {
         if (v) |x| layout.bytes += x.len;
     }
-    var counts = [_]u32{0} ** 128;
+    var counts = @as([128]u32, @splat(0));
     if (s.extensions) |start| {
         var it: Extensions = .{ .parts = start };
         while (it.next()) |g| {
@@ -324,7 +324,7 @@ pub fn parse(gpa: Allocator, str: []const u8) Allocator.Error!LanguageTag {
         e += 1;
     }
     if (s.extensions) |start| {
-        var filled = [_]u32{0} ** 128;
+        var filled = @as([128]u32, @splat(0));
         var it: Extensions = .{ .parts = start };
         while (it.next()) |g| {
             slots[g.prefix][filled[g.prefix]] = copyDashed(&c, g.text);

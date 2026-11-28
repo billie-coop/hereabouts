@@ -131,8 +131,8 @@ pub const CurrencyFractions = struct {
 /// The number options of any options struct above, for the number context.
 pub fn numberOptions(o: anytype) NumberFormatOptions {
     var r: NumberFormatOptions = .{};
-    inline for (std.meta.fields(NumberFormatOptions)) |f| {
-        if (@hasField(@TypeOf(o), f.name)) @field(r, f.name) = @field(o, f.name);
+    inline for (@typeInfo(NumberFormatOptions).@"struct".field_names) |f_name| {
+        if (@hasField(@TypeOf(o), f_name)) @field(r, f_name) = @field(o, f_name);
     }
     return r;
 }

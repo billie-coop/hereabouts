@@ -645,10 +645,10 @@ pub fn Typed(comptime source: []const Message) type {
             inline for (names) |n| {
                 if (!@hasField(Args, n)) @compileError("missing argument '" ++ n ++ "' for message: " ++ key);
             }
-            const fields = @typeInfo(Args).@"struct".fields;
-            var named: [fields.len]ev.NamedArg = undefined;
-            inline for (fields, 0..) |f, i| {
-                named[i] = .{ .name = f.name, .value = toArg(@field(args, f.name)) };
+            const field_names = @typeInfo(Args).@"struct".field_names;
+            var named: [field_names.len]ev.NamedArg = undefined;
+            inline for (field_names, 0..) |name, i| {
+                named[i] = .{ .name = name, .value = toArg(@field(args, name)) };
             }
             return translateImpl(gpa, t, locale, key, &named);
         }
