@@ -66,7 +66,7 @@ fn expectDecimal(want: Value, got: Decimal) !void {
     const exp = o.get("exp").?.integer;
     const flag = o.get("flag").?.integer;
     var same = data.len == got.data.len and sign == got.sign and exp == got.exp and
-        flag == @intFromEnum(got.flag);
+        flag == @backingInt(got.flag);
     if (same) {
         for (data, got.data) |x, y| {
             if (x.integer != y) same = false;
@@ -74,14 +74,14 @@ fn expectDecimal(want: Value, got: Decimal) !void {
     }
     if (!same) {
         return fail("decimal: want data={any} sign={d} exp={d} flag={d}; got data={any} sign={d} exp={d} flag={d}", .{
-            jsonInts(data), sign, exp, flag, got.data, got.sign, got.exp, @intFromEnum(got.flag),
+            jsonInts(data), sign, exp, flag, got.data, got.sign, got.exp, @backingInt(got.flag),
         });
     }
 }
 
 /// Up to 16 integers from a JSON array, for messages.
 fn jsonInts(xs: []const Value) [16]i64 {
-    var out = [_]i64{-1} ** 16;
+    var out = @as([16]i64, @splat(-1));
     for (xs, 0..) |x, i| {
         if (i >= 16) break;
         out[i] = x.integer;

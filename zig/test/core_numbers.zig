@@ -166,8 +166,8 @@ fn resolveIn(comptime T: type, v: *const T, segs: []const []const u8) ?Arrow {
         const child = v.get(segs[0]) orelse return null;
         return resolveIn(NSI, child, segs[1..]);
     }
-    inline for (std.meta.fields(T)) |f| {
-        if (eql(f.name, segs[0])) return resolveIn(f.type, &@field(v.*, f.name), segs[1..]);
+    inline for (@typeInfo(T).@"struct".field_names, @typeInfo(T).@"struct".field_types) |f_name, f_type| {
+        if (eql(f_name, segs[0])) return resolveIn(f_type, &@field(v.*, f_name), segs[1..]);
     }
     return null;
 }
@@ -303,9 +303,9 @@ fn partsCheck(want: Value, got: []Part) !void {
 
 fn symbolsJson(a: Allocator, s: anytype) !Value {
     var o: std.json.ObjectMap = .empty;
-    inline for (std.meta.fields(@TypeOf(s))) |f| {
-        const v = @field(s, f.name);
-        const key = try snakeToCamel(a, f.name);
+    inline for (@typeInfo(@TypeOf(s)).@"struct".field_names) |f_name| {
+        const v = @field(s, f_name);
+        const key = try snakeToCamel(a, f_name);
         if (@TypeOf(v) == []const u8) {
             if (v.len > 0) try o.put(a, key, .{ .string = v });
         } else {
@@ -320,7 +320,7 @@ fn patternJson(a: Allocator, p: core.parsing.number.NumberPattern) !Value {
     var nodes: std.json.Array = .init(a);
     for (p.nodes) |n| try nodes.append(switch (n) {
         .text => |s| .{ .string = s },
-        .field => |f| .{ .integer = @intFromEnum(f) },
+        .field => |f| .{ .integer = @backingInt(f) },
     });
     try o.put(a, "nodes", .{ .array = nodes });
     try o.put(a, "minInt", .{ .integer = p.min_int });

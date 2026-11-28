@@ -152,8 +152,9 @@ const Op = enum { aliases, resolve, add, remove };
 
 fn apply(gpa: Allocator, input: Input, op: Op) Allocator.Error!LanguageTag {
     // A parsed input is temporary: keep it on the stack when it fits.
-    var sfa = std.heap.stackFallback(512, gpa);
-    const tmp = sfa.get();
+    var buf: [512]u8 = undefined;
+    var bfa: std.heap.BufferFirstAllocator = .init(&buf, gpa);
+    const tmp = bfa.allocator();
     const src = try Source.init(tmp, input);
     defer src.done(tmp);
     const tag = src.tag;

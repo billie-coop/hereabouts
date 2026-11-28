@@ -52,5 +52,5 @@ pub const Fields = [FIELD_COUNT]f64;
 
 /// Fresh, zeroed fields.
 pub fn emptyFields() Fields {
-    return [_]f64{0} ** FIELD_COUNT;
+    return @as([FIELD_COUNT]f64, @splat(0));
 }

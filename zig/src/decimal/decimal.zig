@@ -137,7 +137,7 @@ fn constant(comptime s: []const u8) Decimal {
             }
         }
         const nw = (nd + 6) / 7;
-        var words = [_]u32{0} ** nw;
+        var words = @as([nw]u32, @splat(0));
         for (0..nd) |i| {
             words[i / 7] += @as(u32, digits[nd - 1 - i]) * @as(u32, @intCast(math.POWERS10[i % 7]));
         }

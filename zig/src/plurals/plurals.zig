@@ -96,13 +96,13 @@ pub fn ordinal(rules: PluralRules, d: Decimal) Category {
 /// Plural category of the range `start` to `end`. (pluralRange)
 pub fn range(rules: PluralRules, start: Decimal, end: Decimal) Category {
     switch (rules.ranges) {
-        .all => |cat| return @enumFromInt(cat),
+        .all => |cat| return @fromBackingInt(@intCast(cat)),
         .map => |entries| {
-            const s = @intFromEnum(evaluate(ops.numberOperands(start, 0), rules.cardinals));
-            const e = @intFromEnum(evaluate(ops.numberOperands(end, 0), rules.cardinals));
+            const s = @backingInt(evaluate(ops.numberOperands(start, 0), rules.cardinals));
+            const e = @backingInt(evaluate(ops.numberOperands(end, 0), rules.cardinals));
             const key = (@as(u16, 1) << @intCast(s) << 5) + (@as(u16, 1) << @intCast(e));
             for (entries) |entry| {
-                if (entry[0] == key) return @enumFromInt(entry[1]);
+                if (entry[0] == key) return @fromBackingInt(@intCast(entry[1]));
             }
             return .other;
         },
@@ -111,7 +111,7 @@ pub fn range(rules: PluralRules, start: Decimal, end: Decimal) Category {
 
 fn evaluate(o: NumberOperands, rules: []const Rule) Category {
     for (rules) |rule| {
-        if (execute(o, rule.conditions)) return @enumFromInt(rule.category);
+        if (execute(o, rule.conditions)) return @fromBackingInt(@intCast(rule.category));
     }
     return .other;
 }

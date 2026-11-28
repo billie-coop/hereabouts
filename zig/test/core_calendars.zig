@@ -35,9 +35,9 @@ fn flag(v: Value, key: []const u8) bool {
 }
 fn fields(v: Value) C.CalendarDateFields {
     var f: C.CalendarDateFields = .{};
-    inline for (std.meta.fields(C.CalendarDateFields)) |s| {
-        if (v.object.get(if (comptime eql(s.name, "zone_id")) "zoneId" else s.name)) |x| {
-            @field(f, s.name) = if (comptime eql(s.name, "zone_id")) x.string else int(x);
+    inline for (@typeInfo(C.CalendarDateFields).@"struct".field_names) |s_name| {
+        if (v.object.get(if (comptime eql(s_name, "zone_id")) "zoneId" else s_name)) |x| {
+            @field(f, s_name) = if (comptime eql(s_name, "zone_id")) x.string else int(x);
         }
     }
     return f;

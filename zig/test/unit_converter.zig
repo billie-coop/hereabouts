@@ -116,7 +116,7 @@ fn expectDecimal(want: Value, got: Decimal) !void {
     const exp = o.get("exp").?.integer;
     const flag = o.get("flag").?.integer;
     var same = data.len == got.data.len and sign == got.sign and exp == got.exp and
-        flag == @intFromEnum(got.flag);
+        flag == @backingInt(got.flag);
     if (same) {
         for (data, got.data) |x, y| {
             if (x.integer != y) same = false;
@@ -126,7 +126,7 @@ fn expectDecimal(want: Value, got: Decimal) !void {
         std.debug.print("    decimal: want data=", .{});
         for (data) |x| std.debug.print("{d},", .{x.integer});
         std.debug.print(" sign={d} exp={d} flag={d}\n             got data={any} sign={d} exp={d} flag={d}\n", .{
-            sign, exp, flag, got.data, got.sign, got.exp, @intFromEnum(got.flag),
+            sign, exp, flag, got.data, got.sign, got.exp, @backingInt(got.flag),
         });
         return error.Mismatch;
     }

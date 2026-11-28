@@ -211,7 +211,7 @@ fn orUndefined(v: ?[]const u8, field: Field) []const u8 {
     if (v) |s| {
         if (s.len > 0) return s;
     }
-    return undefined_values[@intFromEnum(field)];
+    return undefined_values[@backingInt(field)];
 }
 
 fn extLess(exts: []const Extension, a: usize, b: usize) bool {

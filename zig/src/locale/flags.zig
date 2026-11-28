@@ -125,8 +125,9 @@ pub fn subdivisionFlag(subdivision: []const u8) ?[]const u8 {
 /// 'ja' gives 🇯🇵 and 'en' gives 🇺🇸; old region codes are replaced first ('en-UK' gives 🇬🇧).
 /// Null when the region has no flag ('es-419', 'eo').
 pub fn localeFlag(gpa: Allocator, locale: resolver.Input) Allocator.Error!?[]const u8 {
-    var sfa = std.heap.stackFallback(1024, gpa);
-    const tmp = sfa.get();
+    var buf: [1024]u8 = undefined;
+    var bfa: std.heap.BufferFirstAllocator = .init(&buf, gpa);
+    const tmp = bfa.allocator();
     const tag = switch (locale) {
         .id => |s| try lt.parseLanguageTag(tmp, s),
         .tag => |t| t,

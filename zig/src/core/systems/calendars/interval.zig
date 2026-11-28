@@ -72,7 +72,7 @@ pub const TimePeriodFieldFlag = struct {
     pub const MILLIS: u8 = 128;
 
     pub fn of(f: TimePeriodField) u8 {
-        return @as(u8, 1) << @intFromEnum(f);
+        return @as(u8, 1) << @backingInt(f);
     }
 };
 
