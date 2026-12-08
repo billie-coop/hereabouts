@@ -1,5 +1,5 @@
+import { seaq } from '@billie-coop/seaq';
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { seaq } from 'seaq';
 
 /** One choice in a {@link SearchSelect}. */
 export interface SearchItem {

@@ -10,8 +10,8 @@ import {
   type LocaleData,
 } from '@billie-coop/hereabouts';
 import { useEffect, useState } from 'react';
-import { loadLocale } from '../locale';
 import { rich, type T } from '../i18n';
+import { loadLocale } from '../locale';
 import { attempt, Example, Field, q, Section, Select } from '../ui';
 
 export const Numbers = ({ cldr, t }: { cldr: LocaleData; t: T }) => {

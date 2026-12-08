@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+
+    # mise.toml pins Node 24; the matrix overrides it for every step.
+    env:
+      MISE_NODE_VERSION: ${{ matrix.node }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install tools with mise
+        uses: jdx/mise-action@v5
+
+      - name: Enable Corepack (Yarn from packageManager)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # The build comes first: tests and the API reports read the built output
+      # and the resource packs.
+      - name: Build
+        run: yarn build
+
+      - name: Lint
+        run: yarn lint
+
+      - name: API reports
+        run: yarn api
+
+      - name: Test
+        run: yarn test
+
+  zig:
+    name: Zig (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install tools with mise
+        uses: jdx/mise-action@v5
+
+      - name: Enable Corepack (Yarn from packageManager)
+        run: corepack enable
+
+      - name: Check formatting
+        run: zig fmt --check build.zig zig
+
+      # The Zig tests load the resource packs that the TypeScript build writes,
+      # and check that zig/packs/en.json matches the built one.
+      - name: Build the resource packs
+        run: |
+          yarn install --immutable
+          yarn build
+
+      - name: Test
+        working-directory: zig
+        run: zig build test --summary all

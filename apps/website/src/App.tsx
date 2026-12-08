@@ -1,10 +1,10 @@
 import { cldrVersion, type LocaleData, systemTimeZone, timeZoneIds } from '@billie-coop/hereabouts';
 import { useEffect, useMemo, useState } from 'react';
+import { Docs } from './Docs';
 import { pageLanguage, translatorFor } from './i18n';
 import { cldrDataVersion, initialLocale, LOCALES, loadLocale } from './locale';
 import { localeDetail, localeItems, zoneDetail, zoneItems } from './pickers';
 import { SearchSelect } from './SearchSelect';
-import { Docs } from './Docs';
 import { Dates } from './sections/Dates';
 import { DecimalMath } from './sections/DecimalMath';
 import { Matching } from './sections/Matching';
@@ -95,11 +95,11 @@ export const App = () => {
       </a>
       <header className="site-header">
         <div className="site-container header-inner">
-          <a href="#" className="site-brand">
+          <a href="#top" className="site-brand">
             hereabouts<span>by Billie co-op</span>
           </a>
           <nav aria-label="Main navigation">
-            <a href="#" aria-current={!docs ? 'page' : undefined}>
+            <a href="#top" aria-current={!docs ? 'page' : undefined}>
               Overview
             </a>
             <a href="#docs" aria-current={docs ? 'page' : undefined}>

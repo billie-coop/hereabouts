@@ -34,10 +34,11 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v6
 
-      - name: Setup toolchain with Proto
-        uses: moonrepo/setup-toolchain@v0
-        with:
-          auto-install: true
+      - name: Install tools with mise
+        uses: jdx/mise-action@v5
+
+      - name: Enable Corepack (Yarn from packageManager)
+        run: corepack enable
 
       - name: Get yarn cache directory
         id: yarn-config

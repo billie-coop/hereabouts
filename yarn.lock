@@ -287,6 +287,13 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@billie-coop/seaq@npm:2.0.0":
+  version: 2.0.0
+  resolution: "@billie-coop/seaq@npm:2.0.0"
+  checksum: 10c0/b1e1016469525d5b31c5b8c0865f5a582dd8485d814c408861df792add265e4c4973a8a063299d0fbebc75b16cfeccb1d5cd0c97f96e5f5527ee8dd31afed82a
+  languageName: node
+  linkType: hard
+
 "@biomejs/biome@npm:2.5.9":
   version: 2.5.9
   resolution: "@biomejs/biome@npm:2.5.9"
@@ -6088,13 +6095,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"seaq@npm:2.0.0-rc.2":
-  version: 2.0.0-rc.2
-  resolution: "seaq@npm:2.0.0-rc.2"
-  checksum: 10c0/b04ec73655e11c07792c353247845507b1bd6af4fd212463fc4e98066afcd6f126f3653a1db73075a6dbdacf74a0693de530846812e237e5fcc3eb899956e2e0
-  languageName: node
-  linkType: hard
-
 "semver@npm:7.8.1":
   version: 7.8.1
   resolution: "semver@npm:7.8.1"
@@ -7230,13 +7230,13 @@ __metadata:
   resolution: "website@workspace:apps/website"
   dependencies:
     "@billie-coop/hereabouts": "workspace:*"
+    "@billie-coop/seaq": "npm:2.0.0"
     "@tailwindcss/vite": "npm:4.2.1"
     "@types/react": "npm:^19.2.0"
     "@types/react-dom": "npm:^19.2.0"
     "@vitejs/plugin-react": "npm:5.1.0"
     react: "npm:19.2.3"
     react-dom: "npm:19.2.3"
-    seaq: "npm:2.0.0-rc.2"
     tailwindcss: "npm:4.2.1"
     typescript: "npm:~5.9.3"
     vite: "npm:7.2.0"

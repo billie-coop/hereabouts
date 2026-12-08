@@ -22,6 +22,7 @@
       "!**/autogen.*.ts",
       "!**/*.generated.ts",
       "!conformance/*.json",
+      "!zig/packs/*.json",
       "!zig/.zig-cache",
       "!zig/zig-out"
     ]
