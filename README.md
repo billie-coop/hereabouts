@@ -508,7 +508,8 @@ A migration guide from `@phensley/cldr` 1.x is still to be written.
 
 ## Development
 
-Yarn 4 workspaces (`.prototools` pins Node and Yarn):
+Yarn 4 workspaces (`mise.toml` pins Node and Zig; Yarn comes from `packageManager` through
+Corepack):
 
 - `packages/hereabouts`: the library. Sources in `src/<entry>` (`src/core` is the root's
   locale functions; `src/types` and `src/utils` are internal), tests in `__tests__/<entry>`.

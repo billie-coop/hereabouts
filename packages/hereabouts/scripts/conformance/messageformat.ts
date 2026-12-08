@@ -354,16 +354,20 @@ const randomArgs = (r: Random): [unknown[], Record<string, unknown>] => {
   return [positional, n];
 };
 
+// 10^e parsed from its decimal form, which is exactly rounded everywhere. `10 ** e` calls the
+// platform's pow(), which rounds some large and negative powers differently on Linux and macOS.
+const pow10 = (e: number): number => Number(`1e${e}`);
+
 const randomNumber = (r: Random): number => {
   const x = r.next();
   if (x < 0.3) {
     return r.int(-1000000, 1000000);
   }
   if (x < 0.6) {
-    return (r.next() - 0.5) * 10 ** r.int(-12, 25);
+    return (r.next() - 0.5) * pow10(r.int(-12, 25));
   }
   if (x < 0.8) {
-    return r.next() * 10 ** r.int(-330, 310);
+    return r.next() * pow10(r.int(-330, 310));
   }
   return Number((r.next() * 1000).toFixed(r.int(0, 6)));
 };

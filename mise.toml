@@ -1,0 +1,5 @@
+# Tool versions for this repo, local and in CI (https://mise.jdx.dev). Yarn comes from
+# package.json's packageManager, through Corepack.
+[tools]
+node = "24.22.1"
+zig = "0.17.1"

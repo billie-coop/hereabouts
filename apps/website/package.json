@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "@billie-coop/hereabouts": "workspace:*",
+    "@billie-coop/seaq": "2.0.0",
     "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "seaq": "2.0.0-rc.2"
+    "react-dom": "19.2.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.2.1",

@@ -66,9 +66,11 @@ export const files = (): ZigFile[] => {
   for (const [ch, f, sub, repeat, width] of FIELD_TYPES)
     s += `    .{ .char = '${ch}', .field = ${f}, .sub = ${sub}, .repeat = ${repeat}, .width = ${width} },\n`;
   s += '};\n';
-  // Match JS exponentiation rounding in the raw fractional-second formatter.
+  // Match JS exponentiation rounding in the raw fractional-second formatter. The powers are
+  // parsed from their decimal form (exactly rounded): `10 ** i` calls the platform's pow(),
+  // which rounds some large powers differently on Linux and macOS.
   s += 'pub const powers_of_ten = [_]f64{\n';
-  for (let i = 0; i <= 308; i++) s += `    ${10 ** i},\n`;
+  for (let i = 0; i <= 308; i++) s += `    ${Number(`1e${i}`)},\n`;
   s += '};\n';
   return [{ path: 'core/internals/calendars/autogen.dates.zig', content: s }];
 };
