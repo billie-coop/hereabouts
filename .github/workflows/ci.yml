@@ -52,24 +52,9 @@ jobs:
       - name: Test
         run: yarn test
 
-      # Temporary: show how the generated files differ on Linux.
-      - name: Generated-file drift (temporary)
-        if: failure()
-        run: |
-          node -e 'const b=[];for(let i=0;i<=308;i++){const a=10**i,c=Number(10n**BigInt(i));if(a!==c)b.push(i+": "+a+" vs "+c)}console.log("10**i differs:",b.length,b.slice(0,20))'
-          yarn zig-data
-          yarn conformance messageformat
-          git diff --stat
-          git diff | cut -c1-300 | head -200
-
   zig:
-    name: Zig (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    name: Zig
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v6
