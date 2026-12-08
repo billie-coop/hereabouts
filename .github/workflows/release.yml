@@ -47,27 +47,8 @@ jobs:
       - name: Install tools with mise
         uses: jdx/mise-action@v5
 
-      - name: Enable Corepack (Yarn from packageManager)
-        run: corepack enable
-
-      - name: Get yarn cache directory
-        id: yarn-config
-        run: echo "CACHE_FOLDER=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
-        env:
-          YARN_ENABLE_GLOBAL_CACHE: 'false'
-
-      - name: Restore yarn cache
-        uses: actions/cache@v5
-        with:
-          path: ${{ steps.yarn-config.outputs.CACHE_FOLDER }}
-          key: ${{ runner.os }}-yarn-${{ hashFiles('yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-yarn-
-
       - name: Install dependencies
-        run: yarn install --immutable
-        env:
-          YARN_ENABLE_GLOBAL_CACHE: 'false'
+        run: bun install --frozen-lockfile
 
       - name: Read version
         id: version
@@ -99,23 +80,25 @@ jobs:
       # The build comes first: tests and the API reports read the built output
       # and the resource packs.
       - name: Build
-        run: yarn build
+        run: bun run build
 
-      - name: Lint
-        run: yarn lint
+      - name: Check (Biome)
+        run: bun run check
+
+      - name: Type check
+        run: bun run typecheck
 
       - name: Test
-        run: yarn test
+        run: bun run test
 
       - name: API reports
-        run: yarn api
+        run: bun run api
 
       # The Zig package isn't published from here (a Zig release is a
       # zig-v<version> tag), but it shares the packs and the conformance cases,
       # so a release must leave its tests passing.
       - name: Zig tests
-        working-directory: zig
-        run: zig build test --summary all
+        run: bun run test:zig
 
       # Node 24 ships npm 11, which trusted publishing (OIDC) requires.
       - name: Setup Node.js for publishing
@@ -124,28 +107,36 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
-      # devDependencies use yarn's workspace: protocol, which npm can't parse
-      # and which must never reach the registry. The runtime dependencies
-      # (tslib) are plain semver ranges.
+      # devDependencies (cldr-compiler is a private workspace package) must
+      # never reach the registry. The runtime dependencies (tslib) are plain
+      # semver ranges.
       - name: Strip devDependencies
         working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm pkg delete devDependencies
+
+      # Bun packs (running prepack and postpack, which add the README, LICENSE
+      # and NOTICE); npm publishes the tarball, since only npm has trusted
+      # publishing.
+      - name: Pack
+        working-directory: ${{ env.PACKAGE_DIR }}
         run: |
-          npm --version
-          npm pkg delete devDependencies
-          if grep -q 'workspace:' package.json; then
-            echo "::error::workspace: protocol still present in package.json"
+          bun pm pack --filename "$RUNNER_TEMP/package.tgz"
+          tar -xOzf "$RUNNER_TEMP/package.tgz" package/package.json > "$RUNNER_TEMP/package.json"
+          if grep -qE '"(workspace|catalog):' "$RUNNER_TEMP/package.json"; then
+            echo "::error::workspace: or catalog: range in the packed package.json"
             exit 1
           fi
+          tar -tzf "$RUNNER_TEMP/package.tgz" | wc -l
 
       - name: Publish to npm (dry run)
         if: ${{ inputs.dry-run }}
-        working-directory: ${{ env.PACKAGE_DIR }}
-        run: npm publish --dry-run --access public --tag "${{ steps.version.outputs.dist-tag }}"
+        run: |
+          npm --version
+          npm publish "$RUNNER_TEMP/package.tgz" --dry-run --access public --tag "${{ steps.version.outputs.dist-tag }}"
 
       - name: Publish to npm
         if: ${{ !inputs.dry-run }}
-        working-directory: ${{ env.PACKAGE_DIR }}
-        run: npm publish --provenance --access public --tag "${{ steps.version.outputs.dist-tag }}"
+        run: npm publish "$RUNNER_TEMP/package.tgz" --provenance --access public --tag "${{ steps.version.outputs.dist-tag }}"
 
       - name: Create GitHub release
         if: ${{ !inputs.dry-run }}

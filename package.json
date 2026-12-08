@@ -14,7 +14,6 @@
   "bugs": {
     "url": "https://github.com/billie-coop/hereabouts/issues"
   },
-  "packageManager": "yarn@4.18.0",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -23,27 +22,28 @@
     "node": ">=22"
   },
   "scripts": {
-    "api": "yarn workspaces foreach -Apt --exclude hereabouts-monorepo run api",
-    "api:local": "yarn workspaces foreach -Apt --exclude hereabouts-monorepo run api:local",
-    "bench": "vitest bench --run",
-    "bench:legacy": "yarn workspaces foreach -At --exclude hereabouts-monorepo run bench",
-    "build": "yarn workspaces foreach -Apt --exclude hereabouts-monorepo run build",
-    "build:watch": "yarn workspaces foreach -Api --exclude hereabouts-monorepo run build:watch",
+    "dev": "bun run --filter website dev",
     "check": "biome check .",
     "check:fix": "biome check --write .",
+    "typecheck": "tsc -p packages/hereabouts/tsconfig.json --emitDeclarationOnly && bun run --filter '*' build:lint",
+    "test": "vitest --run --coverage",
+    "test:watch": "vitest",
+    "test:zig": "cd zig && zig build test",
+    "build": "bun run --filter '*' build",
+    "verify": "bun run build && bun run check && bun run typecheck && bun run api && bun run test && bun run test:zig",
+    "api": "bun run --filter '*' api",
+    "api:local": "bun run --filter '*' api:local",
+    "bench": "vitest bench --run",
+    "bench:legacy": "bun run --filter '*' bench",
+    "build:watch": "bun run --filter '*' build:watch",
     "conformance": "tsx packages/hereabouts/scripts/conformance.ts",
     "zig-data": "tsx packages/hereabouts/scripts/zig-data.ts",
     "zig-packs": "cp packages/hereabouts/packs/en.json zig/packs/en.json",
-    "clean": "yarn workspaces foreach -Ap --exclude hereabouts-monorepo run clean && rimraf ./coverage",
-    "clean:full": "yarn workspaces foreach -Ap --exclude hereabouts-monorepo run clean:full && rimraf ./node_modules",
+    "clean": "bun run --filter '*' clean && rimraf ./coverage",
+    "clean:full": "bun run --filter '*' clean:full && rimraf ./node_modules",
     "depgraph": "depcruise --no-config -T dot -x tslib packages/hereabouts/src | dot -T pdf > depgraph.pdf",
-    "lint": "yarn ts-check && yarn check",
-    "stress": "yarn workspaces foreach -At --exclude hereabouts-monorepo run stress",
-    "test": "vitest --run --coverage",
-    "test:watch": "vitest",
-    "ts-check": "yarn workspace @billie-coop/hereabouts exec tsc -p tsconfig.json --emitDeclarationOnly && yarn workspaces foreach -Ap --exclude hereabouts-monorepo run build:lint",
-    "website": "yarn workspace website dev",
-    "website:build": "yarn workspace website build"
+    "stress": "bun run --filter '*' stress",
+    "website:build": "bun run --filter website build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.9",

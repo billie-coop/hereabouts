@@ -15,7 +15,6 @@ temp/
 
 .DS_Store
 .scratch
-yarn-error.log
 lerna-debug.log
 package-deps.json
 package-lock.json
@@ -28,16 +27,11 @@ phensley-cldr*.tgz
 /*/**/.vscode/
 
 
-# vitest bench results (pnpm bench --outputJson bench-results/<name>.json)
+# vitest bench results (bun run bench --outputJson bench-results/<name>.json)
 bench-results
 
-# Yarn
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/sdks
-!.yarn/versions
+# Left by Yarn in checkouts from before the move to Bun
+.yarn/
 
 # Zig
 zig/.zig-cache/

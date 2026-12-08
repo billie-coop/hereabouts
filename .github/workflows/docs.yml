@@ -37,35 +37,17 @@ jobs:
       - name: Install tools with mise
         uses: jdx/mise-action@v5
 
-      - name: Enable Corepack (Yarn from packageManager)
-        run: corepack enable
-
-      - name: Get yarn cache directory
-        id: yarn-config
-        run: echo "CACHE_FOLDER=$(yarn config get cacheFolder)" >> $GITHUB_OUTPUT
-        env:
-          YARN_ENABLE_GLOBAL_CACHE: 'false'
-
-      - name: Restore yarn cache
-        uses: actions/cache@v5
-        with:
-          path: ${{ steps.yarn-config.outputs.CACHE_FOLDER }}
-          key: ${{ runner.os }}-yarn-${{ hashFiles('yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-yarn-
-
       - name: Install dependencies
-        run: yarn install --immutable
-        env:
-          YARN_ENABLE_GLOBAL_CACHE: 'false'
+        run: bun install --frozen-lockfile
 
       # Builds the library and the resource packs the site loads, then the site
       # itself (relative base by default; pinned to the Pages path here).
       - name: Build library and packs
-        run: yarn build
+        run: bun run build
 
       - name: Build site
-        run: yarn workspace website build --base /hereabouts/
+        working-directory: apps/website
+        run: bun run build --base /hereabouts/
 
       - name: Setup Pages
         uses: actions/configure-pages@v6

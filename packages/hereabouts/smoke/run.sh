@@ -6,7 +6,7 @@
 #   - TypeScript with moduleResolution node (node10), node16 (CommonJS and ES module files)
 #     and bundler
 #
-#   yarn build && packages/hereabouts/smoke/run.sh [work dir]
+#   bun run build && packages/hereabouts/smoke/run.sh [work dir]
 #
 # Installs vite, webpack, esbuild and typescript from npm into a temporary directory.
 set -euo pipefail
@@ -18,7 +18,7 @@ APP="$WORK/app"
 mkdir -p "$APP/out" "$APP/ts"
 
 echo "work dir: $WORK"
-(cd "$REPO" && yarn workspace @billie-coop/hereabouts pack -o "$WORK/hereabouts.tgz" > /dev/null)
+(cd "$REPO/packages/hereabouts" && bun pm pack --filename "$WORK/hereabouts.tgz" > /dev/null)
 cp "$HERE"/fixtures/*.{js,cjs,mjs} "$APP/"
 cp "$HERE/fixtures/types.ts" "$HERE/fixtures/types-esm.mts" "$APP/ts/"
 cd "$APP"

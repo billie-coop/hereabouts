@@ -5,9 +5,9 @@ lists and messages, and locale matching. Every example shows the call next to it
 any of the 429 locales and any time zone. Vite + React + Tailwind.
 
 ```sh
-yarn build      # from the repo root: builds the packages and the locale packs
-yarn website    # dev server
-yarn website:build   # static site in apps/website/dist (relative paths, works under any base URL)
+bun run build           # from the repo root: builds the packages and the locale packs
+bun run dev             # dev server
+bun run website:build   # static site in apps/website/dist (relative paths, works under any base URL)
 ```
 
 Locale packs are loaded on demand, one chunk per language, straight from

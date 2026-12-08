@@ -28,13 +28,13 @@ mod.addImport("hereabouts_packs", dep.module("packs"));
 
 `packs` holds the built English pack (`@import("hereabouts_packs").get("en")`), for a loader
 that needs names; it's embedded only when used. Other languages come from the npm package's
-`packs/` at the same major.minor. After `yarn build` changes the packs, `yarn zig-packs`
+`packs/` at the same major.minor. After `bun run build` changes the packs, `bun run zig-packs`
 copies the English one here; `zig build test` fails until it matches.
 
 ## Example
 
 Locale data comes from the same resource packs as the TypeScript (`packages/hereabouts/packs`,
-built with `yarn build`). You supply a loader that returns a pack's JSON for a language.
+built with `bun run build`). You supply a loader that returns a pack's JSON for a language.
 
 ```zig
 const std = @import("std");
@@ -193,8 +193,8 @@ locale handles and borrowed metadata using it.
 ## Generated data and tests
 
 Tables (time zones, plural rules, subtags, the pack schema, ...) are generated from the
-TypeScript's data by `yarn zig-data` into `src/**/autogen.*.zig`; `yarn test` fails if they go
-stale. Shared cases are regenerated with `yarn conformance`.
+TypeScript's data by `bun run zig-data` into `src/**/autogen.*.zig`; `bun run test` fails if
+they go stale. Shared cases are regenerated with `bun run conformance`.
 
 ```sh
 cd zig

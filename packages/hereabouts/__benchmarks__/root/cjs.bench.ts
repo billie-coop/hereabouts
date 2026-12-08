@@ -4,7 +4,7 @@
  * modules, so they don't see costs specific to TypeScript's CommonJS output (e.g. names
  * re-exported through `export *` barrels are read through getter functions).
  *
- * Requires `yarn build` first. The module is loaded with Node's own `require`, so Vite
+ * Requires `bun run build` first. The module is loaded with Node's own `require`, so Vite
  * does not transform it.
  */
 import { readFileSync } from 'fs';

@@ -2,8 +2,8 @@
  * Writes the shared test cases in `conformance/` at the repository root, one file per
  * generator in `scripts/conformance/`. Run after changing anything those cases cover:
  *
- *   yarn conformance            all generators
- *   yarn conformance plurals    just conformance/plurals.json
+ *   bun run conformance            all generators
+ *   bun run conformance plurals    just conformance/plurals.json
  */
 import * as fs from 'fs';
 import { join } from 'path';

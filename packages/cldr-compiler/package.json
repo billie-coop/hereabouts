@@ -19,10 +19,10 @@
   "bin": "./bin/compiler.js",
   "cldrversion": "48.2.0",
   "scripts": {
-    "build": "yarn run download",
+    "build": "bun run download",
     "build:lint": "tsc -p ./tsconfig.lint.json",
     "clean": "rimraf ./lib ./lib-es ./.scratch",
-    "clean:full": "yarn run clean && rimraf ./node_modules .cldr",
+    "clean:full": "bun run clean && rimraf ./node_modules .cldr",
     "coverage": "vitest run --coverage",
     "download": "node ./scripts/downloader.js",
     "generator": "node ./scripts/generator.js",
