@@ -32,25 +32,26 @@ jobs:
       - name: Install tools with mise
         uses: jdx/mise-action@v5
 
-      - name: Enable Corepack (Yarn from packageManager)
-        run: corepack enable
-
       - name: Install dependencies
-        run: yarn install --immutable
+        run: bun install --frozen-lockfile
 
       # The build comes first: tests and the API reports read the built output
       # and the resource packs.
       - name: Build
-        run: yarn build
+        run: bun run build
 
-      - name: Lint
-        run: yarn lint
+      - name: Check (Biome)
+        run: bun run check
+
+      - name: Type check
+        run: bun run typecheck
 
       - name: API reports
-        run: yarn api
+        run: bun run api
 
+      # Vitest runs on Node (the matrix version), not on Bun.
       - name: Test
-        run: yarn test
+        run: bun run test
 
   zig:
     name: Zig
@@ -62,9 +63,6 @@ jobs:
       - name: Install tools with mise
         uses: jdx/mise-action@v5
 
-      - name: Enable Corepack (Yarn from packageManager)
-        run: corepack enable
-
       - name: Check formatting
         run: zig fmt --check build.zig zig
 
@@ -72,9 +70,8 @@ jobs:
       # and check that zig/packs/en.json matches the built one.
       - name: Build the resource packs
         run: |
-          yarn install --immutable
-          yarn build
+          bun install --frozen-lockfile
+          bun run build
 
       - name: Test
-        working-directory: zig
-        run: zig build test --summary all
+        run: bun run test:zig

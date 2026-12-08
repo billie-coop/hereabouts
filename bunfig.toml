@@ -1,0 +1,6 @@
+[install]
+# Save exact versions, and only install releases that are at least 14 days old.
+exact = true
+minimumReleaseAge = 1209600
+# One node_modules at the root, as Yarn's node-modules linker had it.
+linker = "hoisted"

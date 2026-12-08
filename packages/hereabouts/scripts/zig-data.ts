@@ -2,8 +2,8 @@
  * Writes Zig source generated from the TypeScript's data tables, one generator per file in
  * `scripts/zig/`:
  *
- *   yarn zig-data            all generators
- *   yarn zig-data plurals    just one
+ *   bun run zig-data            all generators
+ *   bun run zig-data plurals    just one
  */
 import * as fs from 'fs';
 import { dirname, join } from 'path';

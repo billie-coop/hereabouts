@@ -1,5 +1,5 @@
 /**
- * Checks of the built package (run `yarn build` first): the export map points at files that
+ * Checks of the built package (run `bun run build` first): the export map points at files that
  * exist, and the CommonJS entries share one copy of every module.
  */
 import { existsSync, readFileSync } from 'fs';

@@ -8,7 +8,7 @@ import {
 } from '@billie-coop/hereabouts';
 
 // Each language's resource pack is its own chunk, fetched the first time a locale of that
-// language is chosen. The packs come from the @billie-coop/hereabouts build (`yarn build`).
+// language is chosen. The packs come from the @billie-coop/hereabouts build (`bun run build`).
 const PACKS = '../../../packages/hereabouts/packs/';
 const packs = import.meta.glob<string>('../../../packages/hereabouts/packs/*.json', {
   query: '?raw',
@@ -21,7 +21,7 @@ export let cldrDataVersion = '';
 const loadPack = async (language: string): Promise<string> => {
   const load = packs[`${PACKS}${language}.json`] ?? packs[`${PACKS}en.json`];
   if (!load) {
-    throw new Error('No resource packs found. Run `yarn build` first.');
+    throw new Error('No resource packs found. Run `bun run build` first.');
   }
   const raw = await load();
   cldrDataVersion ||= /"cldr":"([^"]+)"/.exec(raw.slice(0, 200))?.[1] ?? '';

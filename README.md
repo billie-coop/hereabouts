@@ -489,7 +489,7 @@ and [NOTICE](https://github.com/billie-coop/hereabouts/blob/main/NOTICE) records
   cached, where 1.x rebuilt them on every call.
 - **Emoji flags** (new): `regionFlag`, `localeFlag`, `subdivisionFlag`, `flagRegion`.
 - **tzdb 2026f** (1.16.0 has 2025b).
-- **Repo:** Yarn 4 workspaces and Biome instead of pnpm, ESLint and Prettier; a live example
+- **Repo:** Bun workspaces and Biome instead of pnpm, ESLint and Prettier; a live example
   site in `apps/website` (Vite, React, Tailwind). The UMD bundle is gone.
 
 ### What didn't change
@@ -508,8 +508,8 @@ A migration guide from `@phensley/cldr` 1.x is still to be written.
 
 ## Development
 
-Yarn 4 workspaces (`mise.toml` pins Node and Zig; Yarn comes from `packageManager` through
-Corepack):
+Bun workspaces; `mise.toml` pins Node, Bun and Zig (`mise install`). Bun installs and runs the
+scripts; the tests and the build run on Node.
 
 - `packages/hereabouts`: the library. Sources in `src/<entry>` (`src/core` is the root's
   locale functions; `src/types` and `src/utils` are internal), tests in `__tests__/<entry>`.
@@ -517,15 +517,18 @@ Corepack):
   packs and generated code. It runs from its TypeScript sources with tsx.
 - `apps/website`: the live examples.
 - `zig/`: a port of the library to Zig ([zig/README.md](zig/README.md)), kept in step with the
-  TypeScript by the shared cases in `conformance/` (`yarn conformance`, `yarn zig-data`).
+  TypeScript by the shared cases in `conformance/` (`bun run conformance`, `bun run zig-data`).
 
 ```sh
-yarn install
-yarn build      # the library (dist/esm, dist/types, dist/cjs), then the resource packs
-yarn test       # vitest
-yarn lint       # TypeScript checks + Biome
-yarn api        # API Extractor reports, one per entry (packages/hereabouts/etc)
-yarn website    # live examples (apps/website)
+bun install
+bun run build       # the library (dist/esm, dist/types, dist/cjs), then the resource packs
+bun run check       # Biome
+bun run typecheck   # TypeScript
+bun run test        # vitest
+bun run test:zig    # the Zig package's tests (zig build test)
+bun run api         # API Extractor reports, one per entry (packages/hereabouts/etc)
+bun run verify      # all of the above, as CI runs them
+bun run dev         # live examples (apps/website)
 
 packages/hereabouts/smoke/run.sh   # pack, install with Vite/webpack/esbuild/TypeScript, check
 ```
@@ -537,20 +540,20 @@ Benchmark suites use Vitest's bench mode and live in
 Build first: some read the built output.
 
 ```sh
-yarn build
-yarn bench                    # all suites
-yarn bench dates              # files matching "dates"
+bun run build
+bun run bench                 # all suites
+bun run bench dates           # files matching "dates"
 
 # save a baseline, change something, then compare against it
-yarn bench --outputJson bench-results/before.json
-yarn bench --compare bench-results/before.json
+bun run bench --outputJson bench-results/before.json
+bun run bench --compare bench-results/before.json
 ```
 
 `bench-results/` is git-ignored. Run a comparison at least twice; differences under ~5% are
 usually noise. Vitest runs the TypeScript sources through its own module loader, which adds a
 cost to every cross-module call, so absolute numbers are lower than in a Node app.
 `__benchmarks__/root/cjs.bench.ts` loads the built CommonJS (`dist/cjs`) with Node's own
-`require`, as a server would. The older `benchmark.js` suites are `yarn bench:legacy`.
+`require`, as a server would. The older `benchmark.js` suites are `bun run bench:legacy`.
 
 ## License
 

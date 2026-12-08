@@ -9,7 +9,7 @@ import { renderCases } from '../../scripts/conformance/_shared';
 
 // The shared cases in conformance/*.json record what the TypeScript functions return. If one
 // of these fails, a change altered behaviour that the cases cover: check that the change is
-// intended, then regenerate with `yarn conformance <name>` and commit the file.
+// intended, then regenerate with `bun run conformance <name>` and commit the file.
 describe('conformance cases match the TypeScript implementation', () => {
   for (const name of generatorNames()) {
     test(`conformance/${name}.json`, async () => {

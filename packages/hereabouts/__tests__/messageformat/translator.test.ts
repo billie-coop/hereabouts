@@ -159,7 +159,7 @@ test('check catalogs', () => {
   );
 });
 
-// Compile-time checks: tsc fails if any of these is wrong (yarn ts-check).
+// Compile-time checks: tsc fails if any of these is wrong (bun run typecheck).
 type Expect<T extends true> = T;
 type Eq<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 export type TypeTests = [
