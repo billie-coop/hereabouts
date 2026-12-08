@@ -131,9 +131,12 @@ version is published from Stephen's machine; every later one goes through the re
 ## Release and docs workflows
 
 - `.github/workflows/release.yml` publishes `packages/hereabouts` with npm trusted publishing
-  (OIDC, no token), modelled on seaq's. Manual only (`workflow_dispatch`), dry run by default,
+  (OIDC, no token). It is the same file as in seaq, serenity-now and space-elevator, apart
+  from the package's name and folder. Manual only (`workflow_dispatch`), dry run by default,
   must run from `main`, and refuses a version whose `v<version>` tag or npm version already
-  exists.
+  exists. It runs `bun run verify` (build, check, typecheck, API reports, tests, Zig tests),
+  strips devDependencies, packs, checks no `workspace:` or `catalog:` version is left in the
+  packed package.json, and imports the package from the tarball before publishing.
 - `.github/workflows/docs.yml` builds `apps/website` with base `/hereabouts/` and deploys it to
   GitHub Pages on pushes to `main` that touch the site or the library (or by hand).
 - The old `release` / `prerelease` scripts (`pnpm publish -r`, one package each) are removed.
