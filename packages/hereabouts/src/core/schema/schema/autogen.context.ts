@@ -6,4 +6,4 @@
 import { ContextTransformFieldType } from '../../../types';
 
 /** @public */
-export const ContextTransformFieldValues: ContextTransformFieldType[] = ('calendar-field currencyName day-format-except-narrow day-standalone-except-narrow era-abbr era-name keyValue languages month-format-except-narrow month-standalone-except-narrow number-spellout relative script typographicNames').split(' ') as ContextTransformFieldType[];
+export const ContextTransformFieldValues: ContextTransformFieldType[] = /*#__PURE__*/ ('calendar-field currencyName day-format-except-narrow day-standalone-except-narrow era-abbr era-name keyValue languages month-format-except-narrow month-standalone-except-narrow number-spellout relative script typographicNames').split(' ') as ContextTransformFieldType[];

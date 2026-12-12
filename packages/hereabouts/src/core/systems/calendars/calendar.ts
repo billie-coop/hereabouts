@@ -1,8 +1,4 @@
-import {
-  DateTimePatternField,
-  type DateTimePatternFieldType,
-  type MetaZoneType,
-} from '../../../types';
+import type { DateTimePatternFieldType, MetaZoneType } from '../../../types';
 import { getTZC } from '../../internals/calendars/zoneutil';
 import { INTERNAL_NUMBERING, numberingFormatString } from '../numbering/decimal';
 import { CalendarConstants } from './constants';
@@ -97,15 +93,17 @@ export type CalendarFromUnixEpoch<T> = (
   minDays: number,
 ) => T;
 
+// The pattern fields as literals: reading the DateTimePatternField enum at the top level would
+// keep it, and this module, in bundles that never use them.
 const differenceFields: [number, DateTimePatternFieldType][] = [
-  [DateField.ERA, DateTimePatternField.ERA],
-  [DateField.YEAR, DateTimePatternField.YEAR],
-  [DateField.MONTH, DateTimePatternField.MONTH],
-  [DateField.DAY_OF_MONTH, DateTimePatternField.DAY],
-  [DateField.AM_PM, DateTimePatternField.DAYPERIOD],
-  [DateField.HOUR, DateTimePatternField.HOUR24],
-  [DateField.MINUTE, DateTimePatternField.MINUTE],
-  [DateField.SECOND, DateTimePatternField.SECOND],
+  [DateField.ERA, 'G'],
+  [DateField.YEAR, 'y'],
+  [DateField.MONTH, 'M'],
+  [DateField.DAY_OF_MONTH, 'd'],
+  [DateField.AM_PM, 'a'],
+  [DateField.HOUR, 'H'],
+  [DateField.MINUTE, 'm'],
+  [DateField.SECOND, 's'],
 ];
 
 /**

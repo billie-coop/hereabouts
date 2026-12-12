@@ -63,6 +63,7 @@
     "chalk": "^4.1.2",
     "dependency-cruiser": "^17.3.10",
     "dts-bundle-generator": "^9.5.1",
+    "esbuild": "0.28.2",
     "jsdom": "^29.1.1",
     "npm-check-updates": "^22.0.1",
     "rimraf": "^6.1.3",

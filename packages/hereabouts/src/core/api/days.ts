@@ -112,8 +112,9 @@ export interface TimeOfDayFormatOptions {
 
 // The days the shared calendar formatter shows correctly as proleptic Gregorian days: it uses
 // the Julian calendar before the 1582 Gregorian reform and stops at the end of 8652.
-const FIRST_DAY = dayToEpochDay({ year: 1582, month: 10, day: 15 });
-const LAST_DAY = dayToEpochDay({ year: 8652, month: 12, day: 31 });
+// Pure, so bundlers can drop this module when it is unused.
+const FIRST_DAY = /*#__PURE__*/ dayToEpochDay({ year: 1582, month: 10, day: 15 });
+const LAST_DAY = /*#__PURE__*/ dayToEpochDay({ year: 8652, month: 12, day: 31 });
 
 // Skeleton fields that belong to each kind of value. A day has no time or zone, a time of day
 // has no date or zone, so e.g. 'z' would print a made-up "GMT".

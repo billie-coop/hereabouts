@@ -217,12 +217,12 @@ export const getZones = (data: any): Code[] => {
   code += "import { MetaZoneType } from '../../../types';\n\n";
 
   code += '/** @public */\n';
-  code += `export const TimeZoneStableIds: string[] = ('`;
+  code += `export const TimeZoneStableIds: string[] = /*#__PURE__*/ ('`;
   code += data.timeZoneIds.join(' ');
   code += `').split(' ');\n\n`;
 
   code += '/** @public */\n';
-  code += `export const MetaZoneValues: MetaZoneType[] = ('`;
+  code += `export const MetaZoneValues: MetaZoneType[] = /*#__PURE__*/ ('`;
   code += data.metaZoneIds.join(' ');
   code += `').split(' ') as MetaZoneType[];\n`;
 

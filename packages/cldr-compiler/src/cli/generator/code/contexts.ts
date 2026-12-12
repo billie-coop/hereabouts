@@ -18,7 +18,7 @@ export const getContexts = (data: any): Code[] => {
   code += "import { ContextTransformFieldType } from '../../../types';\n\n";
 
   code += '/** @public */\n';
-  code += `export const ContextTransformFieldValues: ContextTransformFieldType[] = ('`;
+  code += `export const ContextTransformFieldValues: ContextTransformFieldType[] = /*#__PURE__*/ ('`;
   code += transforms.join(' ');
   code += `').split(' ') as ContextTransformFieldType[];\n`;
 
