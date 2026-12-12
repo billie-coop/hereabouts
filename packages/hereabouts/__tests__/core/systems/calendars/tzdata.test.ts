@@ -57,9 +57,10 @@ const check = (c: Awaited<ReturnType<typeof load>>) => {
   expect(c.dateMetaZoneId(d)).toEqual('America_Eastern');
   expect(c.dateTimeZoneStableId(d)).toEqual('America/New_York');
 
+  // CLDR 49 moved the UK zones from the GMT metazone to their own, British.
   d = c.gregorianDateFromUnixEpoch(JAN_2024, 'Europe/London');
   expect(c.dateTimeZoneOffset(d)).toEqual(0);
-  expect(c.dateMetaZoneId(d)).toEqual('GMT');
+  expect(c.dateMetaZoneId(d)).toEqual('British');
   expect(c.dateTimeZoneStableId(d)).toEqual('Europe/London');
 };
 
@@ -111,7 +112,7 @@ test('metazone lookups by zone id', async () => {
   expect(c.getStableTimeZoneId('america/new_york')).toEqual('America/New_York');
   expect(c.getStableTimeZoneId('Asia/Calcutta')).toEqual('Asia/Calcutta');
   expect(c.getStableTimeZoneId('Asia/Kolkata')).toEqual('Asia/Calcutta');
-  expect(c.currentMetazone('Europe/London')).toEqual('GMT');
+  expect(c.currentMetazone('Europe/London')).toEqual('British');
   expect(c.currentMetazone('America/New_York')).toEqual('America_Eastern');
 });
 

@@ -1,0 +1,5 @@
+---
+hereabouts: minor
+---
+
+Moves to CLDR 49.0.0 (from 48.2.0); tzdb stays at 2026f, still the latest. Output changes where CLDR's data changed, for example: Europe/London and the other UK zones have their own metazone, British ("British Summer Time" instead of "GMT+01:00"); new two-digit-year skeletons (`yyMMMd` gives "Mar 10, ’18"); exact long-month-with-weekday patterns in more locales (sk, ko, da); Argentina prefers the 24-hour clock; bn-IN defaults to Latin digits; ta-LK abbreviates billions as "B". Locales: ba, nb, rm, shn and ti (and nb-SJ, shn-TH, ti-ER), which CLDR 49 moved below modern coverage, are kept; ht is gone, as CLDR 49 has no data for it, so it falls back to its parent. Types: `CurrencyType` gains XAD and loses CNX; `UnitType` gains dyne, poundal and milliinch; `MetaZoneType` gains British, Irish and Urumqi and loses Almaty, Aqtau, Aqtobe, Guam, Lanka, Macau, North_Mariana and Qyzylorda; 14 language and script ids are added. CLDR 49's ordinal-day skeletons (`ddd`, "Jan 1st") are left out, as the date formatter doesn't support them yet. Resource packs must be rebuilt for this version.

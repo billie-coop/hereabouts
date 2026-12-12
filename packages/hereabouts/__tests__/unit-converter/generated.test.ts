@@ -3,6 +3,10 @@ import * as path from 'node:path';
 import { generateCategories, parseConvertUnits } from '../../scripts/unit-converter-factors';
 import { CLDR_FACTORS } from '../../src/unit-converter/factors.generated';
 
+const CLDR_VERSION: string = JSON.parse(
+  readFileSync(path.join(__dirname, '..', '..', '..', 'cldr-compiler', 'package.json'), 'utf8'),
+).cldrversion;
+
 const UNITS_JSON = path.join(
   __dirname,
   '..',
@@ -10,14 +14,14 @@ const UNITS_JSON = path.join(
   '..',
   'cldr-compiler',
   '.cldr',
-  '48.2.0',
+  CLDR_VERSION,
   'supplemental',
   'units.json',
 );
 
 // The CLDR data is downloaded by the cldr-compiler build; skip when it is
 // not present locally (CI runs the build first).
-describe.skipIf(!existsSync(UNITS_JSON))('generated factors (CLDR 48.2.0)', () => {
+describe.skipIf(!existsSync(UNITS_JSON))(`generated factors (CLDR ${CLDR_VERSION})`, () => {
   const json = JSON.parse(readFileSync(UNITS_JSON, 'utf8'));
 
   test('committed table matches a fresh regeneration (drift check)', () => {

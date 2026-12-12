@@ -5,6 +5,19 @@ import { availableLocales, getMain } from '../../../cldr';
  */
 const addKeys = (obj: any, set: Set<string>) => Object.keys(obj || {}).forEach((v) => set.add(v));
 
+/**
+ * Copy an object's date skeletons into a set. Skips CLDR 49's `intervalFormatRanges` (an object of
+ * range patterns, not a skeleton) and its ordinal day-of-month skeletons (`ddd`, as in
+ * "MMM ddd" for "Jan 1st"), which the date formatter doesn't support: it would print them as
+ * "01".
+ */
+const addSkeletons = (obj: any, set: Set<string>) =>
+  Object.keys(obj || {}).forEach((v) => {
+    if (v !== 'intervalFormatRanges' && !v.includes('ddd')) {
+      set.add(v);
+    }
+  });
+
 const nestedKeys = (obj: any): any => {
   const r: any = {};
   Object.keys(obj || {}).forEach((k) => {
@@ -77,20 +90,20 @@ export const getSymbols = (): any => {
     addKeys(main.TimeZoneNames.timeZoneIds, timeZoneIds);
     addKeys(main.TimeZoneNames.metaZoneIds, metaZoneIds);
 
-    addKeys(main.Gregorian.availableFormats, gregorianAvailableFormats);
-    addKeys(main.Buddhist.availableFormats, buddhistAvailableFormats);
-    addKeys(main.Persian.availableFormats, persianAvailableFormats);
-    addKeys(main.Japanese.availableFormats, japaneseAvailableFormats);
+    addSkeletons(main.Gregorian.availableFormats, gregorianAvailableFormats);
+    addSkeletons(main.Buddhist.availableFormats, buddhistAvailableFormats);
+    addSkeletons(main.Persian.availableFormats, persianAvailableFormats);
+    addSkeletons(main.Japanese.availableFormats, japaneseAvailableFormats);
 
     addKeys(nestedKeys(main.Gregorian.pluralFormats), gregorianPluralFormats);
     addKeys(nestedKeys(main.Buddhist.pluralFormats), buddhistPluralFormats);
     addKeys(nestedKeys(main.Persian.pluralFormats), persianPluralFormats);
     addKeys(nestedKeys(main.Japanese.pluralFormats), japanesePluralFormats);
 
-    addKeys(main.Gregorian.intervalFormats, gregorianIntervalFormats);
-    addKeys(main.Buddhist.intervalFormats, buddhistIntervalFormats);
-    addKeys(main.Persian.intervalFormats, persianIntervalFormats);
-    addKeys(main.Japanese.intervalFormats, japaneseIntervalFormats);
+    addSkeletons(main.Gregorian.intervalFormats, gregorianIntervalFormats);
+    addSkeletons(main.Buddhist.intervalFormats, buddhistIntervalFormats);
+    addSkeletons(main.Persian.intervalFormats, persianIntervalFormats);
+    addSkeletons(main.Japanese.intervalFormats, japaneseIntervalFormats);
   });
 
   const unitCategories = unique(sorted(unitsRaw).map((u) => u.split('-')[0]));

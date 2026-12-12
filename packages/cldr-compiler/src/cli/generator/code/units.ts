@@ -1,5 +1,12 @@
 import { Code, HEADER, lineWrap, NOLINT_MAXLINE } from './util';
+
 // import { mphashCreate } from '../../../mphash';
+
+const CONVERTER_ONLY_UNITS = [
+  'duration-month-person',
+  'duration-week-person',
+  'duration-year-person',
+];
 
 export const getUnits = (data: any): Code[] => {
   const res: Code[] = [];
@@ -9,7 +16,11 @@ export const getUnits = (data: any): Code[] => {
   const categoryMap: { [unit: string]: number } = {};
   const categories: string[] = [];
 
-  data.units.forEach((s: string) => {
+  // Units that `convertUnits` defines but no locale names: the unit converter supports them, so the
+  // `UnitType` union carries them too. They stay out of the schema config (no locale data).
+  const all = [...data.units, ...CONVERTER_ONLY_UNITS].sort();
+
+  all.forEach((s: string) => {
     const index = s.indexOf('-');
     const category = s.substring(0, index);
     let unit = s.substring(index + 1);

@@ -23,6 +23,9 @@ import { createLRU, lruGet, lruSet } from '../../../src/utils';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pkg = require('../../../package.json');
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { cldrversion: CLDR_VERSION } = require('../../../../cldr-compiler/package.json');
+
 const TEMPROOT = join(__dirname, '..', '..', '..', '.custom-packs');
 
 const bundleCache = createLRU<LocaleData>(15);
@@ -64,7 +67,7 @@ export const customPack = (tag: string, config: SchemaConfig): string => {
   const locale = resolveLanguageTag(tag);
   const language = tagLanguage(locale);
   const json = JSON.stringify(config);
-  const hash = createHash('sha256').update(json).update(VERSION).digest('hex');
+  const hash = createHash('sha256').update(json).update(VERSION).update(CLDR_VERSION).digest('hex');
   return buildPack(language, { hash, config: json });
 };
 
@@ -132,7 +135,11 @@ export const languageBundle = (tag: string, config?: SchemaConfig): LocaleData =
   let key = tag;
   if (config !== undefined) {
     const raw = JSON.stringify(config);
-    const hash = createHash('sha256').update(raw).update(VERSION).digest('hex');
+    const hash = createHash('sha256')
+      .update(raw)
+      .update(VERSION)
+      .update(CLDR_VERSION)
+      .digest('hex');
     spec = { hash, config: raw };
     key = `${hash}-${pkg.version}-${tag}`;
   }

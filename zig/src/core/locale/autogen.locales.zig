@@ -289,7 +289,6 @@ pub const available_locales = [_]Locale{
     .{ .id = "hr", .tag = .{ .language = "hr", .script = "Latn", .region = "HR", .variant = null } },
     .{ .id = "hr-BA", .tag = .{ .language = "hr", .script = "Latn", .region = "BA", .variant = null } },
     .{ .id = "hsb", .tag = .{ .language = "hsb", .script = "Latn", .region = "DE", .variant = null } },
-    .{ .id = "ht", .tag = .{ .language = "ht", .script = "Latn", .region = "HT", .variant = null } },
     .{ .id = "hu", .tag = .{ .language = "hu", .script = "Latn", .region = "HU", .variant = null } },
     .{ .id = "hy", .tag = .{ .language = "hy", .script = "Armn", .region = "AM", .variant = null } },
     .{ .id = "id", .tag = .{ .language = "id", .script = "Latn", .region = "ID", .variant = null } },

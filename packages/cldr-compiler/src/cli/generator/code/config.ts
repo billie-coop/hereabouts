@@ -97,7 +97,9 @@ export const getConfig = (data: any): Code[] => {
   };
 
   let code = HEADER + NOLINT_MAXLINE;
-  code += `import { SchemaConfig } from '../../../../../hereabouts/src/core';\n\n`;
+  code += `import type { SchemaConfig } from './core';\n\n`;
+  code +=
+    '/**\n * Schema config used to build the resource packs shipped with this package.\n *\n * @public\n */\n';
   code += `export const config: SchemaConfig = ${objectToCode(obj)};\n`;
 
   const json = JSON.stringify(obj);
