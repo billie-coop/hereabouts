@@ -265,7 +265,10 @@ Messages are ICU message format: `{name}` placeholders, `{n, plural, ...}`, `{x,
 Apostrophes need no escaping (`Here's {name}`), except right before a brace: write `l''{name}`
 for a French elision, or use a typographic `’` (`checkCatalogs` reports the mistake as a lost
 placeholder). If your keys are ids instead of text, declare the catalog `as const` so its
-messages keep their literal types; placeholders are then read from the messages.
+messages keep their literal types; placeholders are then read from the messages. Each argument
+is typed by its use (`MessageArgTypes`): a plural or selectordinal count and `{n, number}` take a
+number or a Decimal, select and plain placeholders a string, number, boolean or Decimal, other
+formatters anything. Quoted text such as `'{braces}'` is not a placeholder.
 
 **2. One catalog per language.**
 
