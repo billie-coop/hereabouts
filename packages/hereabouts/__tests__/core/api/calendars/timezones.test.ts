@@ -39,16 +39,17 @@ test('stability', () => {
   s = formatDateRaw(EN, date, { pattern: 'VVV' });
   expect(s).toEqual('Catamarca');
 
+  // CLDR 49 gave the UK zones their own metazone, British (it was GMT, which has no summer name).
   date.zoneId = 'Europe/Isle_of_Man';
   s = formatDateRaw(EN, date, { pattern: 'zzzz' });
-  expect(s).toEqual('GMT+01:00');
+  expect(s).toEqual('British Summer Time');
 
   s = formatDateRaw(EN, date, { pattern: 'VVV' });
   expect(s).toEqual('Isle of Man');
 
   date.zoneId = 'Europe/Jersey';
   s = formatDateRaw(EN, date, { pattern: 'zzzz' });
-  expect(s).toEqual('GMT+01:00');
+  expect(s).toEqual('British Summer Time');
 
   date.zoneId = 'Europe/Jersey';
   s = formatDateRaw(EN, date, { pattern: 'ZZZZZ' });

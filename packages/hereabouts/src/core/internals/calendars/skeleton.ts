@@ -455,5 +455,19 @@ const getDistance = (a: DateSkeleton, b: DateSkeleton, _mask: number = 0): numbe
       result += Math.abs(atype - btype);
     }
   }
+  // CLDR 49 added two-digit-year skeletons ('yy', 'yyMMMd': "’26"). A two-digit year is a
+  // different form, not a narrower width, so it only matches a request for a two-digit year: by
+  // width alone, 'yyyy' would be closer to 'yy' than to 'y' and print "’2026".
+  if (isTwoDigitYear(a) !== isTwoDigitYear(b)) {
+    result += TWO_DIGIT_YEAR;
+  }
   return result;
+};
+
+// More than any width difference, less than a missing field.
+const TWO_DIGIT_YEAR = 0x100;
+
+const isTwoDigitYear = (s: DateSkeleton): boolean => {
+  const info = s.info[Field.YEAR];
+  return info !== undefined && info.field === 'y' && info.width === 2;
 };

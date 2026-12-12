@@ -17,7 +17,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-const CLDR_VERSION = '48.2.0';
+// The CLDR version the cldr-compiler downloads.
+const CLDR_VERSION: string = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '..', '..', 'cldr-compiler', 'package.json'), 'utf8'),
+).cldrversion;
 const UNITS_JSON = path.join(
   __dirname,
   '..',
@@ -379,7 +382,7 @@ const render = (cats: Record<string, Edge[]>): string => {
     '// unit is directly connected to the dimension hub (the unit with factor',
     '// 1, or the dimension base unit for volume). The optional fourth',
     '// element is the additive offset in the hub unit (temperature only).',
-    "import { FactorDef } from '../../unit-converter/scripts/types';",
+    "import { FactorDef } from './types';",
     '',
     'export const CLDR_FACTORS: Record<string, FactorDef[]> = {',
   ];

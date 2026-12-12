@@ -126,7 +126,7 @@ version is published from Stephen's machine; every later one goes through the re
   `../cldr-engine` branch `tzdb-2026f` (`4ab7940c`): the two generated data files, the version in
   the tz tool, and that branch's tests. No existing test's expected values changed. The packs
   don't contain tz data.
-- **CLDR is 48.2.0**, unchanged from 1.16.0.
+- **CLDR is 49.0.0** since 2026-12 (1.16.0 has 48.2.0); see the changelog for what changed.
 
 ## Release and docs workflows
 

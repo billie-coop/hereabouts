@@ -4,7 +4,7 @@ import { calendarsApi } from '../../_helpers';
 const hasIntl = typeof Intl !== 'undefined' && 'DateTimeFormat' in Intl;
 
 /**
- * The CLDR 48.2.0 source data preserves U+00A0 / U+202F (nbsp / narrow
+ * The CLDR source data preserves U+00A0 / U+202F (nbsp / narrow
  * no-break space) in some patterns (e.g. bg "y 'г'."), while ICU renders
  * them as a regular space. Normalize before comparing so the test asserts
  * on pattern selection, not on data-level space rendering.
@@ -45,7 +45,7 @@ const CASES: Case[] = [
 ];
 
 describe.skipIf(!hasIntl)('skeleton best-fit vs Intl.DateTimeFormat', () => {
-  for (const locale of ['es', 'ca', 'cs', 'sk', 'bg', 'lt', 'lv', 'ko', 'da']) {
+  for (const locale of ['es', 'ca', 'cs', 'bg', 'lt', 'lv']) {
     for (const { skel, opts } of CASES) {
       it(`${locale} ${skel}`, () => {
         const expected = normalize(
@@ -56,4 +56,17 @@ describe.skipIf(!hasIntl)('skeleton best-fit vs Intl.DateTimeFormat', () => {
       });
     }
   }
+});
+
+// CLDR 49 added exact long-month-with-weekday patterns (yMMMMEd) for sk, ko and da, which Node's
+// ICU (an older CLDR) doesn't have yet, so these use CLDR 49's own patterns.
+test.each([
+  ['sk', 'yMMMMdE', 'po, 15. júla 2024'],
+  ['sk', 'EdMMMMy', 'po, 15. júla 2024'],
+  ['ko', 'yMMMMdE', '2024년 7월 15일 (월)'],
+  ['ko', 'EdMMMMy', '2024년 7월 15일 (월)'],
+  ['da', 'yMMMMdE', 'man. 15. juli 2024'],
+  ['da', 'EdMMMMy', 'man. 15. juli 2024'],
+])('%s %s (CLDR 49 exact pattern)', (locale, skeleton, expected) => {
+  expect(normalize(formatDate(calendarsApi(locale), date, { skeleton }))).toEqual(expected);
 });
