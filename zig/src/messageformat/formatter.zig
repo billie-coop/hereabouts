@@ -46,9 +46,9 @@ pub const MessageFormatterOptions = struct {
     max_cached_message_bytes: usize = 64 * 1024,
     /// Disables the escaping of text between matching apostrophes.
     disable_escapes: bool = false,
-    /// How apostrophes quote text. Default (null) 'double_required' (1.x behaviour);
-    /// 'double_optional' is ICU's default and lets text like `Here's {name}` through
-    /// unescaped. Translators use 'double_optional'.
+    /// How apostrophes quote text. Default (null) 'double_optional', ICU's default: text like
+    /// `Here's {name}` needs no escaping. 'double_required' is cldr-engine 1.x's behaviour,
+    /// where every apostrophe quotes.
     apostrophe_mode: ?parser.ApostropheMode = null,
 };
 

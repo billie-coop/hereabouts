@@ -367,8 +367,9 @@ formatMessage(formatter, '{place, selectordinal, one {#st} two {#nd} few {#rd} o
 Messages can also be parsed ahead of time (`parseMessagePattern`) and evaluated later
 (`evaluateMessage`), and custom formatters (`{word foo upper}`) plugged in through
 `formatters`; one named `number` also formats `#`. A message that uses a format with no
-formatter throws, and `checkCatalogs` reports it. `createMessageFormatter` defaults to cldr-engine 1.x's apostrophe handling;
-pass `apostropheMode: 'double-optional'` for ICU's (the translator uses it).
+formatter throws, and `checkCatalogs` reports it. Apostrophes follow ICU: `Here's {name}`
+needs no escaping, and `'{'` or `''` quote as in ICU. Pass `apostropheMode: 'double-required'`
+for cldr-engine 1.x's handling, where every apostrophe quotes.
 
 ## Plurals
 

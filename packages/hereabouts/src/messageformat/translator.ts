@@ -77,7 +77,8 @@ export interface TranslatorOptions<S extends Record<string, string>> {
 
   /**
    * How apostrophes quote text. Default 'double-optional' (ICU's default), so translations can
-   * contain apostrophes (`Here's {name}`, `l'{item}`) without escaping.
+   * contain apostrophes (`Here's {name}`) without escaping. An apostrophe right before a brace
+   * still quotes it: write `l''{item}`, as in ICU.
    */
   apostropheMode?: ApostropheMode;
 }
