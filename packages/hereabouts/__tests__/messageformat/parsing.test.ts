@@ -58,14 +58,16 @@ test('basic', () => {
   c = parse('{0, number, percent}');
   expect(c).toEqual([MessageOpType.SIMPLE, 'number', [0], ['percent']]);
 
+  // A name the matcher doesn't know parses too, for the evaluator to report as unknown.
   c = parse('{0, foobar, percent}');
-  expect(c).toEqual([MessageOpType.NOOP]);
+  expect(c).toEqual([MessageOpType.SIMPLE, 'foobar', [0], ['percent']]);
 
   c = parse('A {0, foobar, percent} B');
   expect(c).toEqual([
     MessageOpType.BLOCK,
     [
       [MessageOpType.TEXT, 'A '],
+      [MessageOpType.SIMPLE, 'foobar', [0], ['percent']],
       [MessageOpType.TEXT, ' B'],
     ],
   ]);
@@ -137,8 +139,18 @@ test('escapes', () => {
   let c: MessageCode;
 
   // '{' '}' wrapped text in the outermost scope that is not a valid tag
-  // is dropped.
+  // is dropped; '{foo bar}' is a format named 'bar'.
   c = parse("'{' 0 plural one {foo bar} '}'");
+  expect(c).toEqual([
+    MessageOpType.BLOCK,
+    [
+      [MessageOpType.TEXT, '{ 0 plural one '],
+      [MessageOpType.SIMPLE, 'bar', ['foo'], []],
+      [MessageOpType.TEXT, ' }'],
+    ],
+  ]);
+
+  c = parse("'{' 0 plural one {1 !} '}'");
   expect(c).toEqual([
     MessageOpType.BLOCK,
     [

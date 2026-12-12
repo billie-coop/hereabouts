@@ -332,8 +332,18 @@ message and the catalog it came from.
 
 For messages that aren't part of a translated catalog, a message formatter parses and caches
 ICU messages. With locale data, `messageFormatter(locale)` returns one that uses the locale's
-plural rules and number formatting. Standalone, from `/messageformat` with plural rules from
-`/plurals`:
+plural rules and formats: `#` and `{n, number}` print the number's own digits with the locale's
+grouping (`1,234 items`, `1.0 items`), `{n, number, integer}` and `{n, number, percent}` round,
+and `{d, date}` / `{d, time}` take `short`, `medium` (the default), `long` or `full` and a Date,
+epoch milliseconds (both UTC), a `{ date, zoneId }` or a CalendarDate:
+
+```typescript
+const f = messageFormatter(locale); // en-US
+formatMessage(f, '{n, plural, one {# item} other {# items}}', [], { n: 1234 }); // '1,234 items'
+formatMessage(f, 'Due {d, date, short}', [], { d: Date.UTC(2026, 0, 5) });     // 'Due 1/5/26'
+```
+
+Standalone, from `/messageformat` with plural rules from `/plurals`:
 
 ```typescript
 import { createMessageFormatter, formatMessage } from '@billie-coop/hereabouts/messageformat';
@@ -353,7 +363,8 @@ formatMessage(formatter, '{place, selectordinal, one {#st} two {#nd} few {#rd} o
 
 Messages can also be parsed ahead of time (`parseMessagePattern`) and evaluated later
 (`evaluateMessage`), and custom formatters (`{word foo upper}`) plugged in through
-`formatters`. `createMessageFormatter` defaults to cldr-engine 1.x's apostrophe handling;
+`formatters`; one named `number` also formats `#`. A message that uses a format with no
+formatter throws, and `checkCatalogs` reports it. `createMessageFormatter` defaults to cldr-engine 1.x's apostrophe handling;
 pass `apostropheMode: 'double-optional'` for ICU's (the translator uses it).
 
 ## Plurals

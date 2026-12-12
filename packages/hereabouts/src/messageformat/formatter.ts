@@ -46,7 +46,9 @@ export interface MessageFormatterOptions {
   converter?: MessageArgConverter;
 
   /**
-   * Custom formatting functions.
+   * Custom formatting functions, by the name messages use: `{arg, name, options}`. A message
+   * that uses a name with no formatter throws when it is formatted. A formatter named `number`
+   * also formats `#` in plurals, which it gets as a Decimal.
    */
   formatters?: MessageFormatFuncMap;
 

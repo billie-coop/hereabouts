@@ -24,6 +24,8 @@ export type MessageFormatFunc = (args: MessageArg[], options: string[]) => strin
  */
 export type MessageFormatFuncMap = { [name: string]: MessageFormatFunc };
 
+const hasOwn = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
+
 const get = (key: number | string, args: MessageArgs): MessageArg => {
   const res: MessageArg = args.named[key];
   return res !== undefined ? res : typeof key === 'number' ? args.positional[key] : undefined;
@@ -68,8 +70,8 @@ interface EvalContext {
 /**
  * Evaluates parsed message `code` against a set of positional and named arguments,
  * producing a string. Plural categories are selected using `plurals`, arguments are
- * converted using `converter`, and `formatters` implements the custom formatter names
- * the message was parsed with.
+ * converted using `converter`, and `formatters` implements the formatter names the message
+ * uses: a name with no formatter throws, and a `number` formatter also formats `#` in plurals.
  *
  * @public
  */
@@ -85,7 +87,16 @@ export const evaluateMessage = (
   // even if a custom formatter or converter returns another type.
   '' + evaluate({ plurals, converter, formatters, args: { positional, named } }, code);
 
-const evaluate = (ctx: EvalContext, code: MessageCode, argsub?: MessageArg): string => {
+/**
+ * `pound` is true inside a plural, where '#' is the plural's number: then it goes through the
+ * 'number' formatter when there is one.
+ */
+const evaluate = (
+  ctx: EvalContext,
+  code: MessageCode,
+  argsub?: MessageArg,
+  pound?: boolean,
+): string => {
   const args = ctx.args;
   switch (code[0]) {
     case MessageOpType.TEXT:
@@ -94,7 +105,7 @@ const evaluate = (ctx: EvalContext, code: MessageCode, argsub?: MessageArg): str
     case MessageOpType.BLOCK: {
       let buf = '';
       for (const n of code[1]) {
-        buf += evaluate(ctx, n, argsub);
+        buf += evaluate(ctx, n, argsub, pound);
       }
       return buf;
     }
@@ -105,7 +116,9 @@ const evaluate = (ctx: EvalContext, code: MessageCode, argsub?: MessageArg): str
     }
 
     case MessageOpType.ARGSUB:
-      return ctx.converter.asString(argsub);
+      return pound && hasOwn(ctx.formatters, 'number')
+        ? ctx.formatters.number([argsub], [])
+        : ctx.converter.asString(argsub);
 
     case MessageOpType.PLURAL: {
       const arg = get(code[1][0], args);
@@ -130,14 +143,14 @@ const evaluate = (ctx: EvalContext, code: MessageCode, argsub?: MessageArg): str
               v = ctx.converter.asDecimal(c[1]);
             }
             if (decimalCompare(num, v) === 0) {
-              return evaluate(ctx, c[2], num);
+              return evaluate(ctx, c[2], num, true);
             }
             break;
           }
 
           case PluralChoiceType.CATEGORY:
             if (c[1] === category) {
-              return evaluate(ctx, c[2], argsub);
+              return evaluate(ctx, c[2], argsub, true);
             } else if (c[1] === 'other') {
               // Capture the 'other' as a fallback
               other = c[2];
@@ -147,7 +160,7 @@ const evaluate = (ctx: EvalContext, code: MessageCode, argsub?: MessageArg): str
       }
 
       // If no match and 'other' exists, emit that value.
-      return other ? evaluate(ctx, other, argsub) : '';
+      return other ? evaluate(ctx, other, argsub, true) : '';
     }
 
     case MessageOpType.SELECT: {
@@ -177,12 +190,11 @@ const evaluate = (ctx: EvalContext, code: MessageCode, argsub?: MessageArg): str
     case MessageOpType.SIMPLE: {
       // One or more arguments and zero or more options
       const name = code[1];
-      const f = ctx.formatters[name];
-      if (f !== undefined) {
-        const _args = code[2].map((k) => get(k, args));
-        return f(_args, code[3]);
+      if (!hasOwn(ctx.formatters, name)) {
+        throw new Error(`Unknown format '${name}' in a message`);
       }
-      return '';
+      const _args = code[2].map((k) => get(k, args));
+      return ctx.formatters[name](_args, code[3]);
     }
   }
   return '';

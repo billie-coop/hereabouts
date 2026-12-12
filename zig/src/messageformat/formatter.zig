@@ -35,7 +35,10 @@ pub const MessageFormatterOptions = struct {
     /// Functions to map raw arguments to the types required by the internal tags, 'plural',
     /// 'select', 'selectordinal'.
     converter: ?ev.MessageArgConverter = null,
-    /// Custom formatting functions. Borrowed: they must outlive the formatter.
+    /// Custom formatting functions, by the name messages use: `{arg, name, options}`. A message
+    /// that uses a name with no formatter fails with `error.UnknownFormat`. A formatter named
+    /// `number` also formats `#` in plurals, which it gets as a decimal. Borrowed: they must
+    /// outlive the formatter.
     formatters: []const ev.Formatter = &.{},
     /// Parsed-message capacity (`cacheSize`): null uses 100; zero disables retention.
     cache_size: ?usize = null,
@@ -61,10 +64,14 @@ pub const MessageFormatter = struct {
     max_cached_message_bytes: usize,
     disable_escapes: bool,
     apostrophe_mode: ?parser.ApostropheMode,
+    /// Formatters the formatter owns (allocated with `gpa`), freed by `deinit`: a locale's
+    /// formats, from `core.general.createMessageFormatter`.
+    owned_formatters: []const ev.Formatter = &.{},
 
     pub fn deinit(self: *MessageFormatter) void {
         self.cache.deinit();
         self.matcher.deinit(self.gpa);
+        self.gpa.free(self.owned_formatters);
     }
 
     /// TypeScript `createMessageFormatter` (messageformat/formatter.ts).

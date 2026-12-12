@@ -183,6 +183,36 @@ export const cases = (): ConformanceCase[] => {
       const message = '{0 plural =0 {none} one {# item} few {# few} many {# many} other {# items}}';
       add('messageFormatter', [id, message, n], () => formatMessage(fmt, message, [n], {}));
     }
+    // The locale's formats; dates are epoch milliseconds (UTC). An unknown format throws,
+    // which Zig reports as error.UnknownFormat.
+    const when = Date.UTC(2026, 0, 5, 15, 4, 5);
+    const formats: [string, number][] = [
+      ['{0, number}', 1234.5678],
+      ['{0, number}', -0.5],
+      ['{0, number, integer}', 1234.5],
+      ['{0, number, percent}', 0.256],
+      ['{0, date}', when],
+      ['{0, date, short}', when],
+      ['{0, date, full}', when],
+      ['{0, time, short}', when],
+      ['{0, time, long}', when],
+      ['{0, plural, other {# / {0, number, integer}}}', 12345.5],
+      ['{0, foo}', 1],
+      ['{0, number, bogus}', 1],
+      ['{0, date, bogus}', when],
+    ];
+    for (const [message, n] of formats) {
+      add('messageFormatter', [id, message, n], () => {
+        try {
+          return formatMessage(fmt, message, [n], {});
+        } catch (e) {
+          if (/^Unknown /.test((e as Error).message)) {
+            return { error: 'UnknownFormat' };
+          }
+          throw e;
+        }
+      });
+    }
     // Options' plural rules must be replaced by this locale's rules.
     const custom = gen.messageFormatter(data, {
       ...createMessageFormatter({ language: 'en' }),

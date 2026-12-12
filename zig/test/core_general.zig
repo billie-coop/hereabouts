@@ -88,7 +88,11 @@ fn run(fw: *core.CLDRFramework, a: Allocator, name: []const u8, args: []const Va
             custom = try gen.createMessageFormatter(a, data, .{ .language = "en", .plurals = h.plurals.getPluralRules("en", null), .cache_size = 3 });
             break :blk &custom.?;
         } else try gen.messageFormatter(data);
-        return string(try mf.MessageFormatter.formatMessage(f, a, args[1].string, &.{.{ .number = number(args[2]) }}, &.{}));
+        const out = mf.MessageFormatter.formatMessage(f, a, args[1].string, &.{.{ .number = number(args[2]) }}, &.{}) catch |err| switch (err) {
+            error.UnknownFormat => return value(a, .{ .@"error" = "UnknownFormat" }),
+            else => return err,
+        };
+        return string(out);
     }
     if (eql(name, "bindCLDR")) {
         return value(a, .{

@@ -203,8 +203,9 @@ fn inner(p: *Parser, r: *MessageState) Allocator.Error!?MessageCode {
         return .{ .arg = args[0] };
     }
 
-    // See if any of our known formatters are present
-    const name = m.formatter(r) orelse return null;
+    // See if any of our known formatters are present. Any other name parses too, so the
+    // evaluator can report it as an unknown format instead of dropping the tag.
+    const name = m.formatter(r) orelse m.identifier(r) orelse return null;
     _ = m.spaces(r);
 
     // Execute logic to parse instructions by type
