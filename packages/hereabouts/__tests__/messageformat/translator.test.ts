@@ -1,9 +1,13 @@
+import { decimal } from '../../src/decimal';
 import {
   checkCatalogs,
   createTranslator,
   isMessageKey,
   type MessageArgNames,
+  type MessageArgTypes,
   type MessageCatalog,
+  type MessageNumberArg,
+  type MessageTextArg,
   messageArgNames,
   resolveMessage,
   translate,
@@ -176,6 +180,29 @@ export type TypeTests = [
   Expect<Eq<MessageArgNames<'paid {date} for {amount, number}'>, 'date' | 'amount'>>,
   Expect<Eq<MessageArgNames<'{ count , plural, =0 {none} other {#}}'>, 'count'>>,
   Expect<Eq<MessageArgNames<string>, never>>,
+  // Quoted text is not a placeholder (the parser's default double-optional mode).
+  Expect<Eq<MessageArgNames<"Use '{braces}' for {name}">, 'name'>>,
+  Expect<Eq<MessageArgNames<"'{a}' '{b, plural, other {{c}}}' {d}">, 'd'>>,
+  Expect<Eq<MessageArgNames<"Here's {name}">, 'name'>>,
+  Expect<Eq<MessageArgNames<"l''{item}">, 'item'>>,
+  Expect<Eq<MessageArgNames<"it''s '{x}' and {y}">, 'y'>>,
+  Expect<Eq<MessageArgNames<"unterminated '{x} {y}">, never>>,
+  Expect<
+    Eq<MessageArgNames<"{n, plural, one {'{'# item} other {# items for {who}}}">, 'n' | 'who'>
+  >,
+  // Each argument's type follows its kind.
+  Expect<
+    Eq<
+      MessageArgTypes<'{count, plural, one {# for {customer}} other {# invoices}}'>,
+      { count: MessageNumberArg; customer: MessageTextArg }
+    >
+  >,
+  Expect<Eq<MessageArgTypes<'{n, selectordinal, one {#st} other {#th}}'>, { n: MessageNumberArg }>>,
+  Expect<Eq<MessageArgTypes<'{g, select, male {he} other {they}}'>, { g: MessageTextArg }>>,
+  Expect<Eq<MessageArgTypes<'{amount, number, integer}'>, { amount: MessageNumberArg }>>,
+  Expect<Eq<MessageArgTypes<'{d, date, short}'>, { d: any }>>,
+  // A count that is also printed must still be a number.
+  Expect<Eq<MessageArgTypes<'{n} ({n, plural, other {#}})'>, { n: MessageNumberArg }>>,
 ];
 
 test('type checks on keys and arguments', () => {
@@ -185,6 +212,15 @@ test('type checks on keys and arguments', () => {
   expect(translate(t2, 'en', 'bye')).toEqual('Bye');
   const one = createTranslator({ source: { 'Hi {name}': 'Hi {name}' } });
   expect(translate(one, 'en', 'Hi {name}', { name: 'Ada' })).toEqual('Hi Ada');
+  const quoted = createTranslator({
+    source: {
+      q: "Use '{braces}' for {name}",
+      n: '{count, plural, one {# invoice} other {# invoices}}',
+    } as const,
+  });
+  expect(translate(quoted, 'en', 'q', { name: 'x' })).toEqual('Use {braces} for x');
+  expect(translate(quoted, 'en', 'n', { count: decimal('1.0') })).toEqual('1.0 invoices');
+  expect(translate(quoted, 'en', 'n', { count: 1 })).toEqual('1 invoice');
   const unchecked = () => {
     // @ts-expect-error unknown key
     translate(t, 'de', 'Save chnages?');
@@ -196,6 +232,12 @@ test('type checks on keys and arguments', () => {
     translate(t2, 'en', 'greeting');
     // @ts-expect-error a one-key catalog still requires the arguments
     translate(one, 'en', 'Hi {name}');
+    // @ts-expect-error a plural count is a number
+    translate(quoted, 'en', 'n', { count: '3' });
+    // @ts-expect-error a plain placeholder prints as text, not an object
+    translate(t, 'en', 'due {date}', { date: {} });
+    // @ts-expect-error quoted text is not a placeholder, so this message takes one argument
+    translate(quoted, 'en', 'q', { braces: 'x' });
     // @ts-expect-error a catalog can only have source keys
     const bad: MessageCatalog<Key> = { Nope: 'x' };
     return bad;
