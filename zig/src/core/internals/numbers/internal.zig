@@ -206,12 +206,17 @@ pub fn renderCurrency(a: Allocator, data: *const LocaleData, renderer: NumberRen
     const no = opts.numberOptions(options);
     const b = &data.bundle;
 
-    if (options.cash and fractions.cash_rounding > 1) {
-        // Simple cash rounding to nearest "cash digits" increment
-        const cr = try D.fromInt(a, fractions.cash_rounding);
-        n = try D.divide(a, n, cr, .{});
-        n = try D.setScale(a, n, fractions.cash_digits, round);
-        n = try D.multiply(a, n, cr, .{});
+    // Cash amounts have the currency's cash digits (SEK 1,235), in steps of its cash rounding
+    // increment when it has one (CHF 1.25).
+    if (options.cash) {
+        if (fractions.cash_rounding > 1) {
+            const cr = try D.fromInt(a, fractions.cash_rounding);
+            n = try D.divide(a, n, cr, .{});
+            n = try D.setScale(a, n, fractions.cash_digits, round);
+            n = try D.multiply(a, n, cr, .{});
+        } else {
+            n = try D.setScale(a, n, fractions.cash_digits, round);
+        }
     }
 
     // TODO: display context support
@@ -227,7 +232,7 @@ pub fn renderCurrency(a: Allocator, data: *const LocaleData, renderer: NumberRen
 
     // Some locales have a special decimal symbol for certain currencies, e.g. pt-PT and PTE
     const decimal = data.schema.Currencies.decimal.get(b, &.{code});
-    const digits: i64 = fractions.digits;
+    const digits: i64 = if (options.cash) fractions.cash_digits else fractions.digits;
 
     switch (style) {
         .code, .name => {
