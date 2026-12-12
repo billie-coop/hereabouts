@@ -101,13 +101,10 @@ test('bad timezone', () => {
   expect(cldrstr(cldr2)).toEqual('2025-05-02 13:30:00+00:00');
 });
 
-test('future years timezone issues', () => {
+test('future years keep daylight time', () => {
   let cldr2: CalendarDate;
 
-  // Known bugs due affecting years in the future due timezone
-  // untils only being generated through 2037.
-  // A future timezone library update will embed the trailing
-  // rule and compute the offsets on the fly.
+  // The time zone data has transitions through 2037; later years come from each zone's rule.
 
   const cldr1 = gregorian(FEB_29_2024, NY);
 
@@ -115,7 +112,7 @@ test('future years timezone issues', () => {
   expect(cldrstr(cldr2)).toEqual('2074-02-28 08:30:00-05:00');
 
   cldr2 = dateAdd(cldr1, { year: 50, month: 2 });
-  expect(cldrstr(cldr2)).toEqual('2074-04-29 08:30:00-05:00'); // should be -04:00
+  expect(cldrstr(cldr2)).toEqual('2074-04-29 08:30:00-04:00');
 });
 
 test('mixed values', () => {

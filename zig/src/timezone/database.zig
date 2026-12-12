@@ -65,8 +65,31 @@ pub const Zone = struct {
     localtime: []const LocalTime,
     /// Index into `localtime` for the time from each until onwards.
     types: []const u8,
-    /// Transition instants, in milliseconds, ascending.
+    /// Transition instants, in milliseconds, ascending. They run to 2037 (zic's "fat" output).
     untils: []const i64,
+    /// Rule for times after the last transition, for zones that still have daylight time.
+    rule: ?Rule = null,
+};
+
+/// A zone's daylight time rule after its last transition (its POSIX TZ footer).
+pub const Rule = struct {
+    /// Local time types switched to at the start and at the end of daylight time.
+    dst: u8,
+    std: u8,
+    start: RuleDate,
+    end: RuleDate,
+};
+
+/// A rule date: the given weekday of the given week of a month, at a local time.
+pub const RuleDate = struct {
+    /// 1-12.
+    month: u8,
+    /// 1-5, 5 meaning the last.
+    week: u8,
+    /// 0-6, 0 is Sunday.
+    day: u8,
+    /// Seconds into the local day; may be negative or past 24 hours.
+    secs: i32,
 };
 
 /// An id or alias, as given or in lower case, and the zone it names.
@@ -247,6 +270,8 @@ fn decodeZone(a: Allocator, raw: []const u8, index: []const i64) Error!Zone {
     var fields: [7][]const u8 = undefined;
     var it = std.mem.splitScalar(u8, raw, '_');
     for (&fields) |*f| f.* = it.next() orelse return error.InvalidTimeZoneData;
+    // An eighth field, the rule, is optional.
+    const rule_field = it.next();
 
     var countries: std.ArrayList([]const u8) = .empty;
     if (fields[3].len > 0) {
@@ -284,7 +309,28 @@ fn decodeZone(a: Allocator, raw: []const u8, index: []const i64) Error!Zone {
         .localtime = localtime.items,
         .types = types,
         .untils = packed_untils,
+        .rule = if (rule_field) |r| if (r.len > 0) try decodeRule(a, r, localtime.items.len) else null else null,
     };
+}
+
+/// Decode a rule: "<dst type> <std type> <month> <week> <day> <secs> <month> <week> <day> <secs>",
+/// base 36.
+fn decodeRule(a: Allocator, raw: []const u8, ntypes: usize) Error!Rule {
+    const n = try numarray(a, raw);
+    if (n.len != 10) return error.InvalidTimeZoneData;
+    for (n[0..2]) |t| if (t < 0 or t >= ntypes) return error.InvalidTimeZoneData;
+    return .{
+        .dst = @intCast(n[0]),
+        .std = @intCast(n[1]),
+        .start = try ruleDate(n[2..6]),
+        .end = try ruleDate(n[6..10]),
+    };
+}
+
+fn ruleDate(n: []const i64) Error!RuleDate {
+    if (n[0] < 1 or n[0] > 12 or n[1] < 1 or n[1] > 5 or n[2] < 0 or n[2] > 6) return error.InvalidTimeZoneData;
+    const secs = std.math.cast(i32, n[3]) orelse return error.InvalidTimeZoneData;
+    return .{ .month = @intCast(n[0]), .week = @intCast(n[1]), .day = @intCast(n[2]), .secs = secs };
 }
 
 /// Comptime decoding for the generated data: transition instants from indexes into the table of
@@ -308,10 +354,85 @@ pub fn typesFromString(comptime s: []const u8) [s.len]u8 {
     return out;
 }
 
+const DAY: i64 = 86400000;
+
+/// Days from 1970-01-01 to a date in the proleptic Gregorian calendar.
+fn daysFromCivil(year: i64, month: i64, day: i64) i64 {
+    const y = if (month <= 2) year - 1 else year;
+    const era = @divFloor(y, 400);
+    const yoe = y - era * 400;
+    const mp = @mod(month + 9, 12);
+    const doy = @divFloor(153 * mp + 2, 5) + day - 1;
+    return era * 146097 + yoe * 365 + @divFloor(yoe, 4) - @divFloor(yoe, 100) + doy - 719468;
+}
+
+/// The UTC year of an instant.
+fn yearOf(ms: i64) i64 {
+    const z = @divFloor(ms, DAY) + 719468;
+    const era = @divFloor(z, 146097);
+    const doe = z - era * 146097;
+    const yoe = @divFloor(doe - @divFloor(doe, 1460) + @divFloor(doe, 36524) - @divFloor(doe, 146096), 365);
+    const doy = doe - (365 * yoe + @divFloor(yoe, 4) - @divFloor(yoe, 100));
+    const mp = @divFloor(5 * doy + 2, 153);
+    return yoe + era * 400 + @as(i64, if (mp >= 10) 1 else 0);
+}
+
+/// UTC time of a rule date in a year, given the offset in effect before it.
+fn ruleTime(year: i64, date: RuleDate, offset: i64) i64 {
+    const first = daysFromCivil(year, date.month, 1);
+    const weekday = @mod(first + 4, 7); // 1970-01-01 was a Thursday
+    var mday = 1 + @mod(@as(i64, date.day) - weekday + 7, 7) + (@as(i64, date.week) - 1) * 7;
+    const mdays = if (date.month == 12) 31 else daysFromCivil(year, date.month + 1, 1) - first;
+    while (mday > mdays) mday -= 7;
+    return (first + mday - 1) * DAY + @as(i64, date.secs) * 1000 - offset;
+}
+
+/// The instants the TypeScript's Date can represent, beyond which it has no rule transitions.
+const MAX_DATE: i64 = 8_640_000_000_000_000;
+
+/// Transitions to search for a time.
+const Transitions = struct { untils: []const i64, types: []const u8 };
+
+/// The transitions to search for a time: the zone's own, or, from its last transition on, that one
+/// followed by the ones its rule gives for the years around the time. At most three years of two
+/// transitions follow the last one, so `buf` holds them.
+fn transitionsFor(z: *const Zone, t: i64, ubuf: *[7]i64, tbuf: *[7]u8) Transitions {
+    const n = z.untils.len;
+    const rule = z.rule orelse return .{ .untils = z.untils, .types = z.types };
+    if (n == 0 or t < z.untils[n - 1] or t > MAX_DATE) return .{ .untils = z.untils, .types = z.types };
+    const last = z.untils[n - 1];
+    const dstoff = z.localtime[rule.dst].offset;
+    const stdoff = z.localtime[rule.std].offset;
+
+    ubuf[0] = last;
+    tbuf[0] = z.types[n - 1];
+    var len: usize = 1;
+    const year = yearOf(t);
+    var yr = @max(yearOf(last), year - 1);
+    while (yr <= year + 1) : (yr += 1) {
+        const start = ruleTime(yr, rule.start, stdoff);
+        const end = ruleTime(yr, rule.end, dstoff);
+        // Daylight time starts first in the northern hemisphere, ends first in the southern.
+        const pairs: [2]struct { i64, u8 } = if (start < end)
+            .{ .{ start, rule.dst }, .{ end, rule.std } }
+        else
+            .{ .{ end, rule.std }, .{ start, rule.dst } };
+        for (pairs) |p| if (p[0] > last) {
+            ubuf[len] = p[0];
+            tbuf[len] = p[1];
+            len += 1;
+        };
+    }
+    return .{ .untils = ubuf[0..len], .types = tbuf[0..len] };
+}
+
 /// The local time at a UTC instant.
 pub fn recordFromUTC(z: *const Zone, utc: i64) LocalTime {
-    const i = binarySearch(z.untils, true, utc);
-    const t = if (i == -1) 0 else z.types[@intCast(i)];
+    var ubuf: [7]i64 = undefined;
+    var tbuf: [7]u8 = undefined;
+    const tr = transitionsFor(z, utc, &ubuf, &tbuf);
+    const i = binarySearch(tr.untils, true, utc);
+    const t = if (i == -1) 0 else tr.types[@intCast(i)];
     return z.localtime[t];
 }
 
@@ -325,16 +446,19 @@ pub fn recordFromUTC(z: *const Zone, utc: i64) LocalTime {
 /// exactly.
 pub fn recordFromWall(z: *const Zone, wall: i64) struct { i64, LocalTime } {
     // Find the until one day before our wall time
-    var i = binarySearch(z.untils, true, wall -| 86400000);
-    const r0 = z.localtime[if (i == -1) 0 else z.types[@intCast(i)]];
+    var ubuf: [7]i64 = undefined;
+    var tbuf: [7]u8 = undefined;
+    const tr = transitionsFor(z, wall -| DAY, &ubuf, &tbuf);
+    var i = binarySearch(tr.untils, true, wall -| DAY);
+    const r0 = z.localtime[if (i == -1) 0 else tr.types[@intCast(i)]];
     i += 1;
 
     // Check if we hit the end of the untils array and return
-    if (i == z.types.len) return .{ wall -| r0.offset, r0 };
+    if (i == tr.types.len) return .{ wall -| r0.offset, r0 };
 
     // Get the next until.
-    const r1 = z.localtime[z.types[@intCast(i)]];
-    const u_1 = z.untils[@intCast(i)];
+    const r1 = z.localtime[tr.types[@intCast(i)]];
+    const u_1 = tr.untils[@intCast(i)];
 
     // Adjust the next until using the prior offset to find the wall clock time of the boundary.
     //

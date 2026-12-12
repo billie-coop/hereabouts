@@ -96,6 +96,14 @@ test('format day relative', () => {
   expect(formatDayRelative(calendarsApi('es'), day(2026, 1, 30), today)).toEqual('mañana');
 });
 
+test('format instant after 2037 keeps daylight time', () => {
+  const en = calendarsApi('en');
+  const t = Date.UTC(2040, 6, 1, 16);
+  expect(formatInstant(en, t, 'America/New_York', { skeleton: 'MMMdjmz' })).toEqual(
+    'Jul 1, 12:00\u202fPM EDT',
+  );
+});
+
 test('format instant', () => {
   const en = calendarsApi('en');
   const t = Date.UTC(2026, 0, 31, 17);

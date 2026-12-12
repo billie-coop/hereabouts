@@ -35,6 +35,13 @@ class Stream {
 
   constructor(readonly buf: Buffer) {}
 
+  /** The bytes from the current position to the end, as a string. */
+  readRest(encoding: BufferEncoding): string {
+    const s = this.buf.toString(encoding, this.i);
+    this.i = this.buf.length;
+    return s;
+  }
+
   readString(encoding: BufferEncoding, length: number): string {
     const s = this.buf.toString(encoding, this.i, this.i + length);
     this.seek(length);
@@ -178,6 +185,9 @@ export class TZif {
   // Standard/wall indicators
   readonly stdinds: number[];
 
+  // POSIX TZ string for times after the last transition, from the footer
+  readonly footer: string;
+
   constructor(
     readonly id: string,
     path: string,
@@ -221,6 +231,9 @@ export class TZif {
     this.leapsecs = stm.readLeapSecondArray(this.leapcnt);
     this.utinds = stm.readInt8Array(this.isutcnt);
     this.stdinds = stm.readInt8Array(this.isstdcnt);
+
+    // The footer is the POSIX TZ string between two newlines.
+    this.footer = stm.readRest('ascii').split('\n')[1] ?? '';
   }
 
   /**

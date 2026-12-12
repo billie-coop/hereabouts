@@ -192,7 +192,7 @@ test('persian set field', () => {
 
   d = persianDateFromUnixEpoch(APR_03_2020, 'America/New_York', 1, 1);
   expect(dateToString(dateSet(d, { year: 1997, day: 20 }))).toEqual(
-    'Persian 1997-01-20 13:08:52.123 America/New_York',
+    'Persian 1997-01-20 14:08:52.123 America/New_York',
   );
 
   // Clamp invalid month to 1 <= m <= 12
@@ -241,7 +241,11 @@ test('gregorian random', () => {
       for (const z of ZONES) {
         const d = gregorianDateFromUnixEpoch(n, z, 1, 1);
         const r = dateSet(d, dateFields(d));
-        expect(dateCompare(d, r)).toEqual(0);
+        if (dateCompare(d, r) !== 0) {
+          // A wall time that occurs twice, when clocks go back, resolves to the earlier one.
+          expect(dateFields(r)).toEqual(dateFields(d));
+          expect(dateCompare(r, d)).toEqual(-1);
+        }
       }
     }
   }
@@ -256,7 +260,11 @@ test('persian random', () => {
       for (const z of ZONES) {
         const d = persianDateFromUnixEpoch(n, z, 1, 1);
         const r = dateSet(d, dateFields(d));
-        expect(dateCompare(d, r)).toEqual(0);
+        if (dateCompare(d, r) !== 0) {
+          // A wall time that occurs twice, when clocks go back, resolves to the earlier one.
+          expect(dateFields(r)).toEqual(dateFields(d));
+          expect(dateCompare(r, d)).toEqual(-1);
+        }
       }
     }
   }
