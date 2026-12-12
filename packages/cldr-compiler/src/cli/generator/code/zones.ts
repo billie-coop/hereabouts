@@ -214,7 +214,7 @@ export const getZones = (data: any): Code[] => {
   // const timeZoneType = lineWrap(60, ' | ', data.timeZoneIds.map((k: string) => `'${k}'`));
   // code += `export type TimeZoneType = (\n${timeZoneType});\n\n`;
 
-  code += "import { MetaZoneType } from '../../../../../hereabouts/src/types';\n\n";
+  code += "import { MetaZoneType } from '../../../types';\n\n";
 
   code += '/** @public */\n';
   code += `export const TimeZoneStableIds: string[] = ('`;

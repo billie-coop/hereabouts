@@ -39,13 +39,14 @@ test('time data', () => {
   expect(t.preferred).toEqual('h');
   expect(t.allowed).toEqual(['h', 'H', 'hB', 'hb']);
 
+  // CLDR 49: Argentina prefers the 24-hour clock.
   t = timeData(calendarsApi('und-AR'));
-  expect(t.preferred).toEqual('h');
-  expect(t.allowed).toEqual(['h', 'H', 'hB', 'hb']);
+  expect(t.preferred).toEqual('H');
+  expect(t.allowed).toEqual(['H', 'h', 'hB', 'hb']);
 
   t = timeData(calendarsApi('es-AR'));
-  expect(t.preferred).toEqual('h');
-  expect(t.allowed).toEqual(['h', 'H', 'hB', 'hb']);
+  expect(t.preferred).toEqual('H');
+  expect(t.allowed).toEqual(['H', 'h', 'hB', 'hb']);
 
   t = timeData(calendarsApi('es-BR'));
   expect(t.preferred).toEqual('H');

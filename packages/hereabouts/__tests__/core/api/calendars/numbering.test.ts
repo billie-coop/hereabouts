@@ -37,14 +37,19 @@ test('decimals', () => {
 
   api = calendarsApi('my');
   s = formatDate(api, mar11, { datetime: 'full' });
-  expect(s).toEqual('၂၀၁၈ မတ် ၁၀ စနေ ပစိဖိတ်စံတော်ချိန် ၂၃:၀၀:၂၅');
+  // CLDR 49 added a separator (၊) after the day in my's full date.
+  expect(s).toEqual('၂၀၁၈ မတ် ၁၀၊ စနေ ပစိဖိတ်စံတော်ချိန် ၂၃:၀၀:၂၅');
 
   api = calendarsApi('mr');
   s = formatDate(api, mar11, { datetime: 'full' });
   expect(s).toEqual('शनिवार, १० मार्च, २०१८ रोजी ११:००:२५ PM पॅसिफिक प्रमाण वेळ');
 
+  // CLDR 49 made Latin digits bn-IN's default; Bengali digits are its native system.
   api = calendarsApi('bn-IN');
   s = formatDate(api, mar11, { datetime: 'full' });
+  expect(s).toEqual('শনিবার, 10 মার্চ, 2018 এ 11:00:25 PM প্রশান্ত মহাসাগরীয় অঞ্চলের মানক সময়');
+
+  s = formatDate(api, mar11, { datetime: 'full', nu: 'native' });
   expect(s).toEqual('শনিবার, ১০ মার্চ, ২০১৮ এ ১১:০০:২৫ PM প্রশান্ত মহাসাগরীয় অঞ্চলের মানক সময়');
 });
 

@@ -453,7 +453,7 @@ cldr.Calendars.formatDate({ date: Date.now(), zoneId: 'America/New_York' }, { da
 - Emoji flags for regions and locales.
 - Unit conversion between CLDR units.
 
-CLDR 48.2.0 and tzdb 2026f, 429 locales.
+CLDR 49.0.0 and tzdb 2026f, 428 locales.
 
 ## A port of cldr-engine
 
@@ -488,18 +488,20 @@ and [NOTICE](https://github.com/billie-coop/hereabouts/blob/main/NOTICE) records
 - **Caching:** loaded locale data, bound convenience objects and default message formatters are
   cached, where 1.x rebuilt them on every call.
 - **Emoji flags** (new): `regionFlag`, `localeFlag`, `subdivisionFlag`, `flagRegion`.
+- **CLDR 49.0.0** (1.16.0 has 48.2.0). Locales that CLDR 49 moved below modern coverage
+  (ba, nb, rm, shn, ti) are kept; ht is gone, as CLDR 49 has no data for it.
 - **tzdb 2026f** (1.16.0 has 2025b).
 - **Repo:** Bun workspaces and Biome instead of pnpm, ESLint and Prettier; a live example
   site in `apps/website` (Vite, React, Tailwind). The UMD bundle is gone.
 
 ### What didn't change
 
-- CLDR data (48.2.0).
-- The resource pack format: packs hold the same data as 1.16.0's; only their `version` and
-  `checksum` fields differ.
-- Formatting results: differential runs against 1.16.0 over all 429 locales (2.2 million locale
-  API calls, plus the value types and engines) found no differences. The 1.x test suite runs
-  with its assertions unchanged.
+- The resource pack format. Built from the same CLDR 48.2.0 data, packs held the same data as
+  1.16.0's; only their `version` and `checksum` fields differed.
+- Formatting results: on CLDR 48.2.0, differential runs against 1.16.0 over all 429 locales
+  (2.2 million locale API calls, plus the value types and engines) found no differences, and the
+  1.x test suite ran with its assertions unchanged. Since the move to CLDR 49, results differ
+  where CLDR's data does.
 
 The full working log, with the design rules, measurements, deviations from 1.x and open
 questions, is

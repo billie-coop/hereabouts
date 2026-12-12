@@ -1,6 +1,7 @@
 import { getSupplemental } from '../../../cldr';
 
-const DATE = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/;
+// CLDR 49 added seconds to some dates ("1972-01-07 00:44:30").
+const DATE = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?$/;
 
 const int = (s: string) => parseInt(s, 10);
 
@@ -9,7 +10,15 @@ const parseDate = (raw: string): number => {
   if (m === null) {
     throw new Error(`Parse failed, invalid date: ${raw}`);
   }
-  return Date.UTC(int(m[1]), int(m[2]) - 1, int(m[3]), int(m[4]), int(m[5]), 0, 0);
+  return Date.UTC(
+    int(m[1]),
+    int(m[2]) - 1,
+    int(m[3]),
+    int(m[4]),
+    int(m[5]),
+    m[6] ? int(m[6]) : 0,
+    0,
+  );
 };
 
 /**

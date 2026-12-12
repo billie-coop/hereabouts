@@ -463,11 +463,24 @@ const Numbers = {
 };
 
 /**
+ * CLDR 49 removed `gmtZeroFormat`: a zero offset is now `gmtFormat` with an empty offset ("GMT{0}"
+ * gives "GMT"). The packs keep the field, filled from `gmtFormat` when CLDR doesn't give it.
+ */
+const gmtZeroFormat = (o: any): string | undefined => {
+  const zero = L.get([_timeZoneNames, 'gmtZeroFormat'], o);
+  if (zero !== undefined) {
+    return zero;
+  }
+  const format: string | undefined = L.get([_timeZoneNames, 'gmtFormat'], o);
+  return format === undefined ? undefined : format.replace('{0}', '').trim();
+};
+
+/**
  * Time zone data.
  */
 const TimeZoneNames = {
   gmtFormat: get([_timeZoneNames, 'gmtFormat']),
-  gmtZeroFormat: get([_timeZoneNames, 'gmtZeroFormat']),
+  gmtZeroFormat: (o: any) => gmtZeroFormat(o),
   hourFormat: get([_timeZoneNames, 'hourFormat']),
   regionFormat: get([_timeZoneNames, 'regionFormat']),
   metaZones: get([_timeZoneNames, 'metazone']),
@@ -695,7 +708,19 @@ export const getExtensions = () => {
  * Available locales.
  */
 export const availableLocales = () =>
-  _availableLocales('modern').filter((v) => v !== 'root' && v !== 'und');
+  sortedUnique([..._availableLocales('modern'), ...KEPT_LOCALES]).filter(
+    (v) => v !== 'root' && v !== 'und',
+  );
+
+/**
+ * Locales that had modern coverage in CLDR 48.2 and dropped below it in CLDR 49, kept so they
+ * don't disappear: ba (basic), rm, shn, ti (moderate), and nb (now "undetermined", a child of no),
+ * with their regional variants. Their data is still in CLDR 49. ht was dropped too, but CLDR 49
+ * has no data for it.
+ */
+const KEPT_LOCALES = ['ba', 'nb', 'nb-SJ', 'rm', 'shn', 'shn-TH', 'ti', 'ti-ER'];
+
+const sortedUnique = (ids: string[]): string[] => [...new Set(ids)].sort();
 
 const _availableLocales = (_group: string): string[] => {
   const covered = cldrjson('supplemental', 'coverageLevels')['effectiveCoverageLevels'];

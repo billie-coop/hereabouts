@@ -147,6 +147,20 @@ test('year padding', () => {
   expect(s).toEqual('0000002018');
 });
 
+test('two-digit year skeletons match only two-digit year requests', () => {
+  // CLDR 49 added 'yy' skeletons ("’18"); a wider year must not match them.
+  const mar11 = unix(MARCH_11_2018_070025_UTC, LOS_ANGELES);
+  const api = calendarsApi('en');
+  const f = (skeleton: string) => formatDate(api, mar11, { skeleton });
+
+  expect(f('yy')).toEqual('’18');
+  expect(f('yyMMMd')).toEqual('Mar 10, ’18');
+  expect(f('y')).toEqual('2018');
+  expect(f('yyyy')).toEqual('2018');
+  expect(f('yyyyMMMd')).toEqual('Mar 10, 2018');
+  expect(f('yyyyMd')).toEqual('3/10/2018');
+});
+
 test('skeletons', () => {
   const mar11 = unix(MARCH_11_2018_070025_UTC + 123, LOS_ANGELES);
   // const mar14 = unix(MARCH_11_2018_070025_UTC + (DAY * 3), LOS_ANGELES);

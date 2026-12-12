@@ -216,8 +216,9 @@ test('compact non-latn', () => {
   s = formatDecimal(api, '1000000000', { style: 'long' });
   expect(s).toEqual('1 பில்லியன்');
 
+  // CLDR 49: ta-LK abbreviates billions as B.
   s = formatDecimal(api, '1000000000', { style: 'short' });
-  expect(s).toEqual('1பி');
+  expect(s).toEqual('1B');
 });
 
 test('scientific non-latn', () => {

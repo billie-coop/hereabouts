@@ -129,8 +129,10 @@ pub const ENERGY = [_]FactorDef{
 };
 
 pub const FORCE = [_]FactorDef{
+    d("dyne", "0.00001", "newton"),
     d("kilogram-force", "9.80665", "newton"),
     d("pound-force", "4.4482216152605", "newton"),
+    d("poundal", "0.138254954376", "newton"),
 };
 
 pub const FREQUENCY = [_]FactorDef{
