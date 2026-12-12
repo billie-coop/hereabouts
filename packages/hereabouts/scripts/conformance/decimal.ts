@@ -413,6 +413,21 @@ export const cases = (): ConformanceCase[] => {
     add('decimalDivmod', [a, b], () => decimalDivmod(u, v));
   }
 
+  // A scale with a dividend or divisor that has a positive exponent.
+  for (const [a, b] of [
+    ['1e12', '512'],
+    ['1e6', '64'],
+    ['-2e6', '3'],
+    ['1e30', '7'],
+    ['1e3', '16'],
+    ['1e12', '5e2'],
+    ['123456789', '1e3'],
+  ]) {
+    for (const c of [{ scale: 0 }, { scale: 2 }, { scale: -2 }, { scale: 0, round: 'half-up' }]) {
+      add('decimalDivide', [a, b, c], () => decimalDivide(a, b, c as MathContext));
+    }
+  }
+
   // Rationals
   for (const s of RATIONALS) {
     add('coerceRational', [s], () => coerceRational(s));

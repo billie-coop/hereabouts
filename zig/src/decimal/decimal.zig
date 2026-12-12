@@ -581,10 +581,15 @@ fn divideImpl(a: Allocator, un: Decimal, vn: Decimal, context: MathContext) Allo
     const c = parseContext(.half_even, context);
     const sign: i8 = if (u.sign == v.sign) 1 else -1;
 
+    // With a scale, the quotient must also reach that scale plus two guard digits, however
+    // large the dividend's exponent (1e12 / 512 at scale 0 needs ten digits, not four).
     const shift = if (c.use_precision)
         precision(v) - precision(u) + c.scaleprec + 2
     else
-        precision(v) + precision(u) + @as(i64, @intCast(@abs(c.scaleprec))) + 2;
+        @max(
+            precision(v) + precision(u) + @as(i64, @intCast(@abs(c.scaleprec))) + 2,
+            u.exp - v.exp + c.scaleprec + 2,
+        );
 
     const exp = u.exp - v.exp - shift;
 
