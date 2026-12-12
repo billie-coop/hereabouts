@@ -9,7 +9,8 @@ functions you import, and bundlers drop the rest: formatting numbers for one loc
 42 KB min+gzip, decimal math alone about 3 KB.
 
 hereabouts is a port of [cldr-engine](https://github.com/phensley/cldr-engine) by Patrick
-Hensley. See [A port of cldr-engine](#a-port-of-cldr-engine).
+Hensley: a spiritual successor, not a drop-in replacement. See
+[A port of cldr-engine](#a-port-of-cldr-engine) and [Coming from 1.x](#coming-from-1x).
 
 **Status:** early releases (0.x) on npm as `@billie-coop/hereabouts`. Until 1.0, a minor
 version (0.2, 0.3) may change the API.
@@ -456,6 +457,11 @@ cldr.Numbers.formatDecimal('1234.567'); // '1,234.567'
 cldr.Calendars.formatDate({ date: Date.now(), zoneId: 'America/New_York' }, { date: 'long' });
 ```
 
+It has 1.x's shape, but what it returns is plain data with no methods: a date from
+`cldr.Calendars.toGregorianDate(...)` has no `.add`, and `cldr.General.messageFormatter()` has
+no `.format`. Pass them to functions instead: `dateAdd(date, { day: 1 })`,
+`formatMessage(formatter, message, args, named)`. See [Coming from 1.x](#coming-from-1x).
+
 ## What's in it
 
 - Number, currency, percent, compact and unit formatting, as strings or parts.
@@ -521,10 +527,45 @@ and [NOTICE](https://github.com/billie-coop/hereabouts/blob/main/NOTICE) records
   1.x test suite ran with its assertions unchanged. Since the move to CLDR 49, results differ
   where CLDR's data does.
 
+### Coming from 1.x
+
+hereabouts is a spiritual successor to cldr-engine, not a drop-in replacement: code written for
+1.x needs changes. The locale functions keep their 1.x method names, and the
+[convenience object](#the-convenience-object) keeps 1.x's shape, but there are no classes. A
+method call on a value or an engine becomes a function call that takes it as the first
+argument:
+
+| 1.x | hereabouts |
+|---|---|
+| `new CLDRFramework({ loader }).get('en')` | `cldrFramework({ loader }).get('en')`; for the functions, `loadLocale(createFramework({ loader }), 'en')` |
+| `cldr.Numbers.formatDecimal(n, options)` | the same on the object, or `formatDecimal(locale, n, options)` |
+| `date.add({ day: 1 })`, `date.subtract(...)` | `dateAdd(date, { day: 1 })`, `dateSubtract(date, ...)` |
+| `date.toISOString()` | `dateToISOString(date)` |
+| `cldr.General.messageFormatter().format(message, args, named)` | `formatMessage(cldr.General.messageFormatter(), message, args, named)` |
+| `new Decimal('0.1').add('0.2').toString()` | `decimalToString(decimalAdd('0.1', '0.2'))` |
+| `new Decimal(x).setScale(2)` | `decimalSetScale(x, 2)` |
+| `new Rational(1, 3)` | `rational(1, 3)` |
+| `pluralRules.get('en').cardinal(n)` | `pluralCardinal(getPluralRules('en'), n)` |
+| `new LocaleMatcher(supported).match(desired)` | `matchLocale(createLocaleMatcher(supported), desired)` |
+| `LanguageResolver.resolve(tag)` | `resolveLanguageTag(tag)` |
+| `TZ.fromWall(zoneId, wall)`, `TZ.resolveId(id)` | `tzFromWall(zoneId, wall)`, `tzResolveId(id)` from `/timezone` |
+| `converter.add('length', new UnitFactors(LENGTH))` | `unitConverterAdd(converter, 'length', unitFactors(LENGTH))`, from `/unit-converter`; it returns a new converter |
+| `converter.convert(category, n, from, to)` | `convertUnits(converter, category, n, from, to)` |
+| `x instanceof Decimal`, `x instanceof CalendarDate` | `isDecimal(x)`, `isCalendarDate(x)` |
+
+What's gone:
+
+- **Classes.** Values and engines are plain immutable records, with no methods and no
+  `instanceof`.
+- **The UMD bundle.** Use the ES module or CommonJS build.
+- **The custom pack compiler** (`@phensley/cldr-compiler`). The packs ship built, in `packs/`.
+- **The small standalone packages** (`@phensley/decimal`, `@phensley/plurals`,
+  `@phensley/timezone`, ...). Their code is in `@billie-coop/hereabouts`, under
+  [subpath exports](#entry-points) such as `@billie-coop/hereabouts/decimal`.
+
 The full working log, with the design rules, measurements, deviations from 1.x and open
 questions, is
 [notes/functional-rewrite.md](https://github.com/billie-coop/hereabouts/blob/main/notes/functional-rewrite.md).
-A migration guide from `@phensley/cldr` 1.x is still to be written.
 
 ## Development
 
