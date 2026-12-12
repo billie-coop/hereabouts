@@ -25,17 +25,17 @@ const rangeindex = (start: number, end: number): KeyIndex<string> => {
 /**
  * @public
  */
-export const BuddhistEraIndex = rangeindex(0, 0);
+export const BuddhistEraIndex = /*#__PURE__*/ rangeindex(0, 0);
 
 /**
  * @public
  */
-export const GregorianEraIndex = rangeindex(0, 1);
+export const GregorianEraIndex = /*#__PURE__*/ rangeindex(0, 1);
 
 /**
  * @public
  */
-export const JapaneseEraIndex = rangeindex(0, 236);
+export const JapaneseEraIndex = /*#__PURE__*/ rangeindex(0, 236);
 
 /**
  * @public
@@ -45,7 +45,7 @@ export const PersianEraIndex = BuddhistEraIndex;
 /**
  * @public
  */
-export const GregorianMonthsIndex = rangeindex(1, 12);
+export const GregorianMonthsIndex = /*#__PURE__*/ rangeindex(1, 12);
 
 /**
  * @public

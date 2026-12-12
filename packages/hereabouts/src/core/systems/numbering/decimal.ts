@@ -145,7 +145,7 @@ const INTERNAL_SYMBOLS: NumberSymbols = {
  */
 export const INTERNAL_NUMBERING = /*#__PURE__*/ decimalNumberingSystem(
   'internal',
-  '0123456789'.split(''),
+  /*#__PURE__*/ '0123456789'.split(''),
   INTERNAL_SYMBOLS,
   1,
   3,
