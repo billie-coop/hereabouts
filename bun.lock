@@ -5,7 +5,7 @@
     "": {
       "name": "hereabouts-monorepo",
       "devDependencies": {
-        "@billie-coop/charlotte": "0.2.0",
+        "@billie-coop/charlotte": "0.2.1",
         "@biomejs/biome": "2.5.9",
         "@microsoft/api-documenter": "^7.30.5",
         "@microsoft/api-extractor": "~7.58.7",
@@ -142,7 +142,7 @@
 
     "@babel/types": ["@babel/types@7.29.11", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.11", "@babel/helper-validator-identifier": "^7.29.7" } }, "sha512-WCsemW40Cpc6gouC1SrY6PBaZ+oLRlEVY9XBvZBI7il/HyUrb2nJ505wE1MHEFyDZNnrWDEuy4jL50WVHfTTSQ=="],
 
-    "@billie-coop/charlotte": ["@billie-coop/charlotte@0.2.0", "", { "dependencies": { "@effect/platform-node": "4.1.6", "effect": "4.1.6" }, "bin": { "charlotte": "dist/cli.js", "charlotte-npm": "dist/npm-cli.js", "charlotte-github": "dist/github-cli.js" } }, "sha512-QFMGBW1DRKubjXTe+t7Xj0AauuD+1n5c0wxKzloapSsadQ4HzUImorubziwiOP0sgnRYraKJ5phBzzsePN9aHw=="],
+    "@billie-coop/charlotte": ["@billie-coop/charlotte@0.2.1", "", { "dependencies": { "@effect/platform-node": "4.1.6", "effect": "4.1.6" }, "bin": { "charlotte": "dist/cli.js", "charlotte-npm": "dist/npm-cli.js", "charlotte-github": "dist/github-cli.js" } }, "sha512-nGwYIg+YI6CBarAD8MhXtu1vvaPbhZY3dGsqj6/8g1XE7HwqQqyfXbOsfIlA+6NbUZKsDyCHzu0H3CHNDKV/ow=="],
 
     "@billie-coop/hereabouts": ["@billie-coop/hereabouts@workspace:packages/hereabouts"],
 

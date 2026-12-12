@@ -88,11 +88,11 @@ jobs:
       # the Zig package's generated files with the version, so it runs the
       # tests again too.
       - name: Release
-        uses: billie-coop/charlotte/packages/charlotte/src/github/release@v0.2.0
+        uses: billie-coop/charlotte/packages/charlotte/src/github/release@v0.2.1
         with:
           product: ${{ inputs.product }}
           targets: ${{ inputs.product == 'hereabouts' && 'npm docs' || '' }}
           dry-run: ${{ inputs.dry-run }}
           major: ${{ inputs.major }}
-          check: ${{ inputs.product == 'hereabouts' && 'bun run check:release' || 'bun run check' }}
+          check: ${{ inputs.product == 'hereabouts' && 'bun run check && zig fmt --check build.zig zig && bun run test && bun run test:zig' || 'bun run check' }}
           charlotte: bun run charlotte

@@ -53,8 +53,8 @@ releases itself. `.charlotte/config.json` has two products:
   main), `charlotte release` (the GitHub release), and deploys to the product's targets.
 - The library's version is built into the conformance cases and the Zig package's generated
   files, so `charlotte version hereabouts` regenerates them into its release commit (the
-  product's `generate`: `bun run regenerate`), and the release runs the tests again
-  (`bun run check:release`) before pushing.
+  product's `generate`: `bun run regenerate`), and the release runs Biome, `zig fmt --check`
+  and the tests again (the release action's `check`) before pushing.
 - charlotte records each deploy in `.charlotte/deploys/<product>.json` on main; deploy only
   through `charlotte deploy`, or the record goes stale.
 - `bun run charlotte status` shows each product's version, next release and pending change
