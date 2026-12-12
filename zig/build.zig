@@ -79,6 +79,23 @@ pub fn build(b: *std.Build) void {
     b.step("test-shipped-packs", "Check the shipped en pack against the built one").dependOn(&run_shipped.step);
     test_all.dependOn(&run_shipped.step);
 
+    // Regression tests that need the package and the packs but no conformance cases.
+    const regressions = b.addTest(.{
+        .name = "release_regressions",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("test/release_regressions.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "hereabouts", .module = mod },
+                .{ .name = "packs", .module = packs_mod },
+            },
+        }),
+    });
+    const run_regressions = b.addRunArtifact(regressions);
+    b.step("test-release-regressions", "Run the release regression tests").dependOn(&run_regressions.step);
+    test_all.dependOn(&run_regressions.step);
+
     for (suites) |name| {
         const zig_name = std.mem.replaceOwned(u8, b.allocator, name, "-", "_") catch @panic("OOM");
 
