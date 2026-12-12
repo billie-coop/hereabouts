@@ -27,6 +27,23 @@ export interface ZoneRecord {
   readonly localtime: readonly ZoneInfoRec[];
   readonly types: readonly number[];
   readonly untils: number[];
+
+  /** Rule for times after the last transition, for zones that still have daylight time. */
+  readonly rule?: ZoneRule;
+}
+
+/**
+ * A zone's daylight time rule after its last transition (its POSIX TZ footer). Each date is
+ * [month 1-12, week 1-5 (5 is the last), weekday 0-6 (0 is Sunday), seconds into the local day].
+ *
+ * @internal
+ */
+export interface ZoneRule {
+  /** Local time types switched to at the start and at the end of daylight time. */
+  readonly dst: number;
+  readonly std: number;
+  readonly start: readonly [number, number, number, number];
+  readonly end: readonly [number, number, number, number];
 }
 
 /**
@@ -116,7 +133,7 @@ const decodeInfo = (raw: string): ZoneInfoRec => {
  * Decode the packed data for a single zone.
  */
 const decodeZoneRecord = (raw: string, index: readonly number[]): ZoneRecord => {
-  const [_std, _lat, _lon, _countries, _info, _types, _untils] = raw.split('_');
+  const [_std, _lat, _lon, _countries, _info, _types, _untils, _rule] = raw.split('_');
   const untils = numarray(_untils);
 
   // Type indices are single base-36 digits [0-9A-Z]
@@ -138,6 +155,7 @@ const decodeZoneRecord = (raw: string, index: readonly number[]): ZoneRecord => 
     countries: _countries ? _countries.split(',') : [],
     localtime: _info.split('|').map(decodeInfo),
     types,
+    rule: _rule ? decodeRule(_rule) : undefined,
     untils,
   };
 };
@@ -169,12 +187,77 @@ export const tzdbRecord = (db: TzDatabase, zoneid: string): [string, ZoneRecord]
   return [id, rec];
 };
 
+const decodeRule = (raw: string): ZoneRule => {
+  const n = numarray(raw);
+  return { dst: n[0], std: n[1], start: [n[2], n[3], n[4], n[5]], end: [n[6], n[7], n[8], n[9]] };
+};
+
+const DAY = 86400000;
+
+/**
+ * UTC time of a rule date in a year, given the offset in effect before it.
+ */
+const ruleTime = (year: number, date: ZoneRule['start'], offset: number): number => {
+  const [month, week, day, secs] = date;
+  // Day of the month of the first given weekday, then of the given week; week 5 is the last.
+  const first = Date.UTC(year, month - 1, 1);
+  let mday = 1 + ((day - new Date(first).getUTCDay() + 7) % 7) + (week - 1) * 7;
+  const mdays = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  while (mday > mdays) {
+    mday -= 7;
+  }
+  return first + (mday - 1) * DAY + secs * 1000 - offset;
+};
+
+/**
+ * The transitions to search for a time: the zone's own, or, from its last transition on, that one
+ * followed by the ones its rule gives for the years around the time. The data has transitions up
+ * to 2037 (zic's "fat" output); the rule covers the years after.
+ */
+const transitionsFor = (rec: ZoneRecord, t: number): [number[], readonly number[]] => {
+  const { rule, untils, types } = rec;
+  const n = untils.length;
+  if (rule === undefined || n === 0 || t < untils[n - 1]) {
+    return [untils, types];
+  }
+  const last = untils[n - 1];
+  const dstoff = rec.localtime[rule.dst].offset;
+  const stdoff = rec.localtime[rule.std].offset;
+
+  const u = [last];
+  const y = [types[n - 1]];
+  const year = new Date(t).getUTCFullYear();
+  for (let yr = Math.max(new Date(last).getUTCFullYear(), year - 1); yr <= year + 1; yr++) {
+    const start = ruleTime(yr, rule.start, stdoff);
+    const end = ruleTime(yr, rule.end, dstoff);
+    // Daylight time starts first in the northern hemisphere, ends first in the southern.
+    const pairs: [number, number][] =
+      start < end
+        ? [
+            [start, rule.dst],
+            [end, rule.std],
+          ]
+        : [
+            [end, rule.std],
+            [start, rule.dst],
+          ];
+    for (const [at, type] of pairs) {
+      if (at > last) {
+        u.push(at);
+        y.push(type);
+      }
+    }
+  }
+  return [u, y];
+};
+
 /**
  * Resolve the zone info using a UTC timestamp.
  */
 const recordFromUTC = (rec: ZoneRecord, utc: number): [number, ZoneInfoRec] => {
-  const i = binarySearch(rec.untils, true, utc);
-  const type = i === -1 ? 0 : rec.types[i];
+  const [untils, types] = transitionsFor(rec, utc);
+  const i = binarySearch(untils, true, utc);
+  const type = i === -1 ? 0 : types[i];
   return [utc, rec.localtime[type]];
 };
 
@@ -188,18 +271,19 @@ const recordFromUTC = (rec: ZoneRecord, utc: number): [number, ZoneInfoRec] => {
  */
 const recordFromWall = (rec: ZoneRecord, wall: number): [number, ZoneInfoRec] => {
   // Find the until one day before our wall time
-  let i = binarySearch(rec.untils, true, wall - 86400000);
-  const r0 = rec.localtime[i === -1 ? 0 : rec.types[i]];
+  const [untils, types] = transitionsFor(rec, wall - DAY);
+  let i = binarySearch(untils, true, wall - DAY);
+  const r0 = rec.localtime[i === -1 ? 0 : types[i]];
   i++;
 
   // Check if we hit the end of the untils array and return
-  if (i === rec.types.length) {
+  if (i === types.length) {
     return [wall - r0.offset, r0];
   }
 
   // Get the next until.
-  const r1 = rec.localtime[rec.types[i]];
-  const u1 = rec.untils[i];
+  const r1 = rec.localtime[types[i]];
+  const u1 = untils[i];
 
   // Adjust the next until using the prior offset to find the wall clock time of the boundary.
   //

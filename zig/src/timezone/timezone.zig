@@ -70,3 +70,42 @@ test {
     _ = database;
     _ = @import("search.zig");
 }
+
+test "daylight time continues after 2037 from each zone's rule" {
+    const hour: i64 = 3600000;
+    // July 1, 2040 16:00 UTC: EDT in New York, AEST in Sydney.
+    const jul2040: i64 = 2224771200000;
+    try std.testing.expectEqual(-4 * hour, fromUTC("America/New_York", jul2040).?.offset);
+    try std.testing.expectEqualStrings("EDT", fromUTC("America/New_York", jul2040).?.abbr);
+    try std.testing.expectEqual(10 * hour, fromUTC("Australia/Sydney", jul2040).?.offset);
+    // New York, March 11, 2040: daylight time starts at 7:00 UTC (2:00 EST).
+    const start: i64 = 2215062000000;
+    try std.testing.expectEqual(-5 * hour, fromUTC("America/New_York", start - 1).?.offset);
+    try std.testing.expectEqual(-4 * hour, fromUTC("America/New_York", start).?.offset);
+    // Wall time 2:30 on that day is in the gap and resolves to 3:30 EDT.
+    const gap = fromWall("America/New_York", start - 5 * hour + hour / 2).?;
+    try std.testing.expectEqual(start + hour / 2, gap.utc);
+    try std.testing.expectEqual(-4 * hour, gap.info.offset);
+}
+
+test "decode a zone with a rule" {
+    const gpa = std.testing.allocator;
+    // One transition at 1970-01-01T00:00:01Z, then the rule "EST5EDT,M3.2.0,M11.1.0".
+    const raw: RawData = .{
+        .zoneids = "Foo/Bar",
+        .links = "",
+        .index = "1",
+        .zoneinfo = &.{"-dw0_0_0__EST:0:-dw0|EDT:1:-b40_0_0_1 0 3 2 0 5k0 b 1 0 5k0"},
+    };
+    const db = try Database.decode(gpa, raw);
+    defer db.deinit(gpa);
+    const z = db.find("Foo/Bar").?.zone;
+    try std.testing.expect(z.rule != null);
+    // July 1, 2040 16:00 UTC is daylight time; January 1, 2040 isn't.
+    try std.testing.expectEqualStrings("EDT", database.recordFromUTC(z, 2224771200000).abbr);
+    try std.testing.expectEqualStrings("EST", database.recordFromUTC(z, 2208988800000).abbr);
+
+    const bad = "-dw0_0_0__EST:0:-dw0|EDT:1:-b40_0_0_9 0 3 2 0 5k0 b 1 0 5k0";
+    const r = Database.decode(gpa, .{ .zoneids = "A", .links = "", .index = "1", .zoneinfo = &.{bad} });
+    try std.testing.expectError(error.InvalidTimeZoneData, r);
+}

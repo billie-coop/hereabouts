@@ -10,6 +10,7 @@
       "!**/temp",
       "!**/.scratch",
       "!**/.custom-packs",
+      "!**/.tztemp",
       "!**/node_modules",
       "!**/coverage",
       "!**/package.json",

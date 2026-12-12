@@ -1,4 +1,5 @@
 import * as filepath from 'path';
+import { parsePosixTZ } from './posix';
 import { type DefaultArrayMap, FrequencySet, type StandardOffsetMap } from './types';
 import { TZif } from './tzif';
 import type { ZoneTabEntry, ZoneTabMap } from './zonetab';
@@ -107,10 +108,12 @@ export const encodeZones = (
     const countries = zonemeta.countries;
 
     const stdstr = std.toString(36);
+    const rule = encodeRule(info);
     zoneinfo.push(
       `    '${stdstr}_${latitude}_${longitude}_${countries}_${localtime}_` +
         `${types.join('')}_` +
-        `${untils.map((n) => n.toString(36)).join(' ')}'`,
+        `${untils.map((n) => n.toString(36)).join(' ')}` +
+        `${rule ? `_${rule}` : ''}'`,
     );
   }
 
@@ -137,4 +140,43 @@ export const encodeZones = (
   data += '};\n';
 
   return data;
+};
+
+/**
+ * Encodes the zone's rule for times after its last transition (the TZif footer), when it has
+ * daylight time: the local time types it switches to at the start and end of daylight time, then
+ * the start and end dates as month, week, weekday and seconds into the local day, all base 36:
+ * "<dst type> <std type> <month> <week> <day> <secs> <month> <week> <day> <secs>".
+ * Zones without daylight time have no rule: their last local time type holds.
+ */
+const encodeRule = (info: TZif): string => {
+  const tz = parsePosixTZ(info.footer);
+  if (tz.dst === undefined) {
+    return '';
+  }
+  const typeOf = (abbr: string, offset: number): number => {
+    const i = info.localtimetype.findIndex(
+      (t) => info.zoneabbr(t.idx) === abbr && t.utoff === offset,
+    );
+    if (i === -1) {
+      throw new Error(
+        `zone ${info.id}: no local time type for ${abbr} ${offset} in "${info.footer}"`,
+      );
+    }
+    return i;
+  };
+  const { start, end } = tz.dst;
+  const nums = [
+    typeOf(tz.dst.abbr, tz.dst.offset),
+    typeOf(tz.std.abbr, tz.std.offset),
+    start.month,
+    start.week,
+    start.day,
+    start.secs,
+    end.month,
+    end.week,
+    end.day,
+    end.secs,
+  ];
+  return nums.map((n) => n.toString(36)).join(' ');
 };

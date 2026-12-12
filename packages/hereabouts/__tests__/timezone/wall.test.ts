@@ -204,11 +204,12 @@ test('new york off edge of untils', () => {
   expect(r[1].offset).toEqual(-17762000);
   expect(r[1].dst).toEqual(0);
 
-  // Sunday, May 18, 2121 1:34:20 AM local
+  // Sunday, May 18, 2121 1:34:20 AM local: past the last transition, the zone's rule gives
+  // daylight time.
   t = new Timestamp(4776975260000);
   r = tzFromWall(zone, t.n)!;
-  expect(r[1].abbr).toEqual('EST');
-  expect(r[1].dst).toEqual(0);
+  expect(r[1].abbr).toEqual('EDT');
+  expect(r[1].dst).toEqual(1);
 });
 
 test('berlin spring', () => {
