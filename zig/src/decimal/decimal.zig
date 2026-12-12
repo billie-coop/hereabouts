@@ -487,6 +487,14 @@ fn negateImpl(d: Decimal) Decimal {
 
 const Op = enum { addition, subtraction, multiplication, division, mod };
 
+/// The sum of two zeros, `v` with sign `vsign`: -0 only when both are negative, as in IEEE
+/// 754 and the General Decimal Arithmetic spec (0 + -0 = 0, -0 + -0 = -0).
+fn zeroSum(u: Decimal, v: Decimal, vsign: i8) Decimal {
+    var r = v;
+    r.sign = if (u.sign == -1 and vsign == -1) -1 else 1;
+    return r;
+}
+
 /// u + v.
 pub fn add(gpa: Allocator, u: Decimal, v: Decimal) Allocator.Error!Decimal {
     var arena = ArenaAllocator.init(gpa);
@@ -496,7 +504,7 @@ pub fn add(gpa: Allocator, u: Decimal, v: Decimal) Allocator.Error!Decimal {
 
 fn addImpl(a: Allocator, u: Decimal, v: Decimal) Allocator.Error!Decimal {
     if (try handleFlags(a, .addition, u, v)) |r| return r;
-    if (isZero(u)) return v;
+    if (isZero(u)) return if (isZero(v)) zeroSum(u, v, v.sign) else v;
     if (isZero(v)) return u;
     return addsub(a, u, v, v.sign);
 }
@@ -510,7 +518,7 @@ pub fn subtract(gpa: Allocator, u: Decimal, v: Decimal) Allocator.Error!Decimal 
 
 fn subtractImpl(a: Allocator, u: Decimal, v: Decimal) Allocator.Error!Decimal {
     if (try handleFlags(a, .subtraction, u, v)) |r| return r;
-    if (isZero(u)) return negateImpl(v);
+    if (isZero(u)) return if (isZero(v)) zeroSum(u, v, -v.sign) else negateImpl(v);
     if (isZero(v)) return u;
     return addsub(a, u, v, -v.sign);
 }
@@ -1315,6 +1323,8 @@ fn addsub(a: Allocator, u: Decimal, v: Decimal, vsign: i8) Allocator.Error!Decim
         w.sign = if ((swap & 1) == 1) vsign else m.sign;
     }
     trim(&w);
+    // An exact zero from operands of opposite signs is +0 (1 - 1 = 0, not -0).
+    if (isZero(w.view())) w.sign = 1;
     return w.view();
 }
 

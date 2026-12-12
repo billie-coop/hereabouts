@@ -437,6 +437,13 @@ const negate = (d: Decimal): Decimal =>
 // ---------------------------------------------------------------------------
 
 /**
+ * The sum of two zeros, `v` with sign `vsign`: -0 only when both are negative, as in IEEE 754
+ * and the General Decimal Arithmetic spec (0 + -0 = 0, -0 + -0 = -0).
+ */
+const zeroSum = (u: Decimal, v: Decimal, vsign: number): Decimal =>
+  make(v.data.slice(), u.sign === -1 && vsign === -1 ? -1 : 1, v.exp, DecimalFlag.NONE);
+
+/**
  * Adds u and v.
  *
  * @public
@@ -447,7 +454,7 @@ export const decimalAdd = (un: DecimalArg, vn: DecimalArg): Decimal => {
   const r = handleFlags(Op.ADDITION, u, v);
   if (r === undefined) {
     if (isZero(u)) {
-      return v;
+      return isZero(v) ? zeroSum(u, v, v.sign) : v;
     }
     return isZero(v) ? u : addsub(u, v, v.sign);
   }
@@ -465,7 +472,7 @@ export const decimalSubtract = (un: DecimalArg, vn: DecimalArg): Decimal => {
   const r = handleFlags(Op.SUBTRACTION, u, v);
   if (r === undefined) {
     if (isZero(u)) {
-      return negate(v);
+      return isZero(v) ? zeroSum(u, v, -v.sign) : negate(v);
     }
     return isZero(v) ? u : addsub(u, v, -v.sign);
   }
@@ -1396,7 +1403,12 @@ const addsub = (u: Decimal, v: Decimal, vsign: number): Decimal => {
     w.data = subtract(m.data, n.data);
     w.sign = (swap & 1) === 1 ? vsign : m.sign;
   }
-  return trim(w);
+  trim(w);
+  // An exact zero from operands of opposite signs is +0 (1 - 1 = 0, not -0).
+  if (isZero(w)) {
+    w.sign = 1;
+  }
+  return w;
 };
 
 // ---------------------------------------------------------------------------
