@@ -6,16 +6,18 @@ port to Zig. The README's Development section describes the layout.
 ## Setup and checks
 
 - `mise install` installs the pinned Node, Bun and Zig (`mise.toml`). Then `bun install`.
+- Run Bun through mise (mise activated in your shell, or `mise x -- bun …`): a global Bun can be
+  the wrong version.
 - `bun run verify` runs what CI runs: build, Biome, type check, API reports, the tests and the
   Zig tests. Run it before opening a pull request.
 - Bun installs and runs scripts; Vitest, tsc and Rollup run on Node. `bunfig.toml` saves exact
-  versions and installs only releases at least 14 days old.
+  versions and installs only releases at least 14 days old (charlotte, our own, excepted).
 
 ## Rules
 
-- `@billie-coop/hereabouts` is published from `packages/hereabouts` by the manual release
-  workflow. Its export map, the `dist/` layout (ESM, CommonJS, types) and the packs are its
-  public surface: change them only on purpose, with a CHANGELOG entry.
+- `@billie-coop/hereabouts` is published from `packages/hereabouts` by the Release workflow.
+  Its export map, the `dist/` layout (ESM, CommonJS, types) and the packs are its public
+  surface: change them only on purpose, with a change file that says so.
 - The resource packs' checksum covers the library's `major.minor`, so packs and library are
   released together.
 - The API reports in `packages/hereabouts/etc` are checked in; `bun run api:local` updates them.
@@ -23,4 +25,35 @@ port to Zig. The README's Development section describes the layout.
   `generate-*` scripts). Regenerate, don't edit by hand.
 - The Zig package is the repo root (`build.zig.zon`). Its releases are `zig-v<version>` tags;
   `v<version>` tags are the npm package's. `zig fmt` formats the Zig sources.
+- Don't edit a version or `CHANGELOG.md` by hand: charlotte writes them (below).
 - Biome lints and formats; it stays until Oxfmt reaches 1.0.
+
+## Releasing
+
+Releases run through [charlotte](https://github.com/billie-coop/charlotte) (`@billie-coop/charlotte`,
+a root devDependency pinned exactly, run as `bun run charlotte`), set up the way charlotte
+releases itself. `.charlotte/config.json` has two products:
+
+- `hereabouts`: the npm package. Version in `packages/hereabouts/package.json`, changelog
+  `CHANGELOG.md`, tags `v<version>`. Deploy targets `npm` (`.github/scripts/publish-npm.sh`:
+  packs, tries the tarball, publishes with trusted publishing and provenance; pre-releases to
+  `next`; CI only, no rollback) and `docs` (`.github/scripts/deploy-docs.sh`: runs `docs.yml`
+  at the tag and waits, so the site matches what's on npm).
+- `hereabouts-zig`: the Zig package. Version in `build.zig.zon`, changelog `zig/CHANGELOG.md`,
+  tags `zig-v<version>`. No targets: the tag is the release.
+
+- A pull request that changes a product's files adds a change file:
+  `bun run charlotte add hereabouts:patch --note "…"` (`minor`, `major`, or `none` for a change
+  users won't notice). The note is what users read in the changelog. CI's Change files check
+  fails without one.
+- No version-bump pull request: run the Release workflow (`release.yml`) by hand from `main`
+  for one product, once as a dry run (the default), then with dry run unticked. It runs
+  `verify`, then `charlotte version`, `commit` and `push` (the release commit and its tag on
+  main), `charlotte release` (the GitHub release), and deploys to the product's targets.
+- The library's version is built into the conformance cases and the Zig package's generated
+  files, so a `hereabouts` release regenerates them into its release commit
+  (`.github/scripts/regenerate.sh`) and runs the tests again before pushing.
+- charlotte records each deploy in `.charlotte/deploys/<product>.json` on main; deploy only
+  through `charlotte deploy`, or the record goes stale.
+- `bun run charlotte status` shows each product's version, next release and pending change
+  files.

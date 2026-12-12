@@ -208,11 +208,13 @@ export const App = () => {
               <a href="https://github.com/billie-coop/hereabouts/blob/main/LICENSE">Apache-2.0</a>
             </p>
             <nav aria-label="Billie co-op projects">
-              <a href="https://billie-coop.github.io/seaq/">seaq</a>
+              <a href="https://billie-coop.github.io/charlotte/">charlotte</a>
+              <a href="https://billie-coop.github.io/space-elevator/">space-elevator</a>
               <a href="https://billie-coop.github.io/serenity-now/">serenity-now</a>
               <a href="https://billie-coop.github.io/hereabouts/" aria-current="page">
                 hereabouts
               </a>
+              <a href="https://billie-coop.github.io/seaq/">seaq</a>
             </nav>
           </div>
           <p className="footer-credit" lang={pageLanguage(localeId)} dir={dir}>

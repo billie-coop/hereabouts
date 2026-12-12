@@ -518,6 +518,10 @@ scripts; the tests and the build run on Node.
 - `apps/website`: the live examples.
 - `zig/`: a port of the library to Zig ([zig/README.md](zig/README.md)), kept in step with the
   TypeScript by the shared cases in `conformance/` (`bun run conformance`, `bun run zig-data`).
+- `.charlotte/`: releases, with [charlotte](https://github.com/billie-coop/charlotte). Pull
+  requests carry change files (`bun run charlotte add hereabouts:patch --note "…"`), and the
+  Release workflow cuts the version, tags it, publishes to npm and deploys the site. The Zig
+  package releases the same way, as `hereabouts-zig`.
 
 ```sh
 bun install
