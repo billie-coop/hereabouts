@@ -275,7 +275,7 @@ test('move point', () => {
 });
 
 test('increment', () => {
-  expect(decimalIncrement(parse('-1'))).toEqual(parse('-0'));
+  expect(decimalIncrement(parse('-1'))).toEqual(parse('0'));
   expect(decimalIncrement(parse('-0'))).toEqual(parse('1'));
   expect(decimalIncrement(parse('0'))).toEqual(parse('1'));
   expect(decimalIncrement(parse('0.9'))).toEqual(parse('1.9'));

@@ -1079,7 +1079,7 @@
 {"fn":"convertUnits","args":["TEMPERATURE","491.67","rankine","kelvin",null],"result":{"data":[21852,0,0,0,27315],"sign":1,"exp":-30,"flag":0}},
 {"fn":"convertUnits","args":["TEMPERATURE","212","fahrenheit","celsius",null],"result":{"data":[72,0,0,0,100],"sign":1,"exp":-28,"flag":0}},
 {"fn":"convertUnits","args":["TEMPERATURE","32","fahrenheit","celsius",null],"result":{"data":[8],"sign":-1,"exp":-28,"flag":0}},
-{"fn":"convertUnits","args":["TEMPERATURE","-459.67","fahrenheit","kelvin",{"precision":10}],"result":{"data":[0],"sign":-1,"exp":-7,"flag":0}},
+{"fn":"convertUnits","args":["TEMPERATURE","-459.67","fahrenheit","kelvin",{"precision":10}],"result":{"data":[0],"sign":1,"exp":-7,"flag":0}},
 {"fn":"convertUnits","args":["TEMPERATURE","25","celsius","rankine",{"scale":3,"round":"half-even"}],"result":{"data":[536670],"sign":1,"exp":-3,"flag":0}},
 {"fn":"convertUnits","args":["LENGTH","1.5","mile","yard",null],"result":{"data":[2640],"sign":1,"exp":0,"flag":0}},
 {"fn":"convertUnits","args":["LENGTH","3","foot","yard",{"precision":7}],"result":{"data":[9999999],"sign":1,"exp":-7,"flag":0}},

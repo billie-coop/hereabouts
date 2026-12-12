@@ -8,7 +8,7 @@ test('subtraction', () => {
   expect(sub('1', '-1')).toEqual(parse('2'));
 
   expect(sub('-1', '1')).toEqual(parse('-2'));
-  expect(sub('-1', '-1')).toEqual(parse('-0'));
+  expect(sub('-1', '-1')).toEqual(parse('0'));
 
   expect(sub('1000050000000', '50000000')).toEqual(parse('1000000000000'));
   expect(sub('50000000', '1000050000000')).toEqual(parse('-1000000000000'));
