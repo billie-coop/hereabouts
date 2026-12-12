@@ -268,11 +268,17 @@ export const renderCurrency = <T>(
   const fractions = getCurrencyFractions(code);
   const round = options.round || 'half-even';
 
-  if (options.cash && fractions.cashRounding > 1) {
-    // Simple cash rounding to nearest "cash digits" increment
-    n = decimalDivide(n, fractions.cashRounding);
-    n = decimalSetScale(n, fractions.cashDigits, round);
-    n = decimalMultiply(n, fractions.cashRounding);
+  // Cash amounts have the currency's cash digits (SEK 1,235), in steps of its cash rounding
+  // increment when it has one (CHF 1.25).
+  const digits = options.cash ? fractions.cashDigits : fractions.digits;
+  if (options.cash) {
+    if (fractions.cashRounding > 1) {
+      n = decimalDivide(n, fractions.cashRounding);
+      n = decimalSetScale(n, fractions.cashDigits, round);
+      n = decimalMultiply(n, fractions.cashRounding);
+    } else {
+      n = decimalSetScale(n, fractions.cashDigits, round);
+    }
   }
 
   // TODO: display context support
@@ -302,7 +308,7 @@ export const renderCurrency = <T>(
       let pattern = getNumberPattern(raw, decimalIsNegative(n));
 
       // Adjust number using pattern and options, then render.
-      const ctx = numberContext(options, round, false, false, fractions.digits);
+      const ctx = numberContext(options, round, false, false, digits);
       numberContextSetPattern(ctx, pattern);
       n = numberContextAdjust(ctx, n);
       n = negzero(n, false);
@@ -328,7 +334,7 @@ export const renderCurrency = <T>(
       // correct pluralized pattern for the final rounded form.
       const patternImpl = currencyFormats.short;
 
-      const ctx = numberContext(options, round, true, false, fractions.digits);
+      const ctx = numberContext(options, round, true, false, digits);
       const symbol = currencySymbol(data, code as CurrencyType, width);
 
       // Adjust the number using the compact pattern and divisor.
@@ -380,7 +386,7 @@ export const renderCurrency = <T>(
       let pattern = getNumberPattern(raw, decimalIsNegative(n));
 
       // Adjust number using pattern and options, then render.
-      const ctx = numberContext(options, round, false, false, fractions.digits);
+      const ctx = numberContext(options, round, false, false, digits);
       numberContextSetPattern(ctx, pattern);
       n = numberContextAdjust(ctx, n);
       n = negzero(n, false);
