@@ -215,7 +215,7 @@ pub const MASS = [_]FactorDef{
     d("grain", "0.00006479891", "kilogram"),
     d("gram", "0.001", "kilogram"),
     d("ounce", "0.028349523125", "kilogram"),
-    d("ounce-troy", "0.03110348", "kilogram"),
+    d("ounce-troy", "0.0311034768", "kilogram"),
     d("pound", "0.45359237", "kilogram"),
     d("slug", "8896443230521 / 609600000000", "kilogram"),
     d("solar-mass", "1988470000000000000000000000000", "kilogram"),
@@ -236,8 +236,8 @@ pub const PRESSURE = [_]FactorDef{
     d("hectopascal", "100", "pascal"),
     d("hectopascal", "1", "millibar"),
     d("hectopascal", "129032000000 / 8896443230521", "pound-force-per-square-inch"),
-    d("inch-ofhg", "33.86389", "hectopascal"),
-    d("millimeter-ofhg", "1013.25 / 760", "hectopascal"),
+    d("inch-ofhg", "33.86388640341", "hectopascal"),
+    d("millimeter-ofhg", "1.33322387415", "hectopascal"),
     d("ofhg", "133.322387415", "pascal"),
     d("atmosphere", "101325", "pascal"),
     d("bar", "100000", "pascal"),
@@ -281,13 +281,13 @@ pub const TEMPERATURE = [_]FactorDef{
 };
 
 pub const TORQUE = [_]FactorDef{
-    d("pound-force-foot", "1.35582", "newton-meter"),
+    d("pound-force-foot", "1.3558179483314004", "newton-meter"),
 };
 
 pub const VOLUME = [_]FactorDef{
     d("cubic-kilometer", "1000000000", "cubic-meter"),
-    d("cubic-meter", "1000000000", "cubic-centimeter"),
-    d("cubic-centimeter", "0.06102374409473", "cubic-inch"),
+    d("cubic-meter", "1000000", "cubic-centimeter"),
+    d("cubic-centimeter", "1 / 16.387064", "cubic-inch"),
     d("liter", "1000", "cubic-centimeter"),
     d("megaliter", "1000000", "liter"),
     d("hectoliter", "100", "liter"),
@@ -297,7 +297,7 @@ pub const VOLUME = [_]FactorDef{
     d("cup-metric", "1 / 4", "liter"),
     d("cubic-mile", "5451776000", "cubic-yard"),
     d("cubic-yard", "27", "cubic-foot"),
-    d("cubic-foot", "1 / 35.31466672148859", "cubic-meter"),
+    d("cubic-foot", "0.028316846592", "cubic-meter"),
     d("cubic-foot", "28.316846592", "liter"),
     d("cubic-inch", "1 / 1728", "cubic-foot"),
     d("acre-foot", "43560", "cubic-foot"),
@@ -347,8 +347,8 @@ pub const VOLUME = [_]FactorDef{
 
 pub const VOLUME_UK = [_]FactorDef{
     d("cubic-kilometer", "1000000000", "cubic-meter"),
-    d("cubic-meter", "1000000000", "cubic-centimeter"),
-    d("cubic-centimeter", "0.06102374409473", "cubic-inch"),
+    d("cubic-meter", "1000000", "cubic-centimeter"),
+    d("cubic-centimeter", "1 / 16.387064", "cubic-inch"),
     d("liter", "1000", "cubic-centimeter"),
     d("megaliter", "1000000", "liter"),
     d("hectoliter", "100", "liter"),
@@ -358,7 +358,7 @@ pub const VOLUME_UK = [_]FactorDef{
     d("cup-metric", "1 / 4", "liter"),
     d("cubic-mile", "5451776000", "cubic-yard"),
     d("cubic-yard", "27", "cubic-foot"),
-    d("cubic-foot", "1 / 35.31466672148859", "cubic-meter"),
+    d("cubic-foot", "0.028316846592", "cubic-meter"),
     d("cubic-foot", "28.316846592", "liter"),
     d("cubic-inch", "1 / 1728", "cubic-foot"),
     d("acre-foot", "43560", "cubic-foot"),

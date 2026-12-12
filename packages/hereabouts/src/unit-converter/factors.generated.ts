@@ -111,7 +111,7 @@ export const CLDR_FACTORS: Record<string, FactorDef[]> = {
     ['grain', '0.00006479891', 'kilogram'],
     ['gram', '0.001', 'kilogram'],
     ['ounce', '0.028349523125', 'kilogram'],
-    ['ounce-troy', '0.03110348', 'kilogram'],
+    ['ounce-troy', '0.0311034768', 'kilogram'],
     ['pound', '0.45359237', 'kilogram'],
     ['slug', '8896443230521 / 609600000000', 'kilogram'],
     ['solar-mass', '1988470000000000000000000000000', 'kilogram'],
