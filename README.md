@@ -160,8 +160,11 @@ decimalToString(total); // '0.3'
 decimalCompare(total, 0.3); // 0
 decimalToString(decimalSetScale('2.665', 2)); // '2.66' (half-even rounding by default)
 
-// Multiplication is exact; division and rounding take a MathContext ({ scale } or { precision }).
-decimalToString(decimalMultiply('4.32', '9.461e12', { precision: 30 })); // '40871520000000'
+// Multiplication is exact unless a MathContext ({ scale } or { precision }) rounds it;
+// division rounds to 28 digits unless a MathContext says otherwise.
+decimalToString(decimalMultiply('1234567890123456789', '9876543210987654321'));
+// '12193263113702179522374638011112635269'
+decimalToString(decimalMultiply('4.32', '9.461e12', { precision: 3 })); // '40900000000000'
 ```
 
 ## Days, times and time zones

@@ -529,7 +529,7 @@ fn parseContext(rounding: RoundingMode, context: MathContext) Ctx {
     return c;
 }
 
-/// u * v, rounded to the context's precision or scale.
+/// u * v: exact unless the context sets a precision or a scale to round it to.
 pub fn multiply(gpa: Allocator, u: Decimal, v: Decimal, context: MathContext) Error!Decimal {
     var arena = ArenaAllocator.init(gpa);
     defer arena.deinit();
@@ -553,6 +553,7 @@ fn multiplyImpl(a: Allocator, u: Decimal, v: Decimal, context: MathContext) Allo
     w.data = try math.multiply(a, u.data, v.data);
     trim(&w);
 
+    if (context.scale == null and context.precision == null) return w.view();
     if (c.use_precision) {
         const delta = precision(w.view()) - c.scaleprec;
         if (delta > 0) {

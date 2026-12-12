@@ -473,12 +473,15 @@ export const decimalSubtract = (un: DecimalArg, vn: DecimalArg): Decimal => {
 };
 
 /**
- * Multiplies u by v with optional math context.
+ * Multiplies u by v. The product is exact unless the math context sets a precision or a scale
+ * to round it to.
  *
  * @public
  */
 export const decimalMultiply = (un: DecimalArg, vn: DecimalArg, context?: MathContext): Decimal => {
   const [usePrecision, scaleprec, rounding] = parseMathContext('half-even', context);
+  const exact =
+    context === undefined || (context.scale === undefined && context.precision === undefined);
   const u = decimal(un);
   const v = decimal(vn);
   const r = handleFlags(Op.MULTIPLICATION, u, v);
@@ -502,6 +505,9 @@ export const decimalMultiply = (un: DecimalArg, vn: DecimalArg, context?: MathCo
   trim(w);
 
   // Adjust coefficient to match precision
+  if (exact) {
+    return w;
+  }
   if (usePrecision) {
     const delta = precision(w) - scaleprec;
     if (delta > 0) {

@@ -31,14 +31,18 @@ test('multiply', () => {
   expect(mul('1.5', '-30.7')).toEqual(parse('-46.05'));
   expect(mul('-1.11111112', '7.35')).toEqual(parse('-8.1666667320'));
 
+  // Exact without a context; 28 digits with one.
   expect(mul('10203040506070809010', '-9.876543210')).toEqual(
+    parse('-100770770431588612506.922322100'),
+  );
+  expect(mul('10203040506070809010', '-9.876543210', { precision: 28 })).toEqual(
     parse('-100770770431588612506.9223221'),
   );
 });
 
 test('multiply context', () => {
   const diameter = parse('8.8e26');
-  let circ = decimalMultiply(diameter, DecimalConstants.PI);
+  let circ = decimalMultiply(diameter, DecimalConstants.PI, { precision: 28 });
   expect(circ).toEqual(parse('2764601535159018049847126177'));
 
   circ = decimalMultiply(diameter, DecimalConstants.PI, { precision: 40 });
