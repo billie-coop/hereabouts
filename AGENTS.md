@@ -35,10 +35,10 @@ a root devDependency pinned exactly, run as `bun run charlotte`), set up the way
 releases itself. `.charlotte/config.json` has two products:
 
 - `hereabouts`: the npm package. Version in `packages/hereabouts/package.json`, changelog
-  `CHANGELOG.md`, tags `v<version>`. Deploy targets `npm` (`.github/scripts/publish-npm.sh`:
-  packs, tries the tarball, publishes with trusted publishing and provenance; pre-releases to
-  `next`; CI only, no rollback) and `docs` (`.github/scripts/deploy-docs.sh`: runs `docs.yml`
-  at the tag and waits, so the site matches what's on npm).
+  `CHANGELOG.md`, tags `v<version>`. Deploy targets `npm` (charlotte's `charlotte-npm publish`:
+  builds, packs, tries the tarball from ESM and CommonJS, publishes with trusted publishing
+  and provenance; pre-releases to `next`; CI only, no rollback) and `docs` (`charlotte-github
+  run-workflow`: runs `docs.yml` at the tag and waits, so the site matches what's on npm).
 - `hereabouts-zig`: the Zig package. Version in `build.zig.zon`, changelog `zig/CHANGELOG.md`,
   tags `zig-v<version>`. No targets: the tag is the release.
 
@@ -47,12 +47,14 @@ releases itself. `.charlotte/config.json` has two products:
   users won't notice). The note is what users read in the changelog. CI's Change files check
   fails without one.
 - No version-bump pull request: run the Release workflow (`release.yml`) by hand from `main`
-  for one product, once as a dry run (the default), then with dry run unticked. It runs
-  `verify`, then `charlotte version`, `commit` and `push` (the release commit and its tag on
+  for one product, once as a dry run (the default), then with dry run unticked. Through
+  charlotte's release action (pinned to charlotte's tag in `release.yml`), it runs `verify`,
+  then `charlotte version`, `commit` and `push` (the release commit and its tag on
   main), `charlotte release` (the GitHub release), and deploys to the product's targets.
 - The library's version is built into the conformance cases and the Zig package's generated
-  files, so a `hereabouts` release regenerates them into its release commit
-  (`.github/scripts/regenerate.sh`) and runs the tests again before pushing.
+  files, so `charlotte version hereabouts` regenerates them into its release commit (the
+  product's `generate`: `bun run regenerate`), and the release runs the tests again
+  (`bun run check:release`) before pushing.
 - charlotte records each deploy in `.charlotte/deploys/<product>.json` on main; deploy only
   through `charlotte deploy`, or the record goes stale.
 - `bun run charlotte status` shows each product's version, next release and pending change
