@@ -63,9 +63,9 @@ export interface MessageFormatterOptions {
   disableEscapes?: boolean;
 
   /**
-   * How apostrophes quote text. Default 'double-required' (1.x behaviour); 'double-optional'
-   * is ICU's default and lets text like `Here's {name}` through unescaped. Translators made
-   * with `createTranslator` use 'double-optional'.
+   * How apostrophes quote text. Default 'double-optional', ICU's default: text like
+   * `Here's {name}` needs no escaping. 'double-required' is cldr-engine 1.x's behaviour, where
+   * every apostrophe quotes. See {@link ApostropheMode}.
    */
   apostropheMode?: ApostropheMode;
 }

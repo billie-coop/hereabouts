@@ -20,12 +20,14 @@ const enum Chars {
 /**
  * How apostrophes quote text in a message pattern, using ICU's names.
  *
- * - `double-optional` (ICU's default since ICU 4.8, and what translators expect): an apostrophe
- *   starts quoted text only right before `{` or `}` (or `#` inside a plural), so `Here's {name}`
- *   needs no escaping. `''` is always one apostrophe.
- * - `double-required` (this library's 1.x behaviour, still the default for `createMessageFormatter`):
- *   every single apostrophe starts quoted text, so `Here's {name}` drops the rest of the message
- *   and literal apostrophes have to be written `''`.
+ * - `double-optional` (the default; ICU's default since ICU 4.8, and what translators expect):
+ *   an apostrophe starts quoted text only right before `{` or `}` (or `#` inside a plural), so
+ *   `Here's {name}` needs no escaping. `''` is always one apostrophe, and an apostrophe right
+ *   before a brace quotes it: `l'{item}` prints `l{item}`; write `l''{item}` for `l'` and the
+ *   item.
+ * - `double-required` (cldr-engine 1.x's behaviour): every single apostrophe starts quoted text,
+ *   so `Here's {name}` drops the rest of the message and literal apostrophes have to be written
+ *   `''`.
  *
  * @public
  */
@@ -44,7 +46,7 @@ export const parseMessagePattern = (
   apostropheMode?: ApostropheMode,
 ): MessageCode =>
   outer(
-    { raw, matcher, disableEscapes, optional: apostropheMode === 'double-optional' },
+    { raw, matcher, disableEscapes, optional: apostropheMode !== 'double-required' },
     { t: raw, s: 0, e: raw.length },
   );
 
@@ -171,8 +173,18 @@ const outer = (p: ParseContext, r: MessageState, argsub?: Argument): MessageCode
               k = r.e;
             }
 
-            // Since this is escaped text, push text node without substituting '#'
-            buf += str.substring(r.s, k);
+            // Escaped text: inside a plural, a quoted '#' is a literal '#', so push the text
+            // so far and the quoted text as their own nodes instead of substituting it.
+            const quoted = str.substring(r.s, k);
+            if (argsub !== undefined && quoted.indexOf(Chars.POUND) !== -1) {
+              if (buf) {
+                n.push(textarg(buf, argsub));
+                buf = '';
+              }
+              n.push(text(quoted));
+            } else {
+              buf += quoted;
+            }
 
             // Skip over escaped text
             r.s = k;

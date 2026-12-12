@@ -30,12 +30,12 @@ const POUND = '#';
 
 /// How apostrophes quote text in a message pattern, using ICU's names.
 ///
-/// - `double_optional` (ICU's default since ICU 4.8, and what translators expect): an
+/// - `double_optional` (the default; ICU's default since ICU 4.8, and what translators expect): an
 ///   apostrophe starts quoted text only right before `{` or `}` (or `#` inside a plural), so
 ///   `Here's {name}` needs no escaping. `''` is always one apostrophe.
-/// - `double_required` (this library's 1.x behaviour, still the default for
-///   `createMessageFormatter`): every single apostrophe starts quoted text, so `Here's {name}`
-///   drops the rest of the message and literal apostrophes have to be written `''`.
+/// - `double_required` (cldr-engine 1.x's behaviour): every single apostrophe starts quoted
+///   text, so `Here's {name}` drops the rest of the message and literal apostrophes have to be
+///   written `''`.
 pub const ApostropheMode = enum {
     double_optional,
     double_required,
@@ -94,7 +94,7 @@ pub fn parseMessagePattern(
         .raw = raw,
         .matcher = matcher,
         .disable_escapes = disable_escapes,
-        .optional = apostrophe_mode == .double_optional,
+        .optional = apostrophe_mode != .double_required,
     };
     var r: MessageState = .{ .t = raw, .s = 0, .e = raw.len };
     const code = try outer(&p, &r, false);
@@ -167,8 +167,19 @@ fn outer(p: *Parser, r: *MessageState, argsub: bool) Allocator.Error!MessageCode
                     // Capture string wrapped in apostrophes
                     const k = std.mem.indexOfScalarPos(u8, str, r.s, c) orelse r.e;
 
-                    // Since this is escaped text, push text node without substituting '#'
-                    try buf.appendSlice(p.a, p.substring(r.s, k));
+                    // Escaped text: inside a plural, a quoted '#' is a literal '#', so push the
+                    // text so far and the quoted text as their own nodes instead of
+                    // substituting it.
+                    const quoted = p.substring(r.s, k);
+                    if (argsub and std.mem.indexOfScalar(u8, quoted, '#') != null) {
+                        if (buf.items.len > 0) {
+                            try n.append(p.a, try textarg(p, buf.items, argsub));
+                            buf = .empty;
+                        }
+                        try n.append(p.a, try text(p, quoted));
+                    } else {
+                        try buf.appendSlice(p.a, quoted);
+                    }
 
                     // Skip over escaped text
                     r.s = k;
