@@ -1,3 +1,4 @@
+import type { Decimal } from '../decimal';
 import { getPluralRules, type PluralRules } from '../plurals';
 import {
   evaluateMessage,
@@ -147,17 +148,58 @@ type Trim<S extends string> = S extends ` ${infer R}`
 
 type Pop<D extends unknown[]> = D extends [...infer R, unknown] ? R : [];
 
+/** The text before the first `}`: an argument's name and kind, and the start of its branches. */
+type Head<S extends string> = S extends `${infer N}}${string}` ? N : S;
+
 /** The argument name right after a `{`: up to the first `,` or `}`. */
-type NameAt<S extends string> = S extends `${infer N}}${string}`
-  ? N extends `${infer M},${string}`
-    ? Trim<M>
-    : Trim<N>
-  : never;
+type NameAt<S extends string> = Head<S> extends `${infer M},${string}` ? Trim<M> : Trim<Head<S>>;
+
+/** The argument's kind right after its name: `plural` in `{count, plural, ...}`, '' if none. */
+type KindAt<S extends string> =
+  Head<S> extends `${string},${infer K}`
+    ? K extends `${infer L},${string}`
+      ? Trim<L>
+      : Trim<K>
+    : '';
 
 /** Only names that look like argument names (`count`, `customer_name`, `0`). */
 type ArgName<N extends string> = N extends '' | `${string}${' ' | '#' | '{' | "'"}${string}`
   ? never
   : N;
+
+/**
+ * What an argument of each kind takes. A count for plural rules or the number formatter is a
+ * number or a Decimal; select and plain placeholders take what prints as text; any other
+ * formatter (`{d, date}`, custom ones) gets the argument as it is.
+ */
+type ArgType<K extends string> = K extends '' | 'select'
+  ? MessageTextArg
+  : K extends 'plural' | 'selectordinal' | 'number'
+    ? MessageNumberArg
+    : MessageArg;
+
+/** One placeholder: its name, and its type boxed so that a union type survives intersection. */
+type Entry<S extends string> =
+  ArgName<NameAt<S>> extends infer N extends string
+    ? [N] extends [never]
+      ? never
+      : [N, { t: ArgType<KindAt<S>> }]
+    : never;
+
+/**
+ * Remove quoted text, as the parser does in the default `double-optional` mode: `''` is one
+ * apostrophe, an apostrophe right before `{` or `}` quotes up to the next apostrophe (or the
+ * end), and any other apostrophe is just an apostrophe.
+ */
+type Unquote<S extends string, Acc extends string = ''> = S extends `${infer A}'${infer B}`
+  ? B extends `'${infer C}`
+    ? Unquote<C, `${Acc}${A}`>
+    : B extends `${'{' | '}'}${string}`
+      ? B extends `${string}'${infer C}`
+        ? Unquote<C, `${Acc}${A}`>
+        : `${Acc}${A}`
+      : Unquote<B, `${Acc}${A}`>
+  : `${Acc}${S}`;
 
 /**
  * Walk the braces of a pattern. Arguments open at even depths (0 for `{count, plural, ...}`,
@@ -166,29 +208,67 @@ type ArgName<N extends string> = N extends '' | `${string}${' ' | '#' | '{' | "'
 type Walk<
   S extends string,
   D extends unknown[] = [],
-  Acc extends string = never,
+  Acc = never,
 > = S extends `${infer Pre}{${infer Post}`
   ? Pre extends `${string}}${string}`
     ? S extends `${string}}${infer Rest}`
       ? Walk<Rest, Pop<D>, Acc>
       : Acc
-    : Walk<
-        Post,
-        [...D, 0],
-        D['length'] extends 0 | 2 | 4 | 6 | 8 ? Acc | ArgName<NameAt<Post>> : Acc
-      >
+    : Walk<Post, [...D, 0], D['length'] extends 0 | 2 | 4 | 6 | 8 ? Acc | Entry<Post> : Acc>
   : S extends `${string}}${infer Rest}`
     ? Walk<Rest, Pop<D>, Acc>
     : Acc;
 
+type Entries<P extends string> = string extends P ? never : Walk<Unquote<P>>;
+
+type UnionToIntersection<U> = (U extends unknown ? (u: U) => void : never) extends (
+  i: infer I,
+) => void
+  ? I
+  : never;
+
 /**
- * The argument names in an ICU message pattern, as a union of string literals:
- * `MessageArgNames<'{count, plural, one {# for {customer}} other {...}}'>` is
- * `'count' | 'customer'`. `never` if the pattern has none, or isn't a literal type.
+ * A number for plural rules or number formatting: a JavaScript number, or a Decimal to keep its
+ * digits (`decimal('1.50')` is "other" in English, where 1 is "one").
  *
  * @public
  */
-export type MessageArgNames<P extends string> = string extends P ? never : Walk<P>;
+export type MessageNumberArg = number | Decimal;
+
+/**
+ * A value for a select or plain placeholder: anything that prints as text.
+ *
+ * @public
+ */
+export type MessageTextArg = string | number | boolean | Decimal;
+
+/**
+ * The argument names in an ICU message pattern, as a union of string literals:
+ * `MessageArgNames<'{count, plural, one {# for {customer}} other {...}}'>` is
+ * `'count' | 'customer'`. `never` if the pattern has none, or isn't a literal type. Quoted
+ * text (`'{braces}'`) is not a placeholder.
+ *
+ * @public
+ */
+export type MessageArgNames<P extends string> = Entries<P>[0];
+
+/**
+ * The arguments of an ICU message pattern, by name, with the type each takes:
+ * `MessageArgTypes<'{count, plural, one {# for {customer}} other {...}}'>` is
+ * `{ count: MessageNumberArg; customer: MessageTextArg }`. Plural, selectordinal and `number`
+ * arguments take a number or a Decimal; select and plain placeholders take a string, number,
+ * boolean or Decimal; other formatters' arguments (`{d, date}`, custom formatters) take any
+ * value. An argument used twice takes what both uses accept.
+ *
+ * @public
+ */
+export type MessageArgTypes<P extends string> = {
+  [N in MessageArgNames<P>]: UnionToIntersection<Extract<Entries<P>, [N, unknown]>[1]> extends {
+    t: infer T;
+  }
+    ? T
+    : never;
+};
 
 /**
  * The pattern whose placeholders a key's arguments must match: the source message if its type
@@ -202,13 +282,13 @@ type PatternFor<S, K extends keyof S> = S[K] extends string
 
 /**
  * The arguments `translate` takes for a message: none if it has no placeholders, otherwise an
- * object with every placeholder.
+ * object with every placeholder, typed as {@link MessageArgTypes} says.
  *
  * @public
  */
 export type TranslateArgs<P extends string> = [MessageArgNames<P>] extends [never]
   ? [args?: MessageNamedArgs]
-  : [args: { [N in MessageArgNames<P>]: MessageArg } & MessageNamedArgs];
+  : [args: MessageArgTypes<P> & MessageNamedArgs];
 
 // True when T is a union of two or more types.
 type IsUnion<T, U = T> = T extends unknown ? ([U] extends [T] ? false : true) : never;

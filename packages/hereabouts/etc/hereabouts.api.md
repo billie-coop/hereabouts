@@ -1559,10 +1559,10 @@ export interface MessageArgConverter {
     readonly asString: (arg: MessageArg | undefined) => string;
 }
 
-// Warning: (ae-forgotten-export) The symbol "Walk" needs to be exported by the entry point index.d.ts
+// Warning: (ae-forgotten-export) The symbol "Entries" needs to be exported by the entry point index.d.ts
 //
 // @public
-export type MessageArgNames<P extends string> = string extends P ? never : Walk<P>;
+export type MessageArgNames<P extends string> = Entries<P>[0];
 
 // @public
 export const messageArgNames: (pattern: string, options?: {
@@ -1581,6 +1581,15 @@ export interface MessageArgSubCode {
     // (undocumented)
     [0]: MessageOpType.ARGSUB;
 }
+
+// Warning: (ae-forgotten-export) The symbol "UnionToIntersection" needs to be exported by the entry point index.d.ts
+//
+// @public
+export type MessageArgTypes<P extends string> = {
+    [N in MessageArgNames<P>]: UnionToIntersection<Extract<Entries<P>, [N, unknown]>[1]> extends {
+        t: infer T;
+    } ? T : never;
+};
 
 // @public
 export interface MessageBlockCode {
@@ -1666,6 +1675,9 @@ export interface MessageNoopCode {
 }
 
 // @public
+export type MessageNumberArg = number | Decimal;
+
+// @public
 export const enum MessageOpType {
     // (undocumented)
     ARG = 1,
@@ -1730,6 +1742,9 @@ export interface MessageState {
     // (undocumented)
     t: string;
 }
+
+// @public
+export type MessageTextArg = string | number | boolean | Decimal;
 
 // @public
 export interface MessageTextCode {
@@ -2696,9 +2711,7 @@ export const toPersianDate: (data: LocaleData, date: CalendarDate | ZonedDateTim
 export const translate: <S extends Record<string, string>, K extends keyof S & string>(translator: Translator<S>, locale: string, key: K, ...args: TranslateKeyArgs<S, K>) => string;
 
 // @public
-export type TranslateArgs<P extends string> = [MessageArgNames<P>] extends [never] ? [args?: MessageNamedArgs] : [args: {
-    [N in MessageArgNames<P>]: MessageArg;
-} & MessageNamedArgs];
+export type TranslateArgs<P extends string> = [MessageArgNames<P>] extends [never] ? [args?: MessageNamedArgs] : [args: MessageArgTypes<P> & MessageNamedArgs];
 
 // Warning: (ae-forgotten-export) The symbol "IsUnion" needs to be exported by the entry point index.d.ts
 // Warning: (ae-forgotten-export) The symbol "PatternFor" needs to be exported by the entry point index.d.ts
