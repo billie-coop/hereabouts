@@ -7,8 +7,8 @@ cldr-engine's (`@phensley/cldr`), kept as history; they used a modified semantic
 scheme in which packs must come from the same `major.minor` version as the library.
 
 Releases after 0.1.1 are cut by [charlotte](https://github.com/billie-coop/charlotte), which
-writes each one's section from the change files in `.charlotte/changes`. The Zig package's releases are in
-[zig/CHANGELOG.md](zig/CHANGELOG.md).
+writes each one's section from the change files in `.charlotte/changes`. The Zig package's
+releases are in [zig/CHANGELOG.md](zig/CHANGELOG.md).
 
 ## [0.1.1] 2026-11-03
 
