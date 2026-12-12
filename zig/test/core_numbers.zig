@@ -63,11 +63,21 @@ fn float(v: Value) f64 {
     };
 }
 
-/// A case whose input the Zig API cannot express (e.g. an unknown enum string).
-const Skip = error{Skip};
+/// `Skip`: a case whose input the Zig API cannot express. Any other unknown input fails.
+const Skip = error{ Skip, UnknownOption, UnknownEnumValue };
+
+/// Option values the cases use to test TypeScript's fallback for garbage input
+/// (`{ style: 'bogus' }`). Zig's options are enums and can't hold them, so cases that use one
+/// are skipped, and counted in the summary.
+const unrepresentable = [_][]const u8{"bogus"};
 
 fn enumArg(comptime E: type, v: Value) Skip!E {
-    return E.fromString(v.string) orelse error.Skip;
+    if (E.fromString(v.string)) |e| return e;
+    for (unrepresentable) |u| {
+        if (eql(v.string, u)) return error.Skip;
+    }
+    std.debug.print("    unknown {s} value {s}\n", .{ @typeName(E), v.string });
+    return error.UnknownEnumValue;
 }
 
 /// Set a field if the options struct has it.
@@ -139,7 +149,7 @@ fn options(comptime T: type, v: Value) Skip!T {
             }
         } else {
             std.debug.print("    unknown option {s}\n", .{k});
-            return error.Skip;
+            return error.UnknownOption;
         }
     }
     return o;
@@ -605,10 +615,8 @@ test "conformance cases" {
             }
         };
     }
-    if (failures > 0) {
-        std.debug.print("{d} of {d} cases failed ({d} skipped)\n", .{ failures, all.len, skipped });
-        return error.TestFailed;
-    }
+    std.debug.print("\ncore-numbers: {d}/{d} cases passed, {d} skipped (option values Zig can't hold)\n", .{ all.len - failures - skipped, all.len, skipped });
+    if (failures > 0) return error.TestFailed;
 }
 
 test "no leaks" {
