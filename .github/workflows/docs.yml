@@ -1,16 +1,21 @@
 name: Deploy docs
+run-name: Deploy docs ${{ inputs.ref }}
 
-# Builds the example site (apps/website) and deploys it to GitHub Pages at
-# https://billie-coop.github.io/hereabouts/.
+# Builds the example site (apps/website) at a release tag and deploys it to
+# GitHub Pages at https://billie-coop.github.io/hereabouts/.
+#
+# charlotte runs this through the `hereabouts` product's `docs` deploy target
+# (.github/scripts/deploy-docs.sh), from the Release workflow, so the site
+# matches the newest release on npm and charlotte records what's live. Run it
+# by hand only through `bun run charlotte deploy hereabouts production --target docs`.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/website/**'
-      - 'packages/**'
-      - '.github/workflows/docs.yml'
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Release tag to build the site from (v0.1.2)'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -31,8 +36,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Checkout repo
+      - name: Checkout the release tag
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Install tools with mise
         uses: jdx/mise-action@v5

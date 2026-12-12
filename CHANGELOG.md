@@ -6,21 +6,9 @@ The first entry describes hereabouts relative to cldr-engine 1.16.0. The entries
 cldr-engine's (`@phensley/cldr`), kept as history; they used a modified semantic versioning
 scheme in which packs must come from the same `major.minor` version as the library.
 
-## Unreleased
-
-### Zig package
-
-- The Zig package is 0.2.0 (tag `zig-v0.2.0`) and needs Zig 0.17.1. Same API and results;
-  the sources are ported to 0.17's language and standard library. Use `zig-v0.1.2` with Zig 0.16.
-- The Zig package is 0.1.2 (tag `zig-v0.1.2`), the last version for Zig 0.16. No code changes.
-  Zig package versions are tagged `zig-v<version>`; the `v<version>` tags are the npm
-  package's.
-
-### Fixed
-
-- `decimal()` accepted a sign in the middle of a number and moved it to the front: `'1-2'`
-  parsed as -12. A sign is now only allowed at the start of the number or of its exponent;
-  anywhere else throws `Misplaced sign character at <index>`.
+Releases after 0.1.1 are cut by [charlotte](https://github.com/billie-coop/charlotte), which
+writes each one's section from the change files in `.charlotte/changes`. The Zig package's releases are in
+[zig/CHANGELOG.md](zig/CHANGELOG.md).
 
 ## [0.1.1] 2026-11-03
 

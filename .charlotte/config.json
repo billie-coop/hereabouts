@@ -1,0 +1,38 @@
+{
+  "forge": { "adapter": "github" },
+  "products": {
+    "hereabouts": {
+      "name": "hereabouts",
+      "description": "Internationalization for JavaScript and TypeScript, built on Unicode CLDR: @billie-coop/hereabouts on npm",
+      "tagPrefix": "v",
+      "paths": ["packages/hereabouts/**"],
+      "versionFiles": [{ "file": "packages/hereabouts/package.json", "format": "json" }],
+      "changelog": "CHANGELOG.md",
+      "deploy": {
+        "npm": {
+          "production": {
+            "adapter": "command",
+            "command": ["bash", ".github/scripts/publish-npm.sh"],
+            "from": "ci",
+            "rollback": "refuse"
+          }
+        },
+        "docs": {
+          "production": {
+            "adapter": "command",
+            "command": ["bash", ".github/scripts/deploy-docs.sh"],
+            "from": "anywhere"
+          }
+        }
+      }
+    },
+    "hereabouts-zig": {
+      "name": "hereabouts for Zig",
+      "description": "The Zig port of hereabouts: the Zig package at the repo root (build.zig.zon), released as a git tag",
+      "tagPrefix": "zig-v",
+      "paths": ["build.zig", "build.zig.zon", "zig/src/**", "zig/packs/**"],
+      "versionFiles": [{ "file": "build.zig.zon", "format": "zon" }],
+      "changelog": "zig/CHANGELOG.md"
+    }
+  }
+}

@@ -75,3 +75,27 @@ jobs:
 
       - name: Test
         run: bun run test:zig
+
+  # A pull request that changes a released product (packages/hereabouts, or the
+  # Zig package's files) needs a change file in .charlotte/changes:
+  # bun run charlotte add <product>:patch --note "…".
+  change-files:
+    name: Change files
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install tools with mise
+        uses: jdx/mise-action@v5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check change files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bun run charlotte check --base "origin/$BASE_REF" --summary "$GITHUB_STEP_SUMMARY"
