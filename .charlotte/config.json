@@ -1,5 +1,5 @@
 {
-  "forge": { "adapter": "github" },
+  "release": { "command": ["npx", "--no-install", "charlotte-github", "release"] },
   "products": {
     "hereabouts": {
       "name": "hereabouts",
@@ -8,11 +8,28 @@
       "paths": ["packages/hereabouts/**"],
       "versionFiles": [{ "file": "packages/hereabouts/package.json", "format": "json" }],
       "changelog": "CHANGELOG.md",
+      "generate": {
+        "command": ["bun", "run", "regenerate"],
+        "files": ["conformance/*.json", "zig/packs/en.json", "zig/src/**/autogen.*.zig"]
+      },
       "deploy": {
         "npm": {
           "production": {
             "adapter": "command",
-            "command": ["bash", ".github/scripts/publish-npm.sh"],
+            "command": [
+              "npx",
+              "--no-install",
+              "charlotte-npm",
+              "publish",
+              "--package",
+              "packages/hereabouts",
+              "--build",
+              "bun run build",
+              "--pack",
+              "bun",
+              "--provenance"
+            ],
+            "dryRun": "command",
             "from": "ci",
             "rollback": "refuse"
           }
@@ -20,7 +37,16 @@
         "docs": {
           "production": {
             "adapter": "command",
-            "command": ["bash", ".github/scripts/deploy-docs.sh"],
+            "command": [
+              "npx",
+              "--no-install",
+              "charlotte-github",
+              "run-workflow",
+              "docs.yml",
+              "--input",
+              "ref={tag}"
+            ],
+            "dryRun": "command",
             "from": "anywhere"
           }
         }

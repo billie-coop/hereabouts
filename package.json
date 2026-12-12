@@ -40,6 +40,8 @@
     "conformance": "tsx packages/hereabouts/scripts/conformance.ts",
     "zig-data": "tsx packages/hereabouts/scripts/zig-data.ts",
     "zig-packs": "cp packages/hereabouts/packs/en.json zig/packs/en.json",
+    "regenerate": "bun run build && bun run conformance && bun run zig-data && bun run zig-packs && zig fmt build.zig zig",
+    "check:release": "bun run check && zig fmt --check build.zig zig && bun run test && bun run test:zig",
     "clean": "bun run --filter '*' clean && rimraf ./coverage",
     "clean:full": "bun run --filter '*' clean:full && rimraf ./node_modules",
     "depgraph": "depcruise --no-config -T dot -x tslib packages/hereabouts/src | dot -T pdf > depgraph.pdf",
@@ -47,7 +49,7 @@
     "website:build": "bun run --filter website build"
   },
   "devDependencies": {
-    "@billie-coop/charlotte": "0.1.0",
+    "@billie-coop/charlotte": "0.2.0",
     "@biomejs/biome": "2.5.9",
     "@microsoft/api-documenter": "^7.30.5",
     "@microsoft/api-extractor": "~7.58.7",

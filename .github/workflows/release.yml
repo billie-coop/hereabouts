@@ -2,22 +2,26 @@ name: Release
 run-name: Release ${{ inputs.product }}${{ inputs.dry-run && ' (dry run)' || '' }}
 
 # Releases one of this repo's two products with charlotte
-# (https://github.com/billie-coop/charlotte), set up the way charlotte releases
-# itself. Pull requests carry change files in .charlotte/changes; this workflow
-# turns the product's pending ones into the version, its changelog section and
-# its tag, then deploys the release to the product's targets in
-# .charlotte/config.json. charlotte records each deploy in
-# .charlotte/deploys/<product>.json on main.
+# (https://github.com/billie-coop/charlotte), through charlotte's release
+# action, set up the way charlotte releases itself. Pull requests carry change
+# files in .charlotte/changes; this workflow turns the product's pending ones
+# into the version, its changelog section and its tag, then deploys the release
+# to the product's targets in .charlotte/config.json. charlotte records each
+# deploy in .charlotte/deploys/<product>.json on main.
 #
 # - hereabouts: @billie-coop/hereabouts on npm, tagged v<version>. Targets:
-#   `npm` (.github/scripts/publish-npm.sh) and `docs` (docs.yml through
-#   .github/scripts/deploy-docs.sh).
+#   `npm` (charlotte-npm publish) and `docs` (docs.yml, through
+#   charlotte-github run-workflow). The library's version is built into the
+#   conformance cases and the Zig package's generated files, so `charlotte
+#   version` regenerates them into the release commit (the product's
+#   `generate`, `bun run regenerate`).
 # - hereabouts-zig: the Zig package (build.zig.zon), tagged zig-v<version>. No
 #   targets: the tag is the release.
 #
 # Run it by hand from main: once as a dry run (the default), then with dry-run
 # unticked. The dry run cuts the release on the runner only, shows its diff,
-# and goes as far as `npm publish --dry-run`; it pushes nothing.
+# and dry-runs each deploy (as far as `npm publish --dry-run`); it pushes
+# nothing.
 #
 # npm publishes with trusted publishing (OIDC), no NPM_TOKEN. The trusted
 # publisher on npmjs.com must be: owner billie-coop, repo hereabouts, workflow
@@ -64,21 +68,7 @@ jobs:
       # Start the Deploy docs workflow
       actions: write
 
-    env:
-      PRODUCT: ${{ inputs.product }}
-
     steps:
-      # Expressions reach shell commands only through env, never pasted into
-      # the script, so no ref or output can run as a command.
-      # A dry run pushes nothing, so it may try a branch.
-      - name: Require main
-        if: github.ref != 'refs/heads/main' && !inputs.dry-run
-        env:
-          REF: ${{ github.ref }}
-        run: |
-          echo "::error::Release must run from main (got $REF)"
-          exit 1
-
       - name: Checkout repo
         uses: actions/checkout@v6
         with:
@@ -92,74 +82,17 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Set git identity
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-
-      # The repo's own verify script: the same checks, tests and build as CI.
-      - name: Verify
-        run: bun run verify
-
-      - name: Version
-        env:
-          MAJOR: ${{ inputs.major && '--major' || '' }}
-        run: bun run charlotte version "$PRODUCT" $MAJOR --plan "$RUNNER_TEMP/plan.json" --summary "$GITHUB_STEP_SUMMARY"
-
-      # The library's version is built into the conformance cases and the Zig
-      # package's generated files, so they go in the same release commit.
-      - name: Regenerate the files built from the version
-        if: inputs.product == 'hereabouts'
-        run: bash .github/scripts/regenerate.sh "$RUNNER_TEMP/plan.json"
-
-      - name: Commit and tag
-        id: release
-        run: |
-          bun run charlotte commit --plan "$RUNNER_TEMP/plan.json"
-          echo "tag=$(node -p "require(process.argv[1]).tag" "$RUNNER_TEMP/plan.json")" >> "$GITHUB_OUTPUT"
-          git show --stat HEAD
-
-      # The released files must pass the same checks, so main stays green.
-      - name: Check the release commit
-        run: |
-          bun run check
-          zig fmt --check build.zig zig
-
-      # The conformance cases and the Zig package changed with the version.
-      - name: Test at the new version
-        if: inputs.product == 'hereabouts'
-        run: |
-          bun run test
-          bun run test:zig
-
-      - name: Deploy (dry run)
-        if: inputs.dry-run && inputs.product == 'hereabouts'
-        env:
-          DRY_RUN: '1'
-        run: |
-          bun run charlotte deploy hereabouts production --target npm --dry-run --no-fetch
-          CHARLOTTE_VERSION=$(node -p "require('./packages/hereabouts/package.json').version") \
-          CHARLOTTE_PRERELEASE=$(node -p "require('./packages/hereabouts/package.json').version.split('-').slice(1).join('-')") \
-            bash .github/scripts/publish-npm.sh
-          bun run charlotte deploy hereabouts production --target docs --dry-run --no-fetch
-
-      - name: Push the release commit and tag
-        if: ${{ !inputs.dry-run }}
-        run: bun run charlotte push --plan "$RUNNER_TEMP/plan.json"
-
-      - name: Publish the GitHub release
-        if: ${{ !inputs.dry-run }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.release.outputs.tag }}
-        run: bun run charlotte release "$TAG"
-
-      - name: Publish to npm
-        if: ${{ !inputs.dry-run && inputs.product == 'hereabouts' }}
-        run: bun run charlotte deploy hereabouts production --target npm
-
-      - name: Deploy the docs
-        if: ${{ !inputs.dry-run && inputs.product == 'hereabouts' }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bun run charlotte deploy hereabouts production --target docs
+      # Verifies (bun run verify), cuts, pushes, publishes the GitHub release
+      # and deploys. The released files must pass the same checks, so main
+      # stays green; a hereabouts release changes the conformance cases and
+      # the Zig package's generated files with the version, so it runs the
+      # tests again too.
+      - name: Release
+        uses: billie-coop/charlotte/packages/charlotte/src/github/release@v0.2.0
+        with:
+          product: ${{ inputs.product }}
+          targets: ${{ inputs.product == 'hereabouts' && 'npm docs' || '' }}
+          dry-run: ${{ inputs.dry-run }}
+          major: ${{ inputs.major }}
+          check: ${{ inputs.product == 'hereabouts' && 'bun run check:release' || 'bun run check' }}
+          charlotte: bun run charlotte
