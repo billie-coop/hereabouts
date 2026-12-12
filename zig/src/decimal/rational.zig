@@ -60,6 +60,29 @@ pub fn init(gpa: Allocator, numerator: Decimal, denominator: Decimal) Allocator.
     return cloneRational(gpa, .{ .numerator = numerator, .denominator = denominator });
 }
 
+/// The rational in lowest terms: both parts scaled to integers, then divided by their
+/// greatest common divisor (9 / 18 -> 1 / 2, 1.5 / 2.5 -> 3 / 5). Infinite, NaN and zero
+/// denominators are left as they are; a zero numerator gives 0 / 1. Allocates in `a`.
+fn reduce(a: Allocator, n: Decimal, d: Decimal) dec.Error!Rational {
+    if (!dec.isFinite(n) or !dec.isFinite(d) or dec.isZero(d)) return .{ .numerator = n, .denominator = d };
+    if (dec.isZero(n)) return .{ .numerator = dec.ZERO, .denominator = dec.ONE };
+    const k = @max(dec.scale(n), dec.scale(d), 0);
+    const x = try dec.movePoint(a, n, k);
+    const y = try dec.movePoint(a, d, k);
+    var p = x;
+    var q = y;
+    while (!dec.isZero(q)) {
+        const r = try dec.mod(a, p, q);
+        p = q;
+        q = r;
+    }
+    const g = if (dec.isNegative(p)) try dec.negate(a, p) else p;
+    return .{
+        .numerator = try dec.divide(a, x, g, .{ .scale = 0 }),
+        .denominator = try dec.divide(a, y, g, .{ .scale = 0 }),
+    };
+}
+
 /// Compare u to v, returning -1, 0 or 1.
 pub fn compare(gpa: Allocator, u: Rational, v: Rational, context: MathContext) dec.Error!i32 {
     var arena = ArenaAllocator.init(gpa);
@@ -76,10 +99,11 @@ pub fn add(gpa: Allocator, u: Rational, v: Rational, context: MathContext) dec.E
     const a = arena.allocator();
     const x = try dec.multiply(a, u.numerator, v.denominator, context);
     const y = try dec.multiply(a, v.numerator, u.denominator, context);
-    return cloneRational(gpa, .{
-        .numerator = try dec.add(a, x, y),
-        .denominator = try dec.multiply(a, u.denominator, v.denominator, context),
-    });
+    return cloneRational(gpa, try reduce(
+        a,
+        try dec.add(a, x, y),
+        try dec.multiply(a, u.denominator, v.denominator, context),
+    ));
 }
 
 pub fn subtract(gpa: Allocator, u: Rational, v: Rational, context: MathContext) dec.Error!Rational {
@@ -88,30 +112,33 @@ pub fn subtract(gpa: Allocator, u: Rational, v: Rational, context: MathContext) 
     const a = arena.allocator();
     const x = try dec.multiply(a, u.numerator, v.denominator, context);
     const y = try dec.multiply(a, v.numerator, u.denominator, context);
-    return cloneRational(gpa, .{
-        .numerator = try dec.subtract(a, x, y),
-        .denominator = try dec.multiply(a, u.denominator, v.denominator, context),
-    });
+    return cloneRational(gpa, try reduce(
+        a,
+        try dec.subtract(a, x, y),
+        try dec.multiply(a, u.denominator, v.denominator, context),
+    ));
 }
 
 pub fn multiply(gpa: Allocator, u: Rational, v: Rational, context: MathContext) dec.Error!Rational {
     var arena = ArenaAllocator.init(gpa);
     defer arena.deinit();
     const a = arena.allocator();
-    return cloneRational(gpa, .{
-        .numerator = try dec.multiply(a, u.numerator, v.numerator, context),
-        .denominator = try dec.multiply(a, u.denominator, v.denominator, context),
-    });
+    return cloneRational(gpa, try reduce(
+        a,
+        try dec.multiply(a, u.numerator, v.numerator, context),
+        try dec.multiply(a, u.denominator, v.denominator, context),
+    ));
 }
 
 pub fn divide(gpa: Allocator, u: Rational, v: Rational, context: MathContext) dec.Error!Rational {
     var arena = ArenaAllocator.init(gpa);
     defer arena.deinit();
     const a = arena.allocator();
-    return cloneRational(gpa, .{
-        .numerator = try dec.multiply(a, u.numerator, v.denominator, context),
-        .denominator = try dec.multiply(a, u.denominator, v.numerator, context),
-    });
+    return cloneRational(gpa, try reduce(
+        a,
+        try dec.multiply(a, u.numerator, v.denominator, context),
+        try dec.multiply(a, u.denominator, v.numerator, context),
+    ));
 }
 
 /// Invert the sign.

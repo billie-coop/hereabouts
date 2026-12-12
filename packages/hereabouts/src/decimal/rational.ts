@@ -6,8 +6,13 @@ import {
   decimalAdd,
   decimalCompare,
   decimalDivide,
+  decimalIsFinite,
+  decimalIsZero,
+  decimalMod,
+  decimalMovePoint,
   decimalMultiply,
   decimalNegate,
+  decimalScale,
   decimalSubtract,
   decimalToString,
   isDecimal,
@@ -49,6 +54,33 @@ const fromString = (s: string): Decimal => {
 const coerce = (n: DecimalArg): Decimal => (typeof n === 'string' ? fromString(n) : decimal(n));
 
 const make = (numerator: Decimal, denominator: Decimal): Rational => ({ numerator, denominator });
+
+/**
+ * The rational in lowest terms: both parts scaled to integers, then divided by their greatest
+ * common divisor (`9 / 18` → `1 / 2`, `1.5 / 2.5` → `3 / 5`). Infinite, NaN and zero
+ * denominators are left as they are; a zero numerator gives `0 / 1`.
+ */
+const reduce = (n: Decimal, d: Decimal): Rational => {
+  if (!decimalIsFinite(n) || !decimalIsFinite(d) || decimalIsZero(d)) {
+    return make(n, d);
+  }
+  if (decimalIsZero(n)) {
+    return make(DecimalConstants.ZERO, DecimalConstants.ONE);
+  }
+  const k = Math.max(decimalScale(n), decimalScale(d), 0);
+  const x = decimalMovePoint(n, k);
+  const y = decimalMovePoint(d, k);
+  let a = x;
+  let b = y;
+  while (!decimalIsZero(b)) {
+    const r = decimalMod(a, b);
+    a = b;
+    b = r;
+  }
+  const g = decimalCompare(a, DecimalConstants.ZERO) < 0 ? decimalNegate(a) : a;
+  const exact = { scale: 0 };
+  return make(decimalDivide(x, g, exact), decimalDivide(y, g, exact));
+};
 
 /**
  * Returns true if the argument is a Rational value.
@@ -121,7 +153,7 @@ export const rationalCompare = (
 export const rationalAdd = (un: RationalArg, vn: RationalArg, context?: MathContext): Rational => {
   const u = coerceRational(un);
   const n = coerceRational(vn);
-  return rational(
+  return reduce(
     decimalAdd(
       decimalMultiply(u.numerator, n.denominator, context),
       decimalMultiply(n.numerator, u.denominator, context),
@@ -142,7 +174,7 @@ export const rationalSubtract = (
 ): Rational => {
   const u = coerceRational(un);
   const n = coerceRational(vn);
-  return rational(
+  return reduce(
     decimalSubtract(
       decimalMultiply(u.numerator, n.denominator, context),
       decimalMultiply(n.numerator, u.denominator, context),
@@ -173,7 +205,7 @@ export const rationalDivide = (
 ): Rational => {
   const u = coerceRational(un);
   const n = coerceRational(vn);
-  return rational(
+  return reduce(
     decimalMultiply(u.numerator, n.denominator, context),
     decimalMultiply(u.denominator, n.numerator, context),
   );
@@ -191,7 +223,7 @@ export const rationalMultiply = (
 ): Rational => {
   const u = coerceRational(un);
   const n = coerceRational(vn);
-  return rational(
+  return reduce(
     decimalMultiply(u.numerator, n.numerator, context),
     decimalMultiply(u.denominator, n.denominator, context),
   );
