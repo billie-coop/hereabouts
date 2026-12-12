@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "product": "hereabouts",
+  "targets": {
+    "npm": {
+      "production": {
+        "version": "0.2.0",
+        "tag": "v0.2.0",
+        "commit": "7f6cbe0d6082f8419dd262492d09869d60a8969c",
+        "deployedAt": "2026-12-12T10:44:07.336Z",
+        "by": "stephenlaughton",
+        "run": "https://github.com/billie-coop/hereabouts/actions/runs/48964324316",
+        "rollback": false
+      }
+    }
+  }
+}
