@@ -1,5 +1,4 @@
 import {
-  decimal,
   decimalMultiply,
   decimalToString,
   rational,
@@ -38,7 +37,11 @@ test('a context still rounds', () => {
 test('rationals are exact without a context', () => {
   const r = rationalMultiply(rational(A), rational(B));
   expect(rationalToString(r)).toEqual(`${AB} / 1`);
+  // 1/A + 1/B = (A + B) / AB, in lowest terms.
   const s = rationalAdd(rational(`1 / ${A}`), rational(`1 / ${B}`));
-  expect(decimalToString(s.denominator)).toEqual(AB);
-  expect(decimalToString(decimal(s.numerator))).toEqual((BigInt(A) + BigInt(B)).toString());
+  const gcd = (a: bigint, b: bigint): bigint => (b === BigInt(0) ? a : gcd(b, a % b));
+  const num = BigInt(A) + BigInt(B);
+  const den = BigInt(A) * BigInt(B);
+  const g = gcd(num, den);
+  expect(rationalToString(s)).toEqual(`${num / g} / ${den / g}`);
 });

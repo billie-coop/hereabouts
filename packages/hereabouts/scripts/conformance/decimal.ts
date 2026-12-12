@@ -285,6 +285,9 @@ const RATIONALS = [
   '355/113',
   'PI / E',
   '-1.25 / 0.5',
+  '1/6',
+  '9 / 18',
+  '1e30 / 2e29',
 ];
 
 export const cases = (): ConformanceCase[] => {
