@@ -277,12 +277,13 @@ export const POWER: FactorDef[] = kfactors('1000', [
  */
 export const PRESSURE: FactorDef[] = [
   // hand-maintained: CLDR does not model these units, and the pascal and
-  // mercury-column bridges connect the two CLDR pressure dimensions
+  // mercury-column bridges connect the two CLDR pressure dimensions. Mercury columns use
+  // CLDR's ofhg (13595.1 kg/m^3 × 9.80665 m/s^2): 1 mmHg is 133.322387415 Pa.
   ['hectopascal', '100', 'pascal'],
   ['hectopascal', '1', 'millibar'],
   ['hectopascal', '129032000000 / 8896443230521', 'pound-force-per-square-inch'],
-  ['inch-ofhg', '33.86389', 'hectopascal'],
-  ['millimeter-ofhg', '1013.25 / 760', 'hectopascal'],
+  ['inch-ofhg', '33.86388640341', 'hectopascal'],
+  ['millimeter-ofhg', '1.33322387415', 'hectopascal'],
   ['ofhg', '133.322387415', 'pascal'],
   ...CLDR_FACTORS.pressure,
 ];
@@ -343,12 +344,16 @@ export const TEMPERATURE: FactorDef[] = [...CLDR_FACTORS.temperature];
  *
  * @public
  */
-export const TORQUE: FactorDef[] = [['pound-force-foot', '1.35582', 'newton-meter']];
+export const TORQUE: FactorDef[] = [
+  // 1 lbf (0.45359237 kg × 9.80665 m/s^2) × 1 ft (0.3048 m)
+  ['pound-force-foot', '1.3558179483314004', 'newton-meter'],
+];
 
 const VOLUME_BASE: FactorDef[] = [
   ['cubic-kilometer', '1000000000', 'cubic-meter'],
-  ['cubic-meter', '1000000000', 'cubic-centimeter'],
-  ['cubic-centimeter', '0.06102374409473', 'cubic-inch'],
+  ['cubic-meter', '1000000', 'cubic-centimeter'],
+  // 1 in = 2.54 cm, so 1 cubic inch is 16.387064 cm^3 and 1 cubic foot 0.028316846592 m^3.
+  ['cubic-centimeter', '1 / 16.387064', 'cubic-inch'],
 
   // hand-maintained prefix chain (CLDR volume units connect to the
   // cubic-meter hub from the generated table)
@@ -363,7 +368,7 @@ const VOLUME_BASE: FactorDef[] = [
 
   ['cubic-mile', '5451776000', 'cubic-yard'],
   ['cubic-yard', '27', 'cubic-foot'],
-  ['cubic-foot', '1 / 35.31466672148859', 'cubic-meter'],
+  ['cubic-foot', '0.028316846592', 'cubic-meter'],
   ['cubic-foot', '28.316846592', 'liter'],
   ['cubic-inch', '1 / 1728', 'cubic-foot'],
 
