@@ -11,7 +11,7 @@ test('every Zig test file runs under zig build test', () => {
   const list = build.match(/const suites = \[_\]\[\]const u8\{([^}]*)\}/);
   expect(list).not.toBeNull();
   const suites = new Set(
-    [...(list?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((m) => m[1]?.replace(/-/g, '_')),
+    (list?.[1].match(/"[^"]+"/g) ?? []).map((s) => s.slice(1, -1).replace(/-/g, '_')),
   );
   const unwired = readdirSync(join(ZIG, 'test'))
     .filter((f) => f.endsWith('.zig'))
