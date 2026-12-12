@@ -1,5 +1,5 @@
 [
-{"fn":"checksumIndices","args":["0.1.1"],"result":"27732dfe"},
+{"fn":"checksumIndices","args":["0.2.0"],"result":"aeb4e2c5"},
 {"fn":"checksumIndices","args":["1.2.3"],"result":"718a2efc"},
 {"fn":"loadLocale","args":["en"],"result":{"id":"en-Latn-US","language":"en","region":"US","languageRegion":"en-US","languageScript":"en-Latn","calendarSystem":"","numberSystem":"default","locale":{"id":"en","tag":"en-Latn-US"}}},
 {"fn":"loadLocale","args":["en-GB"],"result":{"id":"en-Latn-GB","language":"en","region":"GB","languageRegion":"en-GB","languageScript":"en-Latn","calendarSystem":"","numberSystem":"default","locale":{"id":"en-GB","tag":"en-Latn-GB"}}},
