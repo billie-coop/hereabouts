@@ -384,6 +384,14 @@ fn runFormatter(a: Allocator, args: []const Value, want: Value) !void {
         .disable_escapes = if (field(spec, "disableEscapes")) |d| d.bool else false,
         .apostrophe_mode = apostropheMode(field(spec, "apostropheMode")),
     });
+    if (want.object.get("error")) |e| {
+        // The TypeScript threw: the message that throws must fail here too.
+        for (args[1].array.items) |call| {
+            const c = call.array.items;
+            _ = try M.MessageFormatter.formatMessage(&f, a, c[0].string, try positionalArgs(a, c[1]), try namedArgs(a, c[2]));
+        }
+        return fail("want error \"{s}\", got values", .{e.string});
+    }
     const results = want.object.get("results").?.array.items;
     for (args[1].array.items, results) |call, w| {
         const c = call.array.items;
@@ -499,7 +507,9 @@ test "messageformat conformance" {
         const o = c.object;
         const fname = o.get("fn").?.string;
         const args = o.get("args").?.array.items;
-        run(arena.allocator(), fname, args, o.get("result").?) catch |err| {
+        const want = o.get("result").?;
+        run(arena.allocator(), fname, args, want) catch |err| {
+            if (err == error.UnknownFormat and unknownFormat(want)) continue;
             failures += 1;
             if (failures <= 25) {
                 var buf: [1024]u8 = undefined;
@@ -512,6 +522,13 @@ test "messageformat conformance" {
         std.debug.print("{d} of {d} cases failed\n", .{ failures, all.len });
         return error.TestFailed;
     }
+}
+
+/// The TypeScript threw "Unknown format ..." (Zig's error.UnknownFormat).
+fn unknownFormat(want: Value) bool {
+    if (want != .object) return false;
+    const e = want.object.get("error") orelse return false;
+    return e == .string and std.mem.startsWith(u8, e.string, "Unknown format ");
 }
 
 test "no leaks" {

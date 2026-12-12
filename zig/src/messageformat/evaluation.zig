@@ -14,7 +14,9 @@ const PluralRules = plurals.PluralRules;
 
 /// Errors from evaluating a message. Custom formatters and converters return
 /// `error.FormatFailed` to fail an evaluation (where the TypeScript would throw).
-pub const Error = Allocator.Error || error{FormatFailed};
+/// `error.UnknownFormat` when a message uses a format name with no formatter, or a built-in
+/// format with a style it doesn't know (where the TypeScript throws 'Unknown format ...').
+pub const Error = Allocator.Error || error{ FormatFailed, UnknownFormat };
 
 /// A value of a type the formatters don't know, for custom formatters: a pointer plus a
 /// name the formatter checks before casting it back. The default converter turns these into
@@ -228,16 +230,25 @@ pub fn evaluateMessage(
         .formatters = formatters,
         .args = .{ .positional = positional, .named = named },
     };
-    try evaluate(&ctx, code, null);
+    try evaluate(&ctx, code, null, false);
     return out.toOwnedSlice(gpa);
 }
 
-fn evaluate(ctx: *Context, code: MessageCode, argsub: ?MessageArg) Error!void {
+fn findFormatter(formatters: []const Formatter, name: []const u8) ?Formatter {
+    for (formatters) |f| {
+        if (std.mem.eql(u8, f.name, name)) return f;
+    }
+    return null;
+}
+
+/// `pound` is true inside a plural, where '#' is the plural's number: then it goes through the
+/// 'number' formatter when there is one.
+fn evaluate(ctx: *Context, code: MessageCode, argsub: ?MessageArg, pound: bool) Error!void {
     const args = ctx.args;
     switch (code) {
         .text => |s| try ctx.emit(s),
 
-        .block => |b| for (b) |n| try evaluate(ctx, n, argsub),
+        .block => |b| for (b) |n| try evaluate(ctx, n, argsub, pound),
 
         .arg => |key| {
             const arg = get(key, args);
@@ -245,7 +256,14 @@ fn evaluate(ctx: *Context, code: MessageCode, argsub: ?MessageArg) Error!void {
             try ctx.emit(try ctx.converter.asString(ctx.a, arg));
         },
 
-        .argsub => try ctx.emit(try ctx.converter.asString(ctx.a, argsub)),
+        .argsub => {
+            if (pound) {
+                if (findFormatter(ctx.formatters, "number")) |f| {
+                    return ctx.emit(try f.func(f.ctx, ctx.a, &.{argsub}, &.{}));
+                }
+            }
+            try ctx.emit(try ctx.converter.asString(ctx.a, argsub));
+        },
 
         .plural => |p| {
             const arg = get(p.args[0], args);
@@ -263,12 +281,12 @@ fn evaluate(ctx: *Context, code: MessageCode, argsub: ?MessageArg) Error!void {
                     .exact => {
                         const v = exact(c.value) orelse try ctx.converter.asDecimal(ctx.a, .{ .string = c.value });
                         if (try D.compare(ctx.a, num, v, false) == 0) {
-                            return evaluate(ctx, c.code, .{ .decimal = num });
+                            return evaluate(ctx, c.code, .{ .decimal = num }, true);
                         }
                     },
                     .category => {
                         if (std.mem.eql(u8, c.value, category.toString())) {
-                            return evaluate(ctx, c.code, .{ .decimal = sub });
+                            return evaluate(ctx, c.code, .{ .decimal = sub }, true);
                         } else if (std.mem.eql(u8, c.value, "other")) {
                             // Capture the 'other' as a fallback
                             other = c.code;
@@ -278,7 +296,7 @@ fn evaluate(ctx: *Context, code: MessageCode, argsub: ?MessageArg) Error!void {
             }
 
             // If no match and 'other' exists, emit that value.
-            if (other) |o| try evaluate(ctx, o, .{ .decimal = sub });
+            if (other) |o| try evaluate(ctx, o, .{ .decimal = sub }, true);
         },
 
         .select => |s| {
@@ -288,25 +306,22 @@ fn evaluate(ctx: *Context, code: MessageCode, argsub: ?MessageArg) Error!void {
 
             var other: ?MessageCode = null;
             for (s.choices) |c| {
-                if (std.mem.eql(u8, c.value, str)) return evaluate(ctx, c.code, arg);
+                if (std.mem.eql(u8, c.value, str)) return evaluate(ctx, c.code, arg, false);
 
                 // Capture the 'other' as a fallback
                 if (std.mem.eql(u8, c.value, "other")) other = c.code;
             }
 
             // If no match and 'other' exists, emit that value.
-            if (other) |o| try evaluate(ctx, o, arg);
+            if (other) |o| try evaluate(ctx, o, arg, false);
         },
 
         .simple => |s| {
             // One or more arguments and zero or more options
-            for (ctx.formatters) |f| {
-                if (!std.mem.eql(u8, f.name, s.name)) continue;
-                const fargs = try ctx.a.alloc(?MessageArg, s.args.len);
-                for (s.args, fargs) |k, *v| v.* = get(k, args);
-                try ctx.emit(try f.func(f.ctx, ctx.a, fargs, s.options));
-                return;
-            }
+            const f = findFormatter(ctx.formatters, s.name) orelse return error.UnknownFormat;
+            const fargs = try ctx.a.alloc(?MessageArg, s.args.len);
+            for (s.args, fargs) |k, *v| v.* = get(k, args);
+            try ctx.emit(try f.func(f.ctx, ctx.a, fargs, s.options));
         },
 
         .noop => {},

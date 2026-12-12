@@ -207,7 +207,7 @@ export interface CatalogIssue {
     readonly key: string;
     readonly language: string;
     // (undocumented)
-    readonly problem: 'missing' | 'extra' | 'placeholders' | 'unbalanced' | 'no-other';
+    readonly problem: 'missing' | 'extra' | 'placeholders' | 'unbalanced' | 'no-other' | 'format';
 }
 
 // @public

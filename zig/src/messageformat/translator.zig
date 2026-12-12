@@ -361,6 +361,8 @@ pub const Problem = enum {
     placeholders,
     unbalanced,
     no_other,
+    /// A format (`{n, number}`) the translator has no formatter for.
+    format,
 
     /// The TypeScript name: 'missing', ..., 'no-other'.
     /// Zig string form of the TypeScript problem.
@@ -415,6 +417,20 @@ fn depthOk(pattern: []const u8, mode: ApostropheMode) bool {
         }
     }
     return d == 0;
+}
+
+/// The format names a message uses, in order, each once.
+fn collectFormats(a: Allocator, code: MessageCode, names: *std.ArrayList([]const u8)) Allocator.Error!void {
+    switch (code) {
+        .simple => |s| {
+            for (names.items) |n| if (std.mem.eql(u8, n, s.name)) return;
+            try names.append(a, s.name);
+        },
+        .plural => |p| for (p.choices) |c| try collectFormats(a, c.code, names),
+        .select => |s| for (s.choices) |c| try collectFormats(a, c.code, names),
+        .block => |b| for (b) |c| try collectFormats(a, c, names),
+        else => {},
+    }
 }
 
 fn missingOther(code: MessageCode) bool {
@@ -478,6 +494,12 @@ const Checker = struct {
         const code = try parse(self.a, self.t, message);
         defer code.deinit(self.a);
         if (missingOther(code)) try self.add(language, key, .no_other, message);
+        var used: std.ArrayList([]const u8) = .empty;
+        try collectFormats(self.a, code, &used);
+        used: for (used.items) |name| {
+            for (self.formatters) |f| if (std.mem.eql(u8, f, name)) continue :used;
+            try self.add(language, key, .format, try std.fmt.allocPrint(self.a, "unknown format '{s}'", .{name}));
+        }
         if (expected) |exp| {
             const names = try argNames(self.a, message, .{ .formatters = self.formatters, .apostrophe_mode = mode });
             // The TypeScript compares the lists joined with commas.
@@ -493,8 +515,8 @@ const Checker = struct {
 
 /// Check a translator's catalogs against the source catalog, for a unit test. Reports keys
 /// missing from or unknown to a catalog, messages whose placeholders differ from the source
-/// message's, unbalanced braces, and plural / select messages without an `other` case. The
-/// source catalog is checked too. Free the result with `freeCatalogIssues`.
+/// message's, unbalanced braces, plural / select messages without an `other` case, and formats
+/// (`{n, number}`) the translator has no formatter for. The source catalog is checked too. Free the result with `freeCatalogIssues`.
 pub fn checkCatalogs(gpa: Allocator, t: *Translator, options: CheckCatalogsOptions) Allocator.Error![]CatalogIssue {
     var arena = std.heap.ArenaAllocator.init(gpa);
     defer arena.deinit();

@@ -9,6 +9,10 @@ const internal = @import("../internals/general/internal.zig");
 const render = @import("../utils/render.zig");
 const Part = @import("../../decimal/decimal.zig").Part;
 const mf = @import("../../messageformat/messageformat.zig");
+const ev = @import("../../messageformat/evaluation.zig");
+const D = @import("../../decimal/decimal.zig");
+const num = @import("numbers.zig");
+const dates = @import("calendars.zig");
 pub const options = @import("../common/general.zig");
 pub const DisplayNameOptions = options.DisplayNameOptions;
 pub const ListPatternType = options.ListPatternType;
@@ -40,11 +44,91 @@ pub fn messageFormatter(data: *const LocaleData) Allocator.Error!*mf.MessageForm
     data.caches.default_formatter = f;
     return f;
 }
-/// With options, create a caller-owned formatter. Call its deinit when done.
+/// With options, create a caller-owned formatter. Call its deinit when done. It knows the
+/// locale's formats (see `localeFormats`); formatters in `opts` win over them by name.
 pub fn createMessageFormatter(gpa: Allocator, data: *const LocaleData, opts: mf.MessageFormatterOptions) Allocator.Error!mf.MessageFormatter {
+    const formats = localeFormats(data);
+    const all = try gpa.alloc(ev.Formatter, opts.formatters.len + formats.len);
+    errdefer gpa.free(all);
+    // The evaluator takes the first formatter with a name, so the caller's come first.
+    @memcpy(all[0..opts.formatters.len], opts.formatters);
+    @memcpy(all[opts.formatters.len..], &formats);
     var o = opts;
     o.plurals = data.bundle.plurals;
-    return mf.MessageFormatter.init(gpa, o);
+    o.formatters = all;
+    var f = try mf.MessageFormatter.init(gpa, o);
+    f.owned_formatters = all;
+    return f;
+}
+
+fn missingArg(arg: ?ev.MessageArg) bool {
+    const v = arg orelse return true;
+    return v == .null;
+}
+
+/// The formats a locale's message formatter knows: `{n, number}` (also `integer` and
+/// `percent`), `{d, date}` and `{d, time}` (`short`, `medium` (the default), `long`, `full`).
+/// `#` in a plural and `{n, number}` print the number's own digits (1.0 stays 1.0) with the
+/// locale's grouping and symbols. A date is epoch milliseconds (`.number`, UTC) or an
+/// `.object` with type_name "DateInput" pointing at a `calendars.DateInput`.
+pub fn localeFormats(data: *const LocaleData) [3]ev.Formatter {
+    return .{
+        .{ .name = "number", .ctx = data, .func = numberFormat },
+        .{ .name = "date", .ctx = data, .func = dateTimeFormat(.date) },
+        .{ .name = "time", .ctx = data, .func = dateTimeFormat(.time) },
+    };
+}
+
+fn numberFormat(ctx: ?*const anyopaque, a: Allocator, args: []const ?ev.MessageArg, opts: []const []const u8) ev.Error![]const u8 {
+    const data: *const LocaleData = @ptrCast(@alignCast(ctx.?));
+    const arg = if (args.len > 0) args[0] else null;
+    if (missingArg(arg)) return "";
+    const n = try ev.default_converter.asDecimal(a, arg);
+    var o: num.DecimalFormatOptions = .{};
+    if (opts.len == 0) {
+        const digits = @max(0, D.scale(n));
+        o.minimum_fraction_digits = digits;
+        o.maximum_fraction_digits = digits;
+    } else if (opts.len == 1 and std.mem.eql(u8, opts[0], "integer")) {
+        o.maximum_fraction_digits = 0;
+    } else if (opts.len == 1 and std.mem.eql(u8, opts[0], "percent")) {
+        o.style = .percent;
+    } else return error.UnknownFormat;
+    return num.formatDecimal(a, data, n, o) catch |err| switch (err) {
+        error.OutOfMemory => error.OutOfMemory,
+        else => error.FormatFailed,
+    };
+}
+
+const DateField = enum { date, time };
+
+fn dateTimeFormat(comptime field: DateField) *const fn (?*const anyopaque, Allocator, []const ?ev.MessageArg, []const []const u8) ev.Error![]const u8 {
+    return struct {
+        fn format(ctx: ?*const anyopaque, a: Allocator, args: []const ?ev.MessageArg, opts: []const []const u8) ev.Error![]const u8 {
+            const data: *const LocaleData = @ptrCast(@alignCast(ctx.?));
+            const style: []const u8 = if (opts.len == 0) "medium" else opts[0];
+            const known = for ([_][]const u8{ "short", "medium", "long", "full" }) |w| {
+                if (std.mem.eql(u8, style, w)) break true;
+            } else false;
+            if (!known or opts.len > 1) return error.UnknownFormat;
+            const arg = if (args.len > 0) args[0] else null;
+            if (missingArg(arg)) return "";
+            const input: dates.DateInput = switch (arg.?) {
+                .number => |ms| .{ .zoned = .{ .date = ms } },
+                .object => |o| if (o.ptr != null and std.mem.eql(u8, o.type_name, "DateInput"))
+                    @as(*const dates.DateInput, @ptrCast(@alignCast(o.ptr.?))).*
+                else
+                    return "",
+                else => return "",
+            };
+            var o: dates.DateFormatOptions = .{};
+            switch (field) {
+                .date => o.date = style,
+                .time => o.time = style,
+            }
+            return dates.formatDate(a, data, input, o);
+        }
+    }.format;
 }
 
 fn listParts(a: Allocator, data: *const LocaleData, items: []const []const u8, t: ?ListPatternType) Allocator.Error![]Part {

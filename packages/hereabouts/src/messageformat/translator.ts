@@ -377,7 +377,7 @@ export interface CatalogIssue {
   /** Catalog id, or the source language for problems in the source catalog. */
   readonly language: string;
   readonly key: string;
-  readonly problem: 'missing' | 'extra' | 'placeholders' | 'unbalanced' | 'no-other';
+  readonly problem: 'missing' | 'extra' | 'placeholders' | 'unbalanced' | 'no-other' | 'format';
   readonly detail: string;
 }
 
@@ -419,6 +419,23 @@ const depthOk = (pattern: string, mode: ApostropheMode): boolean => {
   return d === 0;
 };
 
+const collectFormats = (code: MessageCode, names: Set<string>): void => {
+  switch (code[0]) {
+    case MessageOpType.SIMPLE:
+      names.add(code[1]);
+      break;
+    case MessageOpType.PLURAL:
+      for (const c of code[4]) collectFormats(c[2], names);
+      break;
+    case MessageOpType.SELECT:
+      for (const c of code[2]) collectFormats(c[1], names);
+      break;
+    case MessageOpType.BLOCK:
+      for (const c of code[1]) collectFormats(c, names);
+      break;
+  }
+};
+
 const missingOther = (code: MessageCode): boolean => {
   switch (code[0]) {
     case MessageOpType.PLURAL:
@@ -436,7 +453,8 @@ const missingOther = (code: MessageCode): boolean => {
  * Check a translator's catalogs against the source catalog, for a unit test:
  * `expect(checkCatalogs(translator)).toEqual([])`. Reports keys missing from or unknown to a
  * catalog, messages whose placeholders differ from the source message's, unbalanced braces,
- * and plural / select messages without an `other` case. The source catalog is checked too.
+ * plural / select messages without an `other` case, and formats (`{n, number}`) the
+ * translator has no formatter for. The source catalog is checked too.
  *
  * @public
  */
@@ -459,6 +477,13 @@ export const checkCatalogs = <S extends Record<string, string>>(
     if (missingOther(code)) {
       issues.push({ language, key, problem: 'no-other', detail: message });
     }
+    const used = new Set<string>();
+    collectFormats(code, used);
+    used.forEach((name) => {
+      if (!Object.prototype.hasOwnProperty.call(state.formatters, name)) {
+        issues.push({ language, key, problem: 'format', detail: `unknown format '${name}'` });
+      }
+    });
     if (expected) {
       const names = messageArgNames(message, { formatters, apostropheMode: mode });
       if (names.join(',') !== expected.join(',')) {

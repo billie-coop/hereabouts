@@ -75,7 +75,9 @@ test('undefined formatter', () => {
   const m = stickyMatcher(['baz'], stickyRegexp);
   const code = parseMessagePattern(message, m);
 
-  expect(evaluateMessage(getPluralRules('en'), CONVERTER, {}, code, [123])).toEqual('');
+  expect(() => evaluateMessage(getPluralRules('en'), CONVERTER, {}, code, [123])).toThrow(
+    "Unknown format 'baz'",
+  );
 });
 
 test('plurals', () => {
@@ -191,7 +193,7 @@ test('custom formatter args', () => {
   expect(evaluate('en', c, [], { msg: 'hello' })).toContain('foo args [null,"hello"]');
 
   c = parse('{0 quux}');
-  expect(evaluate('en', c, [0])).toEqual('');
+  expect(() => evaluate('en', c, [0])).toThrow("Unknown format 'quux'");
 });
 
 test('custom formatter options', () => {

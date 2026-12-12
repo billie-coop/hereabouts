@@ -1,4 +1,4 @@
-import type { Part } from '../../decimal';
+import { type Decimal, decimalScale, isDecimal, type Part } from '../../decimal';
 import {
   type LanguageTag,
   parseLanguageTag,
@@ -11,6 +11,9 @@ import {
 } from '../../language-tag';
 import {
   createMessageFormatter,
+  defaultMessageArgConverter,
+  type MessageArg,
+  type MessageFormatFuncMap,
   type MessageFormatter,
   type MessageFormatterOptions,
 } from '../../messageformat';
@@ -18,6 +21,7 @@ import type {
   AltType,
   CharacterOrderType,
   ContextType,
+  FormatWidthType,
   LineOrderType,
   Vector2Arrow,
 } from '../../types';
@@ -32,6 +36,8 @@ import { contextTransform, formatListValue } from '../internals/general/internal
 import type { LocaleData } from '../locale-data';
 import { fieldGet, vectorGet } from '../schema/schema/arrows';
 import { partsValue, stringValue } from '../utils/render';
+import { formatDate } from './calendars';
+import { formatDecimal } from './numbers';
 import { getContextTransformInfo } from './private/api';
 
 const DEFAULT_NAME_OPTIONS: DisplayNameOptions = { context: 'begin-sentence' };
@@ -66,12 +72,76 @@ export const characterOrder = (data: LocaleData): CharacterOrderType =>
 export const lineOrder = (data: LocaleData): LineOrderType =>
   fieldGet(data.schema.Layout.lineOrder, data) as LineOrderType;
 
+const missingArg = (arg: MessageArg): boolean => arg === undefined || arg === null;
+
+const DATE_STYLES: { [style: string]: FormatWidthType } = {
+  short: 'short',
+  medium: 'medium',
+  long: 'long',
+  full: 'full',
+};
+
+/**
+ * The formats `messageFormatter(locale)` knows: `{n, number}` (also `integer` and `percent`),
+ * `{d, date}` and `{d, time}` (`short`, `medium` (the default), `long` or `full`).
+ */
+const localeFormats = (data: LocaleData): MessageFormatFuncMap => {
+  const dateTime =
+    (field: 'date' | 'time') =>
+    (args: MessageArg[], options: string[]): string => {
+      const style = options.length ? DATE_STYLES[options[0]] : 'medium';
+      if (!style || options.length > 1) {
+        throw new Error(`Unknown ${field} style '${options.join(' ')}' in a message`);
+      }
+      const d = args[0];
+      if (missingArg(d)) {
+        return '';
+      }
+      // Epoch milliseconds, a Date, a ZonedDateTime or a CalendarDate; the first two are UTC.
+      return formatDate(data, typeof d === 'number' ? { date: d } : d, { [field]: style });
+    };
+
+  return {
+    number: (args: MessageArg[], options: string[]): string => {
+      const n = args[0];
+      if (missingArg(n)) {
+        return '';
+      }
+      const value: Decimal | number =
+        typeof n === 'number' || isDecimal(n) ? n : defaultMessageArgConverter.asDecimal(n);
+      switch (options.length ? options.join(' ') : undefined) {
+        case undefined: {
+          // The number's own digits, as the plural rules see them: 1.0 stays 1.0.
+          const digits = Math.max(0, decimalScale(value));
+          return formatDecimal(data, value, {
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
+          });
+        }
+        case 'integer':
+          return formatDecimal(data, value, { maximumFractionDigits: 0 });
+        case 'percent':
+          return formatDecimal(data, value, { style: 'percent' });
+        default:
+          throw new Error(`Unknown number style '${options.join(' ')}' in a message`);
+      }
+    },
+    date: dateTime('date'),
+    time: dateTime('time'),
+  };
+};
+
 // One default message formatter per locale, so its parsed-message cache is shared by every
 // caller instead of starting empty on each call.
 const DEFAULT_FORMATTERS = /*#__PURE__*/ new WeakMap<LocaleData, MessageFormatter>();
 
 /**
- * A message formatter that uses the locale's plural rules. Without options the same formatter
+ * A message formatter that uses the locale's plural rules and formats: `#` in a plural and
+ * `{n, number}` print the number's own digits with the locale's grouping and symbols
+ * (`{n, number, integer}` and `{n, number, percent}` round), and `{d, date}` / `{d, time}`
+ * take a style (`short`, `medium` (the default), `long`, `full`) and a Date, epoch
+ * milliseconds (both UTC), a `{ date, zoneId }` or a CalendarDate. Formatters in `options`
+ * win over these by name. A format the formatter doesn't know is an error. Without options the same formatter
  * (and its cache of parsed messages) is returned for every call with this locale data, so
  * `formatMessage(messageFormatter(locale), ...)` in a hot path doesn't re-parse. With options a
  * new formatter is created; keep it if you call it often.
@@ -85,11 +155,15 @@ export const messageFormatter = (
   options?: MessageFormatterOptions,
 ): MessageFormatter => {
   if (options) {
-    return createMessageFormatter({ ...options, plurals: data.plurals });
+    return createMessageFormatter({
+      ...options,
+      plurals: data.plurals,
+      formatters: { ...localeFormats(data), ...options.formatters },
+    });
   }
   let f = DEFAULT_FORMATTERS.get(data);
   if (!f) {
-    f = createMessageFormatter({ plurals: data.plurals });
+    f = createMessageFormatter({ plurals: data.plurals, formatters: localeFormats(data) });
     DEFAULT_FORMATTERS.set(data, f);
   }
   return f;

@@ -463,6 +463,11 @@ const TRANSLATORS: [TranslatorSpec, unknown[][]][] = [
     ],
   ],
   [
+    // Formats the translator has no formatter for.
+    { source: [['k', 'Total {n, number} on {d, date, short} ({n, number})']] },
+    [['checkCatalogs', true]],
+  ],
+  [
     { source: [['k', "Use '{' and '}' around '{name}' ({name}), it''s fine"]] },
     [
       ['translate', 'en', 'k', { name: 'x' }],
