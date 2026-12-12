@@ -201,4 +201,5 @@ cd zig
 zig build test               # everything (the core suites need the built packs)
 zig build test-unit          # inline tests in src/
 zig build test-core-dates    # one suite: test-<name> for each conformance/<name>.json
+zig build test-release-regressions  # regression tests with no shared cases
 ```
