@@ -543,9 +543,14 @@ export const decimalDivide = (un: DecimalArg, vn: DecimalArg, context?: MathCont
 
   const sign = u.sign === v.sign ? 1 : -1;
 
+  // With a scale, the quotient must also reach that scale plus two guard digits, however
+  // large the dividend's exponent (1e12 / 512 at scale 0 needs ten digits, not four).
   const shift = usePrecision
     ? precision(v) - precision(u) + scaleprec + 2
-    : precision(v) + precision(u) + Math.abs(scaleprec) + 2;
+    : Math.max(
+        precision(v) + precision(u) + Math.abs(scaleprec) + 2,
+        u.exp - v.exp + scaleprec + 2,
+      );
 
   const exp = u.exp - v.exp - shift;
 
