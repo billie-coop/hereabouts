@@ -269,7 +269,8 @@ test('previously missing or wrong units convert per CLDR 48.2.0', () => {
   expect(decimalToString(cvt('pressure', 'bar', 'pascal'))).toEqual('100000');
   expect(decimalToString(cvt('pressure', 'pascal', 'hectopascal'))).toEqual('0.01');
   expect(decimalToString(cvt('pressure', 'ofhg', 'pascal'))).toEqual('133.322387415');
-  close(cvt('pressure', 'millimeter-ofhg', 'pascal'), '133.3223684210526315789473684');
+  // CLDR's millimeter-ofhg is ofhg × mm (133.322387415 Pa), not the torr (101325/760 Pa).
+  expect(decimalToString(cvt('pressure', 'millimeter-ofhg', 'pascal'))).toEqual('133.322387415');
 
   // energy (F5: calorie was 4.1868, foodcalorie was 4.184 — CLDR 48 is 4.184 / 4184)
   expect(decimalToString(cvt('energy', 'calorie', 'joule'))).toEqual('4.184');

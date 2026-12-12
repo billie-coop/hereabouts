@@ -18,6 +18,10 @@ test('results are reduced to lowest terms', () => {
   expect(rationalToString(rationalMultiply('1.5 / 2.5', '1'))).toEqual('3 / 5');
   expect(rationalToString(rationalMultiply('-4 / 6', '1'))).toEqual('-2 / 3');
   expect(rationalToString(rationalMultiply('1e30 / 2e29', '1'))).toEqual('5 / 1');
+  expect(rationalToString(rationalMultiply('0.028316846592', '1'))).toEqual(
+    '55306341 / 1953125000',
+  );
+  expect(rationalToString(rationalMultiply('1e12', '1 / 512'))).toEqual('1953125000 / 1');
   // Parsing alone doesn't reduce.
   expect(rationalToString(rational('9 / 18'))).toEqual('9 / 18');
 });

@@ -67,8 +67,10 @@ fn reduce(a: Allocator, n: Decimal, d: Decimal) dec.Error!Rational {
     if (!dec.isFinite(n) or !dec.isFinite(d) or dec.isZero(d)) return .{ .numerator = n, .denominator = d };
     if (dec.isZero(n)) return .{ .numerator = dec.ZERO, .denominator = dec.ONE };
     const k = @max(dec.scale(n), dec.scale(d), 0);
-    const x = try dec.movePoint(a, n, k);
-    const y = try dec.movePoint(a, d, k);
+    // Integers with exponent 0 (1e12 as 1000000000000), so the exact divisions below don't
+    // meet divide's handling of positive exponents.
+    const x = try dec.setScale(a, try dec.movePoint(a, n, k), 0, .half_even);
+    const y = try dec.setScale(a, try dec.movePoint(a, d, k), 0, .half_even);
     var p = x;
     var q = y;
     while (!dec.isZero(q)) {

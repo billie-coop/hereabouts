@@ -230,7 +230,7 @@ export const parseConvertUnits = (json: any): ParsedUnits => {
   const special: string[] = [];
   const memo = new Map<string, Q>();
   for (const [unit, def] of Object.entries(json.supplemental.convertUnits)) {
-    const d = def as any;
+    const d = { ...(def as any), ...EXACT[unit] };
     if (d === null) {
       continue;
     }
@@ -247,6 +247,15 @@ export const parseConvertUnits = (json: any): ParsedUnits => {
     units.push(u);
   }
   return { units, special };
+};
+
+/**
+ * CLDR factors that CLDR itself rounds, replaced by their exact definitions so every route
+ * between two units gives the same factor. CLDR's troy ounce is 0.03110348 kg; it is 480
+ * grains, and a grain is 1/7000 pound, so 12/175 pound (0.0311034768 kg).
+ */
+const EXACT: Record<string, { _factor: string }> = {
+  'ounce-troy': { _factor: 'lb_to_kg*12/175' },
 };
 
 /** Map each CLDR dimension (shared `_baseUnit`) to a public category name. */

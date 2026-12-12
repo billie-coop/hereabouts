@@ -13,6 +13,7 @@ import {
   decimalMultiply,
   decimalNegate,
   decimalScale,
+  decimalSetScale,
   decimalSubtract,
   decimalToString,
   isDecimal,
@@ -68,8 +69,10 @@ const reduce = (n: Decimal, d: Decimal): Rational => {
     return make(DecimalConstants.ZERO, DecimalConstants.ONE);
   }
   const k = Math.max(decimalScale(n), decimalScale(d), 0);
-  const x = decimalMovePoint(n, k);
-  const y = decimalMovePoint(d, k);
+  // Integers with exponent 0 (1e12 as 1000000000000), so the exact divisions below don't
+  // meet decimalDivide's handling of positive exponents.
+  const x = decimalSetScale(decimalMovePoint(n, k), 0);
+  const y = decimalSetScale(decimalMovePoint(d, k), 0);
   let a = x;
   let b = y;
   while (!decimalIsZero(b)) {
