@@ -1,5 +1,6 @@
-import { bench, describe } from 'vitest';
+import { describe } from 'vitest';
 import { formatQuantity, formatQuantitySequence, type Quantity } from '../../src/core';
+import { bench } from '../_bench';
 import { counter, locale, N } from './_locale';
 
 const EN = locale('en');

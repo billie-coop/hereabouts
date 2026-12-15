@@ -1,10 +1,11 @@
-import { bench, describe } from 'vitest';
+import { describe } from 'vitest';
 import {
   formatCurrency,
   formatCurrencyToParts,
   formatDecimal,
   formatDecimalToParts,
 } from '../../src/core';
+import { bench } from '../_bench';
 import { counter, locale, N } from './_locale';
 
 const EN = locale('en');

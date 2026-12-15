@@ -1,5 +1,6 @@
-import { bench, describe } from 'vitest';
+import { describe } from 'vitest';
 import { getPluralRules, pluralCardinal, pluralOrdinal } from '../../src/plurals';
+import { bench } from '../_bench';
 
 const N = 1024;
 const INTS = Array.from({ length: N }, (_, i) => i * 7);

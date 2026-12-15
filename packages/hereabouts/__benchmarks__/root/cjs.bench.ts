@@ -9,10 +9,10 @@
  */
 import { createRequire } from 'module';
 import { join } from 'path';
-import { bench, describe } from 'vitest';
-
+import { describe } from 'vitest';
 import { dataParts } from '../../scripts/locale-data';
 import type * as CLDR from '../../src';
+import { bench } from '../_bench';
 
 const LIB = join(__dirname, '..', '..', 'dist', 'cjs', 'index.js');
 const c: typeof CLDR = createRequire(__filename)(LIB);

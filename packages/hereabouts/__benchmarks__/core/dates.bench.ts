@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { describe } from 'vitest';
 import {
   type CalendarDate,
   dateAdd,
@@ -18,6 +18,7 @@ import {
   gregorianDateFromUnixEpoch,
   persianDateFromUnixEpoch,
 } from '../../src/core';
+import { bench } from '../_bench';
 import { counter, N } from './_locale';
 
 const NY = 'America/New_York';
