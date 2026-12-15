@@ -1,9 +1,9 @@
 //! hereabouts as a Zig package, from this repo's root (a GitHub URL): the sources and the
-//! shipped packs live in `zig/`, whose own build runs the tests.
+//! shipped English data live in `zig/`, whose own build runs the tests.
 //!
 //!     const dep = b.dependency("hereabouts", .{ .target = target, .optimize = optimize });
 //!     mod.addImport("hereabouts", dep.module("hereabouts"));
-//!     mod.addImport("hereabouts_packs", dep.module("packs")); // the en pack, when names are needed
+//!     mod.addImport("hereabouts_packs", dep.module("packs")); // the en data, when names are needed
 
 const std = @import("std");
 

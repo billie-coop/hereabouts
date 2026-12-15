@@ -3,6 +3,6 @@
     .version = "0.3.0",
     .minimum_zig_version = "0.17.1",
     .fingerprint = 0x93cf34fee7ee1a81,
-    // Only the Zig sources and the shipped packs: the conformance cases and the TypeScript stay out.
+    // Only the Zig sources and the shipped English data: the conformance cases and the TypeScript stay out.
     .paths = .{ "build.zig", "build.zig.zon", "zig/src", "zig/packs", "LICENSE", "NOTICE" },
 }

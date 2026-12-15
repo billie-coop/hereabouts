@@ -1,6 +1,7 @@
+import { dataParts } from '../../scripts/locale-data';
+import { config } from '../../src/config';
 import {
   availableLocales,
-  type CLDRFramework,
   type CurrencyFormatOptions,
   cldrFramework,
   cldrVersion,
@@ -20,9 +21,9 @@ import { getCLDR } from './_helpers';
 test('init framework', () => {
   const framework = getCLDR();
   let api = framework.get('en');
-  expect(framework.info()).toEqual('packs loaded: 1');
+  expect(framework.info()).toEqual('languages loaded: en');
 
-  expect(() => framework.get('xx')).toThrowError();
+  expect(() => framework.get('xx')).toThrowError('No locale data for "xx"');
 
   expect(api.General.bundle().id).toEqual('en-Latn-US');
   expect(api.General.locale().id).toEqual('en');
@@ -52,9 +53,9 @@ test('init framework', () => {
   expect(s).toEqual('17.7 pounds');
 
   framework.get('es');
-  expect(framework.info()).toEqual('packs loaded: 2');
+  expect(framework.info()).toEqual('languages loaded: en es');
   framework.get('es');
-  expect(framework.info()).toEqual('packs loaded: 2');
+  expect(framework.info()).toEqual('languages loaded: en es');
 
   // Bundle with invalid region
   api = framework.get('ar-Arab-XX');
@@ -150,50 +151,22 @@ test('resolving locales', () => {
   expect(tagCompact(tag)).toEqual('es-Latn-ES');
 });
 
-test('async loader', async () => {
-  const framework = getCLDR();
-  const en = framework.get('en');
-  const es = framework.get('es');
-
+test('adding locale data', () => {
+  const framework = cldrFramework({}, config);
+  expect(() => framework.get('de')).toThrowError(
+    'No locale data for "de": import \'@billie-coop/hereabouts/data/de\'',
+  );
+  framework.add(...(dataParts('de') || []), ...(dataParts('zh') || []));
   const path = ['data', 'id'];
-
-  await expect(framework.getAsync('en')).resolves.toEqual(en);
-  await expect(framework.getAsync('es')).resolves.toEqual(es);
-
-  await expect(framework.getAsync('xx')).rejects.toContain('no such file');
-
-  await expect(framework.getAsync('de')).resolves.toHaveProperty(path, 'de-Latn-DE');
-  await expect(framework.getAsync('zh-TW')).resolves.toHaveProperty(path, 'zh-Hant-TW');
-
-  await expect(framework.getAsync('de')).resolves.toHaveProperty(path, 'de-Latn-DE');
-  await expect(framework.getAsync('zh-TW')).resolves.toHaveProperty(path, 'zh-Hant-TW');
-
-  const l = resolveLocale('gu');
-  await expect(framework.getAsync(l)).resolves.toHaveProperty(path, 'gu-Gujr-IN');
-});
-
-test('async await loader', async () => {
-  const framework = getCLDR();
-  const path = ['data', 'id'];
-
-  const de = await framework.getAsync('de');
-  expect(de).toHaveProperty(path, 'de-Latn-DE');
-
-  const zh = await framework.getAsync('zh-TW');
-  expect(zh).toHaveProperty(path, 'zh-Hant-TW');
-});
-
-test('loader errors', () => {
-  const framework = cldrFramework({ config: {} });
-  expect(() => framework.get('en')).toThrowError('loader is not defined');
-  expect(() => framework.getAsync('en')).toThrowError('loader is not defined');
+  expect(framework.get('de')).toHaveProperty(path, 'de-Latn-DE');
+  expect(framework.get('zh-TW')).toHaveProperty(path, 'zh-Hant-TW');
+  expect(framework.info()).toEqual('languages loaded: de zh');
 });
 
 test('undefined locale', () => {
   const framework = getCLDR();
   const undef = undefined as unknown as string;
   expect(() => framework.get(undef)).toThrowError('argument is undefined');
-  expect(() => framework.getAsync(undef)).toThrowError('argument is undefined');
 });
 
 test('version', () => {
@@ -202,18 +175,9 @@ test('version', () => {
 });
 
 test('framework config', () => {
-  let framework: CLDRFramework;
-  const config: SchemaConfig = {
+  const custom: SchemaConfig = {
     'number-system-name': ['latn', 'beng'],
   };
-
-  // 1.x set a global default config; the default is now passed to cldrFramework().
-  framework = cldrFramework({}, config);
-  expect(framework.config()).toEqual(config);
-
-  framework = cldrFramework({});
-  expect(framework.config()).toEqual({ calendars: ['gregory'] });
-
-  framework = cldrFramework({ config });
-  expect(framework.config()).toEqual({ ...config, calendars: ['gregory'] });
+  expect(cldrFramework({}, custom).config()).toEqual(custom);
+  expect(cldrFramework({}, config).config()).toBe(config);
 });

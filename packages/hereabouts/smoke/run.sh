@@ -37,12 +37,12 @@ for e in app decimal-only; do
   node_modules/.bin/esbuild "$e.js" --bundle --minify --format=esm --platform=browser \
     --outfile="out/esbuild-$e.mjs" --metafile="out/esbuild-$e.meta.json" --log-level=warning
   used=$(node -e "console.log(JSON.stringify(Object.keys(require('./out/esbuild-$e.meta.json').inputs)))" | node which.cjs)
-  printf 'esbuild %-13s %s  %s  %s\n' "$e" "$used" "$(size "out/esbuild-$e.mjs")" "$(node -r ./prelude.cjs "out/esbuild-$e.mjs")"
+  printf 'esbuild %-13s %s  %s  %s\n' "$e" "$used" "$(size "out/esbuild-$e.mjs")" "$(node "out/esbuild-$e.mjs")"
 
   node_modules/.bin/webpack --mode production --entry "./$e.js" --output-path out \
     --output-filename "webpack-$e.js" --json="out/webpack-$e.stats.json" > /dev/null 2>&1
   used=$(node -e "const ids=[];const walk=(ms)=>{for(const m of ms||[]){if(m.nameForCondition)ids.push(m.nameForCondition);walk(m.modules)}};walk(require('./out/webpack-$e.stats.json').modules);console.log(JSON.stringify(ids))" | node which.cjs)
-  printf 'webpack %-13s %s  %s  %s\n' "$e" "$used" "$(size "out/webpack-$e.js")" "$(node -r ./prelude.cjs "out/webpack-$e.js")"
+  printf 'webpack %-13s %s  %s  %s\n' "$e" "$used" "$(size "out/webpack-$e.js")" "$(node "out/webpack-$e.js")"
 
   cat > vite.config.mjs <<EOF
 export default { logLevel: 'warn', build: { outDir: 'out/vite-$e', emptyOutDir: true, sourcemap: true,
@@ -50,7 +50,7 @@ export default { logLevel: 'warn', build: { outDir: 'out/vite-$e', emptyOutDir: 
 EOF
   node_modules/.bin/vite build > "out/vite-$e.log" 2>&1
   used=$(node -e "console.log(JSON.stringify(JSON.parse(require('fs').readFileSync('out/vite-$e/bundle.mjs.map','utf8')).sources))" | node which.cjs)
-  printf 'vite    %-13s %s  %s  %s\n' "$e" "$used" "$(size "out/vite-$e/bundle.mjs")" "$(node -r ./prelude.cjs "out/vite-$e/bundle.mjs")"
+  printf 'vite    %-13s %s  %s  %s\n' "$e" "$used" "$(size "out/vite-$e/bundle.mjs")" "$(node "out/vite-$e/bundle.mjs")"
 done
 
 echo "--- typescript"

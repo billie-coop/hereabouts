@@ -1,7 +1,7 @@
 import yargs from 'yargs';
+import { runData } from './data';
 import { runDump } from './dump';
 import { runInfo } from './info';
-import { runPack } from './pack';
 import { runSchema } from './schema';
 import { getProjectInfo } from './util';
 
@@ -15,42 +15,35 @@ export const main = () => {
     .command('info', 'Show build and data information', (y: yargs.Argv) => y, runInfo)
 
     .command(
-      'pack',
-      'Compile resource packs',
+      'data',
+      'Compile the locale data',
       (y: yargs.Argv) =>
         y
-          .option('o', { alias: 'out', required: true, description: 'Output directory' })
+          .option('o', {
+            alias: 'out',
+            required: true,
+            description: 'Directory for the data modules',
+          })
+          .option('j', { alias: 'json', description: 'Directory for one JSON file per language' })
           .option('l', {
             alias: 'lang',
             description: 'Comma-delimited list of languages to include',
           })
           .option('p', {
             alias: 'patch',
-            description: 'Patch data before generating resource packs',
-          })
-          .option('c', {
-            alias: 'config',
-            description: 'Config to customize generated resource packs',
-          })
-          .option('r', {
-            alias: 'regions',
-            description: 'Optional comma-delimited list of region codes to include',
+            description: 'Patch data before generating the locale data',
           })
           .option('v', { alias: 'verbose', boolean: true, description: 'Verbose mode' }),
-      runPack,
+      runData,
     )
 
     .command(
       'dump',
-      'Dump a resource pack',
+      "Dump a language's JSON locale data (from data --json)",
       (y: yargs.Argv) =>
         y
-          .option('p', { alias: 'pack', required: true, description: 'Path to resource pack' })
-          .option('i', { alias: 'indices', description: 'Show string indices' })
-          .option('c', {
-            alias: 'config',
-            description: 'Path to config used to generate resource pack',
-          }),
+          .option('p', { alias: 'pack', required: true, description: 'Path to the JSON file' })
+          .option('i', { alias: 'indices', description: 'Show string indices' }),
       runDump,
     )
 

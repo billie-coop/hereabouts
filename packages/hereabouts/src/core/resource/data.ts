@@ -13,88 +13,82 @@ import {
   tagVariant,
 } from '../../language-tag';
 import { resolveLanguageTag } from '../../locale';
-import type { Schema } from '../../types';
 import { type Bundle, stringBundle } from './bundle';
-import { buildSectionMap, type SectionMap } from './sections';
+import type { SectionMap } from './sections';
 
 /**
- * A language's core data, or one of its optional sections: `export default` of
- * `@billie-coop/hereabouts/data/<language>` and `.../data/<language>/<section>`.
+ * A language's core data (`@billie-coop/hereabouts/data/<language>`, with `defaultRegion`) or
+ * one of its optional sections (`.../data/<language>/<section>`).
  *
  * @public
  */
 export interface SectionsPart {
-  readonly l: string;
-  readonly s: string;
-  /** The language's default region, on the core part only. */
-  readonly r?: string;
-  /** Strings of each section, in offset order. Holes are empty strings. */
+  readonly language: string;
+  readonly script: string;
+  /** The region the core data is for; only on the core part. */
+  readonly defaultRegion?: string;
+  /** The strings of each section, in offset order. Holes are empty strings. */
   readonly sections: { readonly [section: string]: readonly (string | undefined)[] };
 }
 
 /**
- * One region's differences from its parent: `.../data/<language>/regions/<region>`.
+ * One region's differences from its parent (`.../data/<language>/regions/<region>`).
  *
  * @public
  */
 export interface RegionPart {
-  readonly l: string;
-  readonly s: string;
-  readonly r: string;
-  /** The parent region (en-150 for en-AT), or null when it is the default region. */
+  readonly language: string;
+  readonly script: string;
+  readonly region: string;
+  /** The CLDR parent region (en-150 for en-AT), or null when the parent is the core data. */
   readonly parent: RegionPart | null;
   /** Offset and string pairs. */
-  readonly d: readonly (number | string)[];
+  readonly changes: readonly (number | string)[];
 }
 
 /**
- * Spellout rules for a language: `.../data/<language>/spellout`.
+ * Anything a module under `@billie-coop/hereabouts/data` exports. `.../regions` exports an array.
  *
  * @public
  */
-export interface SpelloutPart {
-  readonly l: string;
-  readonly spellout: any;
-}
+export type DataPart = SectionsPart | RegionPart | readonly DataPart[];
 
 /**
- * Anything imported from `@billie-coop/hereabouts/data`. Arrays (`.../regions`) are flattened.
+ * The data added for one language and script.
  *
  * @public
  */
-export type DataPart = SectionsPart | RegionPart | SpelloutPart | readonly DataPart[];
-
-interface ScriptData {
-  language: string;
-  script: string;
+export interface ScriptData {
+  readonly language: string;
+  readonly script: string;
+  /** The region of the core data; '' until the core data is added. */
   defaultRegion: string;
-  sections: { [section: string]: readonly (string | undefined)[] };
-  regions: { [region: string]: RegionPart };
+  /** Strings of each section added, in offset order. */
+  readonly sections: { [section: string]: readonly (string | undefined)[] };
+  /** Regions added, with their parents. */
+  readonly regions: { [region: string]: RegionPart };
 }
 
 /**
- * The locale data an application has registered, by language and script.
+ * The locale data an application has added, by language and script.
  *
  * @public
  */
 export interface DataStore {
+  /** By language and script ('en-Latn'). */
   readonly scripts: { [languageScript: string]: ScriptData };
-  /** Default script of each language: the script of the first core part registered. */
+  /** A script with core data, for each language that has any. */
   readonly defaultScript: { [language: string]: string };
-  readonly spellout: { [language: string]: any };
-  /** Changes when data is added, so cached locales can be rebuilt. */
+  /** Changes when data is added, so locales built before are rebuilt. */
   version: number;
 }
 
 /**
+ * An empty store.
+ *
  * @public
  */
-export const createDataStore = (): DataStore => ({
-  scripts: {},
-  defaultScript: {},
-  spellout: {},
-  version: 0,
-});
+export const createDataStore = (): DataStore => ({ scripts: {}, defaultScript: {}, version: 0 });
 
 const scriptData = (store: DataStore, language: string, script: string): ScriptData => {
   const key = `${language}-${script}`;
@@ -106,108 +100,125 @@ const scriptData = (store: DataStore, language: string, script: string): ScriptD
   return d;
 };
 
+const add = (store: DataStore, part: DataPart): void => {
+  if (isArray(part)) {
+    for (const p of part) {
+      add(store, p);
+    }
+  } else if ('sections' in part) {
+    const d = scriptData(store, part.language, part.script);
+    if (part.defaultRegion) {
+      d.defaultRegion = part.defaultRegion;
+      if (store.defaultScript[part.language] === undefined) {
+        store.defaultScript[part.language] = part.script;
+      }
+    }
+    for (const name of Object.keys(part.sections)) {
+      d.sections[name] = part.sections[name];
+    }
+  } else {
+    for (let r: RegionPart | null = part; r; r = r.parent) {
+      scriptData(store, r.language, r.script).regions[r.region] = r;
+    }
+  }
+};
+
+const isArray = (x: DataPart): x is readonly DataPart[] => Array.isArray(x);
+
 /**
- * Register imported locale data.
+ * Add imported locale data to the store.
  *
  * @public
  */
 export const addData = (store: DataStore, parts: readonly DataPart[]): void => {
   for (const part of parts) {
-    if (Array.isArray(part)) {
-      addData(store, part);
-    } else if ('spellout' in part) {
-      store.spellout[part.l] = (part as SpelloutPart).spellout;
-    } else if ('sections' in part) {
-      const p = part as SectionsPart;
-      const d = scriptData(store, p.l, p.s);
-      if (p.r) {
-        d.defaultRegion = p.r;
-        if (store.defaultScript[p.l] === undefined) {
-          store.defaultScript[p.l] = p.s;
-        }
-      }
-      for (const name of Object.keys(p.sections)) {
-        d.sections[name] = p.sections[name];
-      }
-    } else {
-      let r: RegionPart | null = part as RegionPart;
-      while (r) {
-        scriptData(store, r.l, r.s).regions[r.r] = r;
-        r = r.parent;
-      }
-    }
+    add(store, part);
   }
   store.version++;
 };
 
 /**
- * Whether the store has core data for the language.
+ * Whether the store has a language's core data.
  *
  * @public
  */
 export const hasLanguage = (store: DataStore, language: string): boolean =>
   store.defaultScript[language] !== undefined;
 
+/**
+ * The languages whose core data the store has.
+ *
+ * @public
+ */
+export const dataLanguages = (store: DataStore): string[] => Object.keys(store.defaultScript);
+
 const IMPORT = '@billie-coop/hereabouts/data';
 
-const missingSection = (dir: string, section: string): never => {
-  throw new Error(
-    `Locale data section "${section}" is not loaded for ${dir}: import '${IMPORT}/${dir}/${section}'`,
-  );
-};
+// Throws for an offset whose section was not imported, naming the import.
+const missing =
+  (map: SectionMap, dir: string) =>
+  (offset: number): string => {
+    const id = map.ids[offset];
+    if (id === undefined) {
+      // Outside the schema: as for any other missing string.
+      return '';
+    }
+    const section = map.names[id];
+    throw new Error(
+      `Locale data section "${section}" is not loaded for ${dir}: import '${IMPORT}/${dir}/${section}'`,
+    );
+  };
 
 /**
- * Assemble the bundle for a tag from the store, or undefined if its language is not loaded.
- * Falls back to the language's default script and the script's default region (dropping the
- * tag's region, as packs do) when the tag's are not loaded.
+ * Build the bundle for a tag from the store, or undefined when the store doesn't have the tag's
+ * language. Uses the language's default locale when the tag's script isn't loaded, and the
+ * script's default region when the tag's region isn't loaded (the tag is changed to match).
  *
  * @public
  */
 export const dataGet = (
   store: DataStore,
-  schema: Schema,
-  sectionMap: () => SectionMap,
+  map: SectionMap,
   tag: LanguageTag,
 ): Bundle | undefined => {
   if (!tagHasLanguage(tag) || !tagHasScript(tag) || !tagHasRegion(tag)) {
     tag = resolveLanguageTag(tag);
   }
   const language = tagLanguage(tag);
-  const defaultScript = store.defaultScript[language];
-  if (defaultScript === undefined) {
+  if (store.defaultScript[language] === undefined) {
     return undefined;
   }
-  let d = store.scripts[`${language}-${tagScript(tag)}`];
-  if (d === undefined || !d.defaultRegion) {
-    d = store.scripts[`${language}-${defaultScript}`];
-  }
+  // The language's likely script ('Hans' for zh) names its data/<language> modules.
+  const likely = tagScript(resolveLanguageTag(languageTag(language)));
+  const loaded = (script: string): ScriptData | undefined => {
+    const x = store.scripts[`${language}-${script}`];
+    return x?.defaultRegion ? x : undefined;
+  };
+  // A script that isn't loaded falls back to the language's default locale (script and region).
+  let d = loaded(tagScript(tag));
   let region = tagRegion(tag);
-  if (region !== d.defaultRegion && d.regions[region] === undefined) {
+  let variant = tagVariant(tag);
+  if (d === undefined) {
+    d = loaded(likely) || (loaded(store.defaultScript[language]) as ScriptData);
+    region = d.defaultRegion;
+    variant = '';
+  } else if (region !== d.defaultRegion && d.regions[region] === undefined) {
     region = d.defaultRegion;
   }
-  if (tagScript(tag) !== d.script || tagRegion(tag) !== region) {
-    tag = languageTag(
-      language,
-      d.script,
-      region,
-      tagVariant(tag),
-      tagExtensions(tag),
-      tagPrivateUse(tag),
-    );
+  if (tagScript(tag) !== d.script || tagRegion(tag) !== region || tagVariant(tag) !== variant) {
+    tag = languageTag(language, d.script, region, variant, tagExtensions(tag), tagPrivateUse(tag));
   }
-  void schema;
 
-  const map = sectionMap();
-  const size = map.ids.length;
-  const strings: (string | undefined)[] = new Array(size);
+  // Lay out the loaded sections; offsets of the others stay undefined.
   const offsets = sectionOffsets(map);
-  const loaded = new Uint8Array(map.names.length);
+  const strings: (string | undefined)[] = new Array(map.ids.length);
+  const present = new Uint8Array(map.names.length);
   for (const name of Object.keys(d.sections)) {
     const id = map.names.indexOf(name);
     if (id === -1) {
       continue;
     }
-    loaded[id] = 1;
+    present[id] = 1;
     const values = d.sections[name];
     const o = offsets[id];
     for (let i = 0; i < o.length; i++) {
@@ -215,36 +226,28 @@ export const dataGet = (
     }
   }
 
-  // Apply the region and its parents, root first.
+  // Apply the region's changes, and its parents' before them.
   const chain: RegionPart[] = [];
   for (let r: RegionPart | null = d.regions[region] || null; r; r = r.parent) {
     chain.unshift(r);
   }
   for (const r of chain) {
-    for (let i = 0; i < r.d.length; i += 2) {
-      const offset = r.d[i] as number;
-      if (loaded[map.ids[offset]]) {
-        strings[offset] = r.d[i + 1] as string;
+    const c = r.changes;
+    for (let i = 0; i < c.length; i += 2) {
+      const offset = c[i] as number;
+      if (present[map.ids[offset]]) {
+        strings[offset] = c[i + 1] as string;
       }
     }
   }
 
-  const dir = d.script === defaultScript ? language : `${language}-${d.script}`;
-  const bundle = stringBundle(
-    tagCompact(tag),
-    tag,
-    strings as string[],
-    [],
-    undefined,
-    store.spellout[language] || {},
-  );
-  (bundle as any).missing = (offset: number): string =>
-    missingSection(dir, map.names[map.ids[offset]]);
-  return bundle;
+  const dir = d.script === likely ? language : `${language}-${d.script}`;
+  return stringBundle(tagCompact(tag), tag, strings, missing(map, dir));
 };
 
 const OFFSETS = new WeakMap<SectionMap, number[][]>();
 
+// Offsets of each section, ascending.
 const sectionOffsets = (map: SectionMap): number[][] => {
   let o = OFFSETS.get(map);
   if (o === undefined) {
@@ -256,5 +259,3 @@ const sectionOffsets = (map: SectionMap): number[][] => {
   }
   return o;
 };
-
-export { buildSectionMap };

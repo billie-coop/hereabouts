@@ -1,4 +1,6 @@
-//! Resource packs: all scripts and regions of one language (`resource/pack.ts`).
+//! A language's locale data (the JSON `cldr-compiler data --json` writes, one file per
+//! language): all of its scripts and regions. The TypeScript loads the same data from the
+//! `data/` modules (`resource/data.ts`).
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
@@ -11,24 +13,19 @@ const LanguageTag = lt.LanguageTag;
 
 pub const Error = error{InvalidPack} || Allocator.Error;
 
-/// Fields in a resource pack are separated by an UNDERSCORE character
-const DELIM = '_';
-
-/// Layer in the pack that supports all regions for a single language + script. Region
-/// exception indices are decoded at pack load, so subsequent lookups are immutable.
+/// One script of a language: the default region's strings, and for each other region the
+/// strings it changes, its CLDR parents' changes merged in. Built at load, immutable after.
 pub const PackScript = struct {
     strings: []const []const u8,
+    /// Every region's changed strings, indexed by the regions' exception indexes.
     exceptions: []const []const u8,
-    /// Encoded exception index per region.
-    regions: std.StringArrayHashMapUnmanaged([]const u8),
+    /// Exception index per region other than the default.
+    regions: std.StringArrayHashMapUnmanaged(*ExceptionIndex),
     default_region: []const u8,
-    cache: std.StringHashMapUnmanaged(*ExceptionIndex) = .empty,
 };
 
-/// Runtime resource pack, built by `loadPack` from the JSON resource pack. Owns all its memory;
-/// bundles borrow its string tables, so it must outlive them.
-///
-/// The pack's `spellout` rule sets are not loaded: nothing in the library uses them yet.
+/// A language's locale data, built by `loadPack` from its JSON. Owns all its memory; bundles
+/// borrow its string tables, so it must outlive them.
 pub const Pack = struct {
     gpa: Allocator,
     arena: std.heap.ArenaAllocator,
@@ -46,17 +43,24 @@ pub const Pack = struct {
         gpa.destroy(self);
     }
 
-    /// TypeScript packGet. The returned bundle borrows this immutable pack.
+    /// The bundle for a language tag (TypeScript `dataGet`). The returned bundle borrows this
+    /// immutable pack.
     pub fn get(self: *Pack, gpa: Allocator, tag: LanguageTag) Error!Bundle {
         return packGet(gpa, self, tag);
     }
 };
 
+const RawRegion = struct {
+    /// CLDR parent region ('150' for AT), or '' when the parent is the default region.
+    parent: []const u8 = "",
+    offsets: []const u32 = &.{},
+    values: []const []const u8 = &.{},
+};
+
 const RawScript = struct {
-    strings: []const u8,
-    exceptions: []const u8,
-    regions: std.json.ArrayHashMap([]const u8),
     defaultRegion: []const u8,
+    strings: []const []const u8,
+    regions: std.json.ArrayHashMap(RawRegion) = .{},
 };
 
 const RawPack = struct {
@@ -68,17 +72,8 @@ const RawPack = struct {
     scripts: std.json.ArrayHashMap(RawScript) = .{},
 };
 
-fn split(a: Allocator, s: []const u8) Allocator.Error![]const []const u8 {
-    const n = std.mem.count(u8, s, &.{DELIM}) + 1;
-    const out = try a.alloc([]const u8, n);
-    var it = std.mem.splitScalar(u8, s, DELIM);
-    var i: usize = 0;
-    while (it.next()) |part| : (i += 1) out[i] = part;
-    return out;
-}
-
-/// Parse a resource pack from its JSON text. The text is copied; the caller keeps ownership of
-/// `data`. Free the result with `pack.deinit()`. (`loadPack`)
+/// Parse a language's locale data from its JSON text. The text is copied; the caller keeps
+/// ownership of `data`. Free the result with `pack.deinit()`.
 pub fn loadPack(gpa: Allocator, data: []const u8) Error!*Pack {
     const pack = try gpa.create(Pack);
     errdefer gpa.destroy(pack);
@@ -97,11 +92,8 @@ pub fn loadPack(gpa: Allocator, data: []const u8) Error!*Pack {
 
     const raw = std.json.parseFromSliceLeaky(RawPack, a, data, .{
         .ignore_unknown_fields = true,
-        // JSON.parse keeps the last of repeated keys.
-        .duplicate_field_behavior = .use_last,
         .allocate = .alloc_always,
     }) catch |e| return if (e == error.OutOfMemory) error.OutOfMemory else error.InvalidPack;
-    // 'Severe error: data does not look like a valid resource pack.'
     const version = raw.version orelse return error.InvalidPack;
 
     pack.version = version;
@@ -112,71 +104,55 @@ pub fn loadPack(gpa: Allocator, data: []const u8) Error!*Pack {
 
     var it = raw.scripts.map.iterator();
     while (it.next()) |e| {
-        const s = e.value_ptr.*;
-        try pack.scripts.put(a, e.key_ptr.*, .{
-            .strings = try split(a, s.strings),
-            .exceptions = try split(a, s.exceptions),
-            .regions = s.regions.map,
-            .default_region = s.defaultRegion,
-        });
-    }
-    for (pack.scripts.values()) |*script| {
-        for (script.regions.keys()) |region| _ = try decodeRegion(pack, script, region);
+        try pack.scripts.put(a, e.key_ptr.*, try loadScript(a, e.value_ptr.*));
     }
     return pack;
 }
 
-/// `parseInt(s, 36)`: the longest valid prefix, or null (NaN).
-fn parseBase36(s: []const u8) ?u32 {
-    var r: u64 = 0;
-    var n: usize = 0;
-    for (s) |c| {
-        const d: u64 = switch (c) {
-            '0'...'9' => c - '0',
-            'a'...'z' => c - 'a' + 10,
-            'A'...'Z' => c - 'A' + 10,
-            else => break,
-        };
-        r = r * 36 + d;
-        if (r > std.math.maxInt(u32)) return std.math.maxInt(u32);
-        n += 1;
+fn loadScript(a: Allocator, raw: RawScript) Error!PackScript {
+    var exceptions: std.ArrayList([]const u8) = .empty;
+    var regions: std.StringArrayHashMapUnmanaged(*ExceptionIndex) = .empty;
+    const raw_regions = raw.regions.map;
+    for (raw_regions.keys()) |region| {
+        // The region's chain of parents, applied root first so the region's own changes win.
+        var chain: std.ArrayList(*const RawRegion) = .empty;
+        var r: []const u8 = region;
+        while (r.len > 0) {
+            const node = raw_regions.getPtr(r) orelse return error.InvalidPack;
+            if (chain.items.len > raw_regions.count()) return error.InvalidPack;
+            try chain.append(a, node);
+            r = node.parent;
+        }
+        const index = try a.create(ExceptionIndex);
+        index.* = .empty;
+        var i = chain.items.len;
+        while (i > 0) {
+            i -= 1;
+            const node = chain.items[i];
+            if (node.offsets.len != node.values.len) return error.InvalidPack;
+            for (node.offsets, node.values) |offset, value| {
+                try index.put(a, offset, @intCast(exceptions.items.len));
+                try exceptions.append(a, value);
+            }
+        }
+        try regions.put(a, region, index);
     }
-    return if (n == 0) null else @intCast(r);
+    return .{
+        .strings = raw.strings,
+        .exceptions = exceptions.items,
+        .regions = regions,
+        .default_region = raw.defaultRegion,
+    };
 }
 
-fn decodeRegion(pack: *Pack, script: *PackScript, region: []const u8) Allocator.Error!?*ExceptionIndex {
-    const raw = script.regions.get(region) orelse return null;
-    const a = pack.arena.allocator();
-    const index = try a.create(ExceptionIndex);
-    index.* = .empty;
-    // Pairs of base-36 numbers: string offset, exception index.
-    var nums: std.ArrayList(?u32) = .empty;
-    defer nums.deinit(pack.gpa);
-    if (raw.len > 0) {
-        var it = std.mem.splitScalar(u8, raw, ' ');
-        while (it.next()) |n| try nums.append(pack.gpa, parseBase36(n));
-    }
-    var i: usize = 0;
-    while (i + 1 < nums.items.len) : (i += 2) {
-        const k = nums.items[i] orelse continue;
-        // An unparsable index reads as an empty string, like the TypeScript's NaN.
-        try index.put(a, k, nums.items[i + 1] orelse std.math.maxInt(u32));
-    }
-    try script.cache.put(a, try a.dupe(u8, region), index);
-    return index;
-}
-
-fn cachedRegion(pack: *Pack, script: *PackScript, region: []const u8) Allocator.Error!?*ExceptionIndex {
-    _ = pack;
-    return script.cache.get(region);
-}
-
-fn packScriptGet(gpa: Allocator, pack: *Pack, script: *PackScript, tag_in: LanguageTag) Allocator.Error!Bundle {
+fn packScriptGet(gpa: Allocator, script: *PackScript, tag_in: LanguageTag) Allocator.Error!Bundle {
     var tag = tag_in;
     var tmp: ?LanguageTag = null;
     defer if (tmp) |t| t.deinit(gpa);
-    var index = try cachedRegion(pack, script, tag.tagRegion());
-    if (index == null) {
+    const region = tag.tagRegion();
+    const index = script.regions.get(region);
+    if (index == null and !std.mem.eql(u8, region, script.default_region)) {
+        // A region without data: the script's default region.
         tmp = try lt.LanguageTag.init(gpa, .{
             .language = tag.tagLanguage(),
             .script = tag.tagScript(),
@@ -186,16 +162,14 @@ fn packScriptGet(gpa: Allocator, pack: *Pack, script: *PackScript, tag_in: Langu
             .private_use = tag.private_use,
         });
         tag = tmp.?;
-        index = try cachedRegion(pack, script, script.default_region);
     }
     return bundle_mod.stringBundle(gpa, tag, script.strings, script.exceptions, index);
 }
 
-/// Get the bundle for a language tag from the pack. Falls back to the pack's default script and
-/// the script's default region when the tag's are not present. The bundle borrows the pack's
-/// tables; free it with `bundle.deinit(gpa)`. (`packGet`)
-///
-/// Region exception tables are decoded during load; this lookup does not mutate the pack.
+/// Get the bundle for a language tag from the pack. Falls back to the language's default locale
+/// when the tag's script is not present, and to the script's default region when the tag's
+/// region is not. The bundle borrows the pack's tables; free it with `bundle.deinit(gpa)`.
+/// (TypeScript `dataGet`.) This lookup does not mutate the pack.
 pub fn packGet(gpa: Allocator, pack: *Pack, tag_in: LanguageTag) Error!Bundle {
     var tag = tag_in;
     var resolved: ?LanguageTag = null;
@@ -226,7 +200,6 @@ pub fn packGet(gpa: Allocator, pack: *Pack, tag_in: LanguageTag) Error!Bundle {
         tag = swapped.?;
         script = pack.scripts.getPtr(tag.tagScript());
     }
-    // The TypeScript fails with a TypeError here.
     const s = script orelse return error.InvalidPack;
-    return packScriptGet(gpa, pack, s, tag);
+    return packScriptGet(gpa, s, tag);
 }

@@ -5,6 +5,7 @@ import {
   type LocaleData,
   loadLocale,
 } from '@billie-coop/hereabouts';
+import de from '@billie-coop/hereabouts/data/de';
 import { type Day, dayAdd, dayFromString } from '@billie-coop/hereabouts/datetime';
 import { decimal, decimalAdd } from '@billie-coop/hereabouts/decimal';
 import { parseLanguageTag } from '@billie-coop/hereabouts/language-tag';
@@ -22,7 +23,7 @@ const t = createTranslator({ source: en, catalogs: {} });
 const s: string = translate(t, 'en', '{n} items', { n: 2 });
 // @ts-expect-error: placeholders are type-checked
 translate(t, 'en', '{n} items');
-const fw = createFramework({ loader: () => '' });
+const fw = createFramework({ data: [de] });
 const fmt = (l: LocaleData) => formatDecimal(l, sum);
 export const all = [
   due && dayAdd(due, { days: 1 }),

@@ -9,12 +9,10 @@ import {
   type Framework,
 } from './core';
 
-// The resource packs shipped with this package are built with `config`, so it is the default
-// schema config here. (1.x set it globally with CLDRFramework.setDefaultConfig on import.)
+// The locale data shipped with this package (data/) is built with `config`.
 
 /**
- * Create a framework for loading locale data. Uses this package's schema config unless the
- * options give one.
+ * Create a framework for loading locale data imported from `@billie-coop/hereabouts/data/...`.
  *
  * @public
  */
@@ -22,8 +20,8 @@ export const createFramework = (options: CLDROptions): Framework =>
   coreCreateFramework(options, config);
 
 /**
- * Create the convenience loader (`framework.get('en').Numbers.formatDecimal(...)`). Uses this
- * package's schema config unless the options give one.
+ * Create the convenience loader (`framework.get('en').Numbers.formatDecimal(...)`) for locale
+ * data imported from `@billie-coop/hereabouts/data/...`.
  *
  * @public
  */

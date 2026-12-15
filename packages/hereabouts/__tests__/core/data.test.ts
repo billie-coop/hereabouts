@@ -1,33 +1,32 @@
-// BC-1703 prototype: an application that imports only some sections of the locale data, the
-// way Lite Invoice would.
-import * as fs from 'fs';
-import { join } from 'path';
+// An application that imports only the sections of the locale data it uses, the way Lite Invoice
+// does: four languages' core data, currency, region and language names, three regions, and the
+// English duration units and relative dates.
 import { describe, expect, test } from 'vitest';
+import { dataFile } from '../../scripts/locale-data';
 import { config } from '../../src/config';
 import { cldrFramework } from '../../src/core';
-import { dataFile } from '../_data';
-
-const HAVE_DATA = fs.existsSync(join(__dirname, '..', '..', 'data', 'en', 'index.js'));
 
 const app = () =>
-  cldrFramework({
+  cldrFramework(
+    {
+      data: [
+        ...['en', 'de', 'fr', 'ja'].flatMap((l) => [
+          dataFile(l),
+          dataFile(`${l}/currency-names`),
+          dataFile(`${l}/region-names`),
+          dataFile(`${l}/language-names`),
+        ]),
+        dataFile('en/regions/GB'),
+        dataFile('en/regions/IN'),
+        dataFile('de/regions/CH'),
+        dataFile('en/units-duration'),
+        dataFile('en/date-fields'),
+      ],
+    },
     config,
-    data: [
-      ...['en', 'de', 'fr', 'ja'].flatMap((l) => [
-        dataFile(`${l}/index`),
-        dataFile(`${l}/currency-names`),
-        dataFile(`${l}/region-names`),
-        dataFile(`${l}/language-names`),
-      ]),
-      dataFile('en/regions/GB'),
-      dataFile('en/regions/IN'),
-      dataFile('de/regions/CH'),
-      dataFile('en/units-duration'),
-      dataFile('en/date-fields'),
-    ],
-  });
+  );
 
-describe.skipIf(!HAVE_DATA)('locale data sections', () => {
+describe('locale data sections', () => {
   test('what Lite Invoice formats works from its sections', () => {
     const fw = app();
     const en = fw.get('en');

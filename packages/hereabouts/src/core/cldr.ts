@@ -13,16 +13,17 @@ import * as gen from './api/general';
 import * as num from './api/numbers';
 import * as uni from './api/units';
 import {
+  addLocaleData,
   type CLDROptions,
   createFramework,
   type Framework,
   frameworkInfo,
   loadLocale,
-  loadLocaleAsync,
   resolveLocale,
 } from './framework';
 import { getCurrencyForRegion, getCurrencyFractions } from './internals/numbers/util';
 import type { LocaleData } from './locale-data';
+import type { DataPart } from './resource/data';
 import type { SchemaConfig } from './schema/code/index';
 
 /**
@@ -205,7 +206,7 @@ export const bindCLDR = (data: LocaleData): CLDR => {
  * @public
  */
 export interface CLDRFramework {
-  /** The underlying framework (schema and pack cache), for use with the locale functions. */
+  /** The underlying framework (schema and locale data), for use with the locale functions. */
   readonly framework: Framework;
 
   /** The schema config in use. */
@@ -215,29 +216,26 @@ export interface CLDRFramework {
   info(): string;
 
   /**
-   * Synchronously load a bundle and construct an instance of an API for
-   * a given locale.
+   * Add locale data imported from `@billie-coop/hereabouts/data/...`, for example after a
+   * dynamic `import()`.
    */
-  get(locale: Locale | string): CLDR;
+  add(...data: DataPart[]): void;
 
   /**
-   * Asynchronously load a bundle and construct an instance of an API for
-   * a given locale.
+   * Construct the API for a locale from the locale data added so far. Throws when the locale's
+   * language has no data, naming the import.
    */
-  getAsync(locale: Locale | string): Promise<CLDR>;
+  get(locale: Locale | string): CLDR;
 }
 
 /**
- * Create the convenience loader. The config defaults to the given default config (the
- * @phensley/cldr package passes its bundled config here).
+ * Create the convenience loader with the schema config the locale data is built with (the root
+ * package passes its own).
  *
  * @public
  */
-export const cldrFramework = (
-  options: CLDROptions,
-  defaultConfig?: SchemaConfig,
-): CLDRFramework => {
-  const framework = createFramework(options, defaultConfig);
+export const cldrFramework = (options: CLDROptions, config: SchemaConfig): CLDRFramework => {
+  const framework = createFramework(options, config);
   // The framework caches locale data, so the same CLDR object is returned for the same locale.
   const bound = new WeakMap<LocaleData, CLDR>();
   const bind = (data: LocaleData): CLDR => {
@@ -252,7 +250,7 @@ export const cldrFramework = (
     framework,
     config: () => framework.config,
     info: () => frameworkInfo(framework),
+    add: (...data) => addLocaleData(framework, ...data),
     get: (locale) => bind(loadLocale(framework, locale)),
-    getAsync: (locale) => loadLocaleAsync(framework, locale).then(bind),
   };
 };

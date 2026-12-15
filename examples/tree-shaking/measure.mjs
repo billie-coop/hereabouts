@@ -102,10 +102,17 @@ const measure = async (entry, root, label) => {
   return { label, min, gz, file };
 };
 
-// Run a bundle with a pack loader that reads the packs of the given checkout.
+// Run a bundle with the locale data of the given checkout: 2.x entries read a language's core
+// data module, 1.x entries a resource pack.
 const run = (file, root) => {
-  const packs = join(root, 'packages', root === repo ? 'hereabouts' : 'cldr', 'packs');
-  const prelude = `globalThis.loadPack = (l) => require('fs').readFileSync(${JSON.stringify(packs)} + '/' + l + '.json', 'utf8');`;
+  const dir =
+    root === repo
+      ? join(root, 'packages', 'hereabouts', 'data')
+      : join(root, 'packages', 'cldr', 'packs');
+  const prelude =
+    root === repo
+      ? `globalThis.localeData = (l) => require(${JSON.stringify(dir)} + '/' + l + '.js').default;`
+      : `globalThis.loadPack = (l) => require('fs').readFileSync(${JSON.stringify(dir)} + '/' + l + '.json', 'utf8');`;
   const runner = join(here, 'dist', 'run.cjs');
   const code = readFileSync(file, 'utf8');
   writeFileSync(

@@ -47,30 +47,28 @@ export const Docs = () => (
         <section id="docs-locale-data">
           <h2>Load locale data</h2>
           <p>
-            Each language has a resource pack covering its scripts and regions. Create a framework
-            with a loader, then pass the loaded locale to your formatters.
+            Locale data is imported like code: a language&rsquo;s core data, plus the regions and
+            sections the app uses. A bundler includes only what you import, and a missing section
+            throws an error that names its import.
           </p>
-          <Code>{`import { createFramework, loadLocaleAsync, formatDecimal } from '@billie-coop/hereabouts';
+          <Code>{`import { createFramework, loadLocale, formatDecimal } from '@billie-coop/hereabouts';
+import deData from '@billie-coop/hereabouts/data/de';
+import deCH from '@billie-coop/hereabouts/data/de/regions/CH';
+import deCurrencyNames from '@billie-coop/hereabouts/data/de/currency-names';
 
-// Browser: serve the package's packs/*.json with your static files.
-const framework = createFramework({
-  asyncLoader: (language) => fetch(\`/packs/\${language}.json\`).then((r) => {
-    if (!r.ok) throw new Error(\`Couldn't load \${language}: \${r.status}\`);
-    return r.text();
-  }),
-});
-const de = await loadLocaleAsync(framework, 'de-DE');
+const framework = createFramework({ data: [deData, deCH, deCurrencyNames] });
+const de = loadLocale(framework, 'de-DE');
 formatDecimal(de, '1234.567', { maximumFractionDigits: 2 });
 // '1.234,57'`}</Code>
           <p>
-            Copy the packs you need from <code>@billie-coop/hereabouts/packs</code>. Packs must
-            match the library’s major.minor version; a checksum catches mismatches. Loaded locales
-            are cached per framework.
+            The core data (<code>data/de</code>) covers numbers, currency symbols, dates, plurals
+            and lists. Names of currencies, languages, regions and time zones, relative times and
+            units are sections such as <code>data/de/region-names</code> and{' '}
+            <code>data/de/units-duration</code>. Add more later with <code>addLocaleData</code>, for
+            example after a dynamic <code>import()</code>. Loaded locales are cached per framework.
           </p>
           <p>
-            For Node, use a synchronous loader with <code>readFileSync</code> and{' '}
-            <code>loadLocale</code>.{' '}
-            <a href={`${GUIDE}#locale-data`}>See the Node example and loading details ↗</a>
+            <a href={`${GUIDE}#locale-data`}>See every section and what needs it ↗</a>
           </p>
         </section>
         <section id="docs-formatting">

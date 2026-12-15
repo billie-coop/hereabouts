@@ -7,9 +7,9 @@ lib/
 lib-es/
 node_modules/
 off/
-packs/
-# Split locale data (BC-1703 prototype: cldr-compiler split.ts).
+# Built locale data (cldr-compiler data).
 /packages/hereabouts/data/
+/packages/hereabouts/locale-json/
 # The built packs that ship with the Zig package (yarn zig-packs).
 !/zig/packs/
 scratch/

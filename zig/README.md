@@ -26,15 +26,17 @@ mod.addImport("hereabouts", dep.module("hereabouts"));
 mod.addImport("hereabouts_packs", dep.module("packs"));
 ```
 
-`packs` holds the built English pack (`@import("hereabouts_packs").get("en")`), for a loader
-that needs names; it's embedded only when used. Other languages come from the npm package's
-`packs/` at the same major.minor. After `bun run build` changes the packs, `bun run zig-packs`
-copies the English one here; `zig build test` fails until it matches.
+`packs` holds the built English locale data (`@import("hereabouts_packs").get("en")`), for a
+loader that needs names; it's embedded only when used. Other languages come from the npm
+package's `locale-json/` at the same major.minor. After `bun run build` changes the data,
+`bun run zig-packs` copies the English file here; `zig build test` fails until it matches.
 
 ## Example
 
-Locale data comes from the same resource packs as the TypeScript (`packages/hereabouts/packs`,
-built with `bun run build`). You supply a loader that returns a pack's JSON for a language.
+Locale data is the TypeScript's, one JSON file per language (`packages/hereabouts/locale-json`,
+built with `bun run build`; the npm package's `locale-json/`): each script's strings for its
+default region, and every other region's changes from its CLDR parent. You supply a loader that
+returns a language's JSON.
 
 ```zig
 const std = @import("std");
@@ -43,7 +45,7 @@ const core = hereabouts.core;
 const decimal = hereabouts.decimal;
 
 fn loadPack(_: ?*anyopaque, language: []const u8) ?[]const u8 {
-    if (std.mem.eql(u8, language, "de")) return @embedFile("packs/de.json");
+    if (std.mem.eql(u8, language, "de")) return @embedFile("locale-json/de.json");
     return null;
 }
 
@@ -183,7 +185,7 @@ locale handles and borrowed metadata using it.
   requested context is outside that domain; allocator failures remain OutOfMemory.
 - Thrown errors are Zig errors. Optional arguments are explicit or an options struct with
   defaults (`.{}`).
-- Only the shipped schema config is supported (the one the packs are built with); custom
+- Only the shipped schema config is supported (the one the locale data is built with); custom
   configs are not.
 - Instants are `i64` epoch milliseconds, so the TypeScript's fractional or NaN inputs can't be
   expressed.
@@ -198,7 +200,7 @@ they go stale. Shared cases are regenerated with `bun run conformance`.
 
 ```sh
 cd zig
-zig build test               # everything (the core suites need the built packs)
+zig build test               # everything (the core suites need the built locale data)
 zig build test-unit          # inline tests in src/
 zig build test-core-dates    # one suite: test-<name> for each conformance/<name>.json
 zig build test-release-regressions  # regression tests with no shared cases

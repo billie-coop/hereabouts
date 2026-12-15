@@ -39,7 +39,7 @@
     "build:watch": "bun run --filter '*' build:watch",
     "conformance": "tsx packages/hereabouts/scripts/conformance.ts",
     "zig-data": "tsx packages/hereabouts/scripts/zig-data.ts",
-    "zig-packs": "cp packages/hereabouts/packs/en.json zig/packs/en.json",
+    "zig-packs": "cp packages/hereabouts/locale-json/en.json zig/packs/en.json",
     "regenerate": "bun run build && bun run conformance && bun run zig-data && bun run zig-packs && zig fmt build.zig zig",
     "clean": "bun run --filter '*' clean && rimraf ./coverage",
     "clean:full": "bun run --filter '*' clean:full && rimraf ./node_modules",

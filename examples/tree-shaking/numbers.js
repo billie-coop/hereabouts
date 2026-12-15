@@ -6,7 +6,7 @@ import {
   loadLocale,
 } from '@billie-coop/hereabouts';
 
-const framework = createFramework({ loader: (language) => globalThis.loadPack(language) });
+const framework = createFramework({ data: [globalThis.localeData('en')] });
 const en = loadLocale(framework, 'en');
 
 console.log(formatDecimal(en, '1234567.891', { maximumFractionDigits: 2 }));

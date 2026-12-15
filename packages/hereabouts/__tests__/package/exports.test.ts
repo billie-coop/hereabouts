@@ -11,8 +11,9 @@ const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const load = createRequire(join(ROOT, 'package.json'));
 
 type Conditions = { types: string; module: string; default: string };
+// The code entries. The `./data/*` pattern (locale data modules) is checked below.
 const entries = Object.entries(pkg.exports as Record<string, Conditions | string>).filter(
-  (e): e is [string, Conditions] => typeof e[1] === 'object',
+  (e): e is [string, Conditions] => typeof e[1] === 'object' && !e[0].includes('*'),
 );
 const subpaths = entries.map(([key]) => key).filter((key) => key !== '.');
 
@@ -28,8 +29,21 @@ test('export map files exist', () => {
   expect(missing).toEqual([]);
 });
 
+test('the locale data modules resolve through the export map', () => {
+  const { import: esm, require: cjs } = pkg.exports['./data/*'];
+  expect(existsSync(join(ROOT, esm.types))).toBe(true);
+  expect(existsSync(join(ROOT, cjs.types))).toBe(true);
+  expect(cjs.default).toEqual(esm.default);
+  for (const path of ['en', 'en/currency-names', 'en/regions/GB', 'en/all', 'zh-Hant']) {
+    expect(existsSync(join(ROOT, esm.default.replace('*', path)))).toBe(true);
+  }
+  expect(load('@billie-coop/hereabouts/data/en').default.language).toEqual('en');
+  expect(pkg.typesVersions['*']['data/*']).toEqual([esm.types]);
+});
+
 test('typesVersions lists every subpath', () => {
-  const typesVersions = pkg.typesVersions['*'] as Record<string, string[]>;
+  const typesVersions = { ...(pkg.typesVersions['*'] as Record<string, string[]>) };
+  delete typesVersions['data/*'];
   expect(Object.keys(typesVersions).sort()).toEqual(subpaths.map((s) => s.slice(2)).sort());
   for (const [key, conditions] of entries) {
     if (key !== '.') {

@@ -1,15 +1,12 @@
 /**
  * Shared pieces for the core conformance generators (`core-*.ts`): locale data loaded through
- * the framework from the shipped packs and config, as the Zig suites load it.
+ * the framework from the shipped data and config, as the Zig suites load it.
  */
-import * as fs from 'fs';
-import { join } from 'path';
 import { config } from '../../src/config';
 import { createFramework, type LocaleData, loadLocale } from '../../src/core';
+import { dataParts } from '../locale-data';
 
-const PACKS = join(__dirname, '..', '..', 'packs');
-
-/** The languages whose packs the Zig suites embed (`packs.languages` in zig/build.zig). */
+/** The languages whose locale data the Zig suites embed (`packs.languages` in zig/build.zig). */
 export const PACK_LANGUAGES = [
   'en',
   'de',
@@ -34,7 +31,7 @@ export const PACK_LANGUAGES = [
 ];
 
 const framework = createFramework(
-  { loader: (language: string) => fs.readFileSync(join(PACKS, `${language}.json`), 'utf-8') },
+  { data: PACK_LANGUAGES.flatMap((l) => dataParts(l) || []) },
   JSON.parse(JSON.stringify(config)),
 );
 

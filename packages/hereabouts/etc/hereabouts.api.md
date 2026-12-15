@@ -5,7 +5,13 @@
 ```ts
 
 // @public
+export const addData: (store: DataStore, parts: readonly DataPart[]) => void;
+
+// @public
 export const addLikelySubtags: (real: string | LanguageTag) => LanguageTag;
+
+// @public
+export const addLocaleData: (framework: Framework, ...data: DataPart[]) => void;
 
 // @public
 export const adjustDecimal: (_data: LocaleData, n: DecimalArg, opts?: DecimalAdjustOptions) => Decimal;
@@ -73,6 +79,9 @@ export const buildMessageMatcher: (names: string[], sticky?: boolean) => Message
 // @public
 export const buildOrigin: (config: SchemaConfig) => Origin;
 
+// @public
+export const buildSectionMap: (schema: Schema) => SectionMap;
+
 // Warning: (ae-forgotten-export) The symbol "PrimitiveBundle" needs to be exported by the entry point index.d.ts
 //
 // @public
@@ -82,7 +91,6 @@ export interface Bundle extends PrimitiveBundle {
     readonly languageScript: string;
     readonly numberSystem: string;
     readonly plurals: PluralRules;
-    readonly spellout: any;
     // (undocumented)
     readonly tag: LanguageTag;
 }
@@ -277,10 +285,10 @@ export interface CLDR {
 
 // @public
 export interface CLDRFramework {
+    add(...data: DataPart[]): void;
     config(): SchemaConfig;
     readonly framework: Framework;
     get(locale: Locale | string): CLDR;
-    getAsync(locale: Locale | string): Promise<CLDR>;
     info(): string;
 }
 
@@ -289,15 +297,9 @@ export const cldrFramework: (options: CLDROptions) => CLDRFramework;
 
 // @public
 export interface CLDROptions {
-    // (undocumented)
-    asyncLoader?: (language: string) => Promise<any>;
-    config?: SchemaConfig;
+    data?: readonly DataPart[];
     debug?: boolean;
-    loader?: (language: string) => any;
     localeCacheSize?: number;
-    packCacheSize?: number;
-    patternCacheSize?: number;
-    skipChecksum?: boolean;
 }
 
 // @public
@@ -320,6 +322,9 @@ export const ContextTransformFieldValues: ContextTransformFieldType[];
 
 // @public (undocumented)
 export type ContextType = 'middle-of-text' | 'begin-sentence' | 'standalone' | 'ui-list-or-menu';
+
+// @public
+export const createDataStore: () => DataStore;
 
 // @public
 export const createFramework: (options: CLDROptions) => Framework;
@@ -381,6 +386,26 @@ export type CurrencySymbolWidthType = 'default' | 'narrow';
 
 // @public (undocumented)
 export type CurrencyType = ('ADP' | 'AED' | 'AFA' | 'AFN' | 'ALK' | 'ALL' | 'AMD' | 'ANG' | 'AOA' | 'AOK' | 'AON' | 'AOR' | 'ARA' | 'ARL' | 'ARM' | 'ARP' | 'ARS' | 'ATS' | 'AUD' | 'AWG' | 'AZM' | 'AZN' | 'BAD' | 'BAM' | 'BAN' | 'BBD' | 'BDT' | 'BEC' | 'BEF' | 'BEL' | 'BGL' | 'BGM' | 'BGN' | 'BGO' | 'BHD' | 'BIF' | 'BMD' | 'BND' | 'BOB' | 'BOL' | 'BOP' | 'BOV' | 'BRB' | 'BRC' | 'BRE' | 'BRL' | 'BRN' | 'BRR' | 'BRZ' | 'BSD' | 'BTN' | 'BUK' | 'BWP' | 'BYB' | 'BYN' | 'BYR' | 'BZD' | 'CAD' | 'CDF' | 'CHE' | 'CHF' | 'CHW' | 'CLE' | 'CLF' | 'CLP' | 'CNH' | 'CNY' | 'COP' | 'COU' | 'CRC' | 'CSD' | 'CSK' | 'CUC' | 'CUP' | 'CVE' | 'CYP' | 'CZK' | 'DDM' | 'DEM' | 'DJF' | 'DKK' | 'DOP' | 'DZD' | 'ECS' | 'ECV' | 'EEK' | 'EGP' | 'ERN' | 'ESA' | 'ESB' | 'ESP' | 'ETB' | 'EUR' | 'FIM' | 'FJD' | 'FKP' | 'FRF' | 'GBP' | 'GEK' | 'GEL' | 'GHC' | 'GHS' | 'GIP' | 'GMD' | 'GNF' | 'GNS' | 'GQE' | 'GRD' | 'GTQ' | 'GWE' | 'GWP' | 'GYD' | 'HKD' | 'HNL' | 'HRD' | 'HRK' | 'HTG' | 'HUF' | 'IDR' | 'IEP' | 'ILP' | 'ILR' | 'ILS' | 'INR' | 'IQD' | 'IRR' | 'ISJ' | 'ISK' | 'ITL' | 'JMD' | 'JOD' | 'JPY' | 'KES' | 'KGS' | 'KHR' | 'KMF' | 'KPW' | 'KRH' | 'KRO' | 'KRW' | 'KWD' | 'KYD' | 'KZT' | 'LAK' | 'LBP' | 'LKR' | 'LRD' | 'LSL' | 'LTL' | 'LTT' | 'LUC' | 'LUF' | 'LUL' | 'LVL' | 'LVR' | 'LYD' | 'MAD' | 'MAF' | 'MCF' | 'MDC' | 'MDL' | 'MGA' | 'MGF' | 'MKD' | 'MKN' | 'MLF' | 'MMK' | 'MNT' | 'MOP' | 'MRO' | 'MRU' | 'MTL' | 'MTP' | 'MUR' | 'MVP' | 'MVR' | 'MWK' | 'MXN' | 'MXP' | 'MXV' | 'MYR' | 'MZE' | 'MZM' | 'MZN' | 'NAD' | 'NGN' | 'NIC' | 'NIO' | 'NLG' | 'NOK' | 'NPR' | 'NZD' | 'OMR' | 'PAB' | 'PEI' | 'PEN' | 'PES' | 'PGK' | 'PHP' | 'PKR' | 'PLN' | 'PLZ' | 'PTE' | 'PYG' | 'QAR' | 'RHD' | 'ROL' | 'RON' | 'RSD' | 'RUB' | 'RUR' | 'RWF' | 'SAR' | 'SBD' | 'SCR' | 'SDD' | 'SDG' | 'SDP' | 'SEK' | 'SGD' | 'SHP' | 'SIT' | 'SKK' | 'SLE' | 'SLL' | 'SOS' | 'SRD' | 'SRG' | 'SSP' | 'STD' | 'STN' | 'SUR' | 'SVC' | 'SYP' | 'SZL' | 'THB' | 'TJR' | 'TJS' | 'TMM' | 'TMT' | 'TND' | 'TOP' | 'TPE' | 'TRL' | 'TRY' | 'TTD' | 'TWD' | 'TZS' | 'UAH' | 'UAK' | 'UGS' | 'UGX' | 'USD' | 'USN' | 'USS' | 'UYI' | 'UYP' | 'UYU' | 'UYW' | 'UZS' | 'VEB' | 'VED' | 'VEF' | 'VES' | 'VND' | 'VNN' | 'VUV' | 'WST' | 'XAD' | 'XAF' | 'XAG' | 'XAU' | 'XBA' | 'XBB' | 'XBC' | 'XBD' | 'XCD' | 'XCG' | 'XDR' | 'XEU' | 'XFO' | 'XFU' | 'XOF' | 'XPD' | 'XPF' | 'XPT' | 'XRE' | 'XSU' | 'XTS' | 'XUA' | 'XXX' | 'YDD' | 'YER' | 'YUD' | 'YUM' | 'YUN' | 'YUR' | 'ZAL' | 'ZAR' | 'ZMK' | 'ZMW' | 'ZRN' | 'ZRZ' | 'ZWD' | 'ZWG' | 'ZWL' | 'ZWR');
+
+// @public
+export const dataGet: (store: DataStore, map: SectionMap, tag: LanguageTag) => Bundle | undefined;
+
+// @public
+export const dataLanguages: (store: DataStore) => string[];
+
+// @public
+export type DataPart = SectionsPart | RegionPart | readonly DataPart[];
+
+// @public
+export interface DataStore {
+    readonly defaultScript: {
+        [language: string]: string;
+    };
+    readonly scripts: {
+        [languageScript: string]: ScriptData;
+    };
+    version: number;
+}
 
 // @public
 export const dateAdd: (d: CalendarDate, fields: Partial<TimePeriod>) => CalendarDate;
@@ -1068,11 +1093,6 @@ export const EraWidthValues: EraWidthType[];
 // @public
 export const evaluateMessage: (plurals: PluralRules, converter: MessageArgConverter, formatters: MessageFormatFuncMap, code: MessageCode, positional: MessageArg[], named?: MessageNamedArgs) => string;
 
-// @public
-export type ExceptionIndex = {
-    readonly [y: number]: number;
-};
-
 // @public (undocumented)
 export interface ExemplarCity {
     // (undocumented)
@@ -1224,20 +1244,18 @@ export const FormatWidthValues: FormatWidthType[];
 
 // @public
 export interface Framework {
-    readonly checksum: string;
     // (undocumented)
     readonly config: SchemaConfig;
     // (undocumented)
     readonly indices: KeyIndexMap;
+    // Warning: (ae-forgotten-export) The symbol "LRU" needs to be exported by the entry point index.d.ts
     readonly localeCache: LRU<LocaleData>;
     // (undocumented)
     readonly options: CLDROptions;
-    // Warning: (ae-forgotten-export) The symbol "LRU" needs to be exported by the entry point index.d.ts
-    //
-    // (undocumented)
-    readonly packCache: LRU<Pack>;
     // (undocumented)
     readonly schema: Schema;
+    readonly sections: () => SectionMap;
+    readonly store: DataStore;
 }
 
 // @public
@@ -1313,6 +1331,9 @@ export const GregorianEraIndex: KeyIndex<string>;
 
 // @public (undocumented)
 export const GregorianMonthsIndex: KeyIndex<string>;
+
+// @public
+export const hasLanguage: (store: DataStore, language: string) => boolean;
 
 // @public
 export type Instant = number;
@@ -1465,12 +1486,6 @@ export type ListPatternType = 'and' | 'and-short' | 'or' | 'unit-long' | 'unit-n
 
 // @public
 export const loadLocale: (framework: Framework, locale: Locale | string) => LocaleData;
-
-// @public
-export const loadLocaleAsync: (framework: Framework, locale: Locale | string) => Promise<LocaleData>;
-
-// @public
-export const loadPack: (data: string | any) => Pack;
 
 // @public
 export interface Locale {
@@ -1998,49 +2013,6 @@ export const originGetIndex: (o: Origin, name: string) => KeyIndex<string>;
 export const originGetValues: (o: Origin, name: string) => string[];
 
 // @public
-export interface Pack {
-    // (undocumented)
-    readonly checksum: string;
-    // (undocumented)
-    readonly cldrVersion: string;
-    // (undocumented)
-    readonly defaultTag: LanguageTag;
-    // (undocumented)
-    readonly language: string;
-    // (undocumented)
-    readonly scripts: {
-        readonly [x: string]: PackScript;
-    };
-    // (undocumented)
-    readonly spellout: any;
-    // (undocumented)
-    readonly version: string;
-}
-
-// @public
-export const packGet: (pack: Pack, tag: LanguageTag) => Bundle;
-
-// @public
-export interface PackScript {
-    // (undocumented)
-    readonly cache: {
-        [x: string]: ExceptionIndex;
-    };
-    // (undocumented)
-    readonly defaultRegion: string;
-    // (undocumented)
-    readonly exceptions: readonly string[];
-    // (undocumented)
-    readonly regions: {
-        readonly [x: string]: string;
-    };
-    // (undocumented)
-    readonly spellout: any;
-    // (undocumented)
-    readonly strings: readonly string[];
-}
-
-// @public
 export const parseLanguageTag: (str: string) => LanguageTag;
 
 // @public
@@ -2221,6 +2193,18 @@ export const regionFlag: (region: string) => string | undefined;
 
 // @public (undocumented)
 export type RegionIdType = ('001' | '002' | '003' | '005' | '009' | '011' | '013' | '014' | '015' | '017' | '018' | '019' | '021' | '029' | '030' | '034' | '035' | '039' | '053' | '054' | '057' | '061' | '142' | '143' | '145' | '150' | '151' | '154' | '155' | '202' | '419' | 'AC' | 'AD' | 'AE' | 'AF' | 'AG' | 'AI' | 'AL' | 'AM' | 'AO' | 'AQ' | 'AR' | 'AS' | 'AT' | 'AU' | 'AW' | 'AX' | 'AZ' | 'BA' | 'BB' | 'BD' | 'BE' | 'BF' | 'BG' | 'BH' | 'BI' | 'BJ' | 'BL' | 'BM' | 'BN' | 'BO' | 'BQ' | 'BR' | 'BS' | 'BT' | 'BV' | 'BW' | 'BY' | 'BZ' | 'CA' | 'CC' | 'CD' | 'CF' | 'CG' | 'CH' | 'CI' | 'CK' | 'CL' | 'CM' | 'CN' | 'CO' | 'CP' | 'CQ' | 'CR' | 'CU' | 'CV' | 'CW' | 'CX' | 'CY' | 'CZ' | 'DE' | 'DG' | 'DJ' | 'DK' | 'DM' | 'DO' | 'DZ' | 'EA' | 'EC' | 'EE' | 'EG' | 'EH' | 'ER' | 'ES' | 'ET' | 'EU' | 'EZ' | 'FI' | 'FJ' | 'FK' | 'FM' | 'FO' | 'FR' | 'GA' | 'GB' | 'GD' | 'GE' | 'GF' | 'GG' | 'GH' | 'GI' | 'GL' | 'GM' | 'GN' | 'GP' | 'GQ' | 'GR' | 'GS' | 'GT' | 'GU' | 'GW' | 'GY' | 'HK' | 'HM' | 'HN' | 'HR' | 'HT' | 'HU' | 'IC' | 'ID' | 'IE' | 'IL' | 'IM' | 'IN' | 'IO' | 'IQ' | 'IR' | 'IS' | 'IT' | 'JE' | 'JM' | 'JO' | 'JP' | 'KE' | 'KG' | 'KH' | 'KI' | 'KM' | 'KN' | 'KP' | 'KR' | 'KW' | 'KY' | 'KZ' | 'LA' | 'LB' | 'LC' | 'LI' | 'LK' | 'LR' | 'LS' | 'LT' | 'LU' | 'LV' | 'LY' | 'MA' | 'MC' | 'MD' | 'ME' | 'MF' | 'MG' | 'MH' | 'MK' | 'ML' | 'MM' | 'MN' | 'MO' | 'MP' | 'MQ' | 'MR' | 'MS' | 'MT' | 'MU' | 'MV' | 'MW' | 'MX' | 'MY' | 'MZ' | 'NA' | 'NC' | 'NE' | 'NF' | 'NG' | 'NI' | 'NL' | 'NO' | 'NP' | 'NR' | 'NU' | 'NZ' | 'OM' | 'PA' | 'PE' | 'PF' | 'PG' | 'PH' | 'PK' | 'PL' | 'PM' | 'PN' | 'PR' | 'PS' | 'PT' | 'PW' | 'PY' | 'QA' | 'QO' | 'RE' | 'RO' | 'RS' | 'RU' | 'RW' | 'SA' | 'SB' | 'SC' | 'SD' | 'SE' | 'SG' | 'SH' | 'SI' | 'SJ' | 'SK' | 'SL' | 'SM' | 'SN' | 'SO' | 'SR' | 'SS' | 'ST' | 'SV' | 'SX' | 'SY' | 'SZ' | 'TA' | 'TC' | 'TD' | 'TF' | 'TG' | 'TH' | 'TJ' | 'TK' | 'TL' | 'TM' | 'TN' | 'TO' | 'TR' | 'TT' | 'TV' | 'TW' | 'TZ' | 'UA' | 'UG' | 'UM' | 'UN' | 'US' | 'UY' | 'UZ' | 'VA' | 'VC' | 'VE' | 'VG' | 'VI' | 'VN' | 'VU' | 'WF' | 'WS' | 'XA' | 'XB' | 'XK' | 'YE' | 'YT' | 'ZA' | 'ZM' | 'ZW' | 'ZZ');
+
+// @public
+export interface RegionPart {
+    readonly changes: readonly (number | string)[];
+    // (undocumented)
+    readonly language: string;
+    readonly parent: RegionPart | null;
+    // (undocumented)
+    readonly region: string;
+    // (undocumented)
+    readonly script: string;
+}
 
 // @public
 export interface RelativeTimeFieldFormatOptions extends NumberFormatOptions {
@@ -2427,8 +2411,44 @@ export interface ScopeMap {
 // @internal (undocumented)
 export const scopemap: (name: string, fields: string, block: Instruction[]) => ScopeMap;
 
+// @public
+export interface ScriptData {
+    defaultRegion: string;
+    // (undocumented)
+    readonly language: string;
+    readonly regions: {
+        [region: string]: RegionPart;
+    };
+    // (undocumented)
+    readonly script: string;
+    readonly sections: {
+        [section: string]: readonly (string | undefined)[];
+    };
+}
+
 // @public (undocumented)
 export type ScriptIdType = ('Adlm' | 'Afak' | 'Aghb' | 'Ahom' | 'Arab' | 'Aran' | 'Armi' | 'Armn' | 'Avst' | 'Bali' | 'Bamu' | 'Bass' | 'Batk' | 'Beng' | 'Berf' | 'Bhks' | 'Blis' | 'Bopo' | 'Brah' | 'Brai' | 'Bugi' | 'Buhd' | 'Cakm' | 'Cans' | 'Cari' | 'Cham' | 'Cher' | 'Chrs' | 'Cirt' | 'Copt' | 'Cpmn' | 'Cprt' | 'Cyrl' | 'Cyrs' | 'Deva' | 'Diak' | 'Dogr' | 'Dsrt' | 'Dupl' | 'Egyd' | 'Egyh' | 'Egyp' | 'Elba' | 'Elym' | 'Ethi' | 'Gara' | 'Geok' | 'Geor' | 'Glag' | 'Gong' | 'Gonm' | 'Goth' | 'Gran' | 'Grek' | 'Gujr' | 'Gukh' | 'Guru' | 'Hanb' | 'Hang' | 'Hani' | 'Hano' | 'Hans' | 'Hant' | 'Hatr' | 'Hebr' | 'Hira' | 'Hluw' | 'Hmng' | 'Hmnp' | 'Hntl' | 'Hrkt' | 'Hung' | 'Inds' | 'Ital' | 'Jamo' | 'Java' | 'Jpan' | 'Jurc' | 'Kali' | 'Kana' | 'Kawi' | 'Khar' | 'Khmr' | 'Khoj' | 'Kits' | 'Knda' | 'Kore' | 'Kpel' | 'Krai' | 'Kthi' | 'Lana' | 'Laoo' | 'Latf' | 'Latg' | 'Latn' | 'Lepc' | 'Limb' | 'Lina' | 'Linb' | 'Lisu' | 'Loma' | 'Lyci' | 'Lydi' | 'Mahj' | 'Maka' | 'Mand' | 'Mani' | 'Marc' | 'Maya' | 'Medf' | 'Mend' | 'Merc' | 'Mero' | 'Mlym' | 'Modi' | 'Mong' | 'Moon' | 'Mroo' | 'Mtei' | 'Mult' | 'Mymr' | 'Nagm' | 'Nand' | 'Narb' | 'Nbat' | 'Newa' | 'Nkgb' | 'Nkoo' | 'Nshu' | 'Ogam' | 'Olck' | 'Onao' | 'Orkh' | 'Orya' | 'Osge' | 'Osma' | 'Ougr' | 'Palm' | 'Pauc' | 'Pcun' | 'Perm' | 'Phag' | 'Phli' | 'Phlp' | 'Phlv' | 'Phnx' | 'Plrd' | 'Prti' | 'Qaag' | 'Rjng' | 'Rohg' | 'Roro' | 'Runr' | 'Samr' | 'Sara' | 'Sarb' | 'Saur' | 'Seal' | 'Sgnw' | 'Shaw' | 'Shrd' | 'Sidd' | 'Sidt' | 'Sind' | 'Sinh' | 'Sogd' | 'Sogo' | 'Sora' | 'Soyo' | 'Sund' | 'Sunu' | 'Sylo' | 'Syrc' | 'Syre' | 'Syrj' | 'Syrn' | 'Tagb' | 'Takr' | 'Tale' | 'Talu' | 'Taml' | 'Tang' | 'Tavt' | 'Tayo' | 'Telu' | 'Teng' | 'Tfng' | 'Tglg' | 'Thaa' | 'Thai' | 'Tibt' | 'Tirh' | 'Tnsa' | 'Todr' | 'Tols' | 'Toto' | 'Tutg' | 'Ugar' | 'Vaii' | 'Visp' | 'Vith' | 'Wara' | 'Wcho' | 'Wole' | 'Xpeo' | 'Xsux' | 'Yezi' | 'Yiii' | 'Zanb' | 'Zinh' | 'Zmth' | 'Zsye' | 'Zsym' | 'Zxxx' | 'Zyyy' | 'Zzzz');
+
+// @public
+export type SectionId = string;
+
+// @public
+export interface SectionMap {
+    readonly ids: Uint8Array;
+    readonly names: readonly SectionId[];
+}
+
+// @public
+export interface SectionsPart {
+    readonly defaultRegion?: string;
+    // (undocumented)
+    readonly language: string;
+    // (undocumented)
+    readonly script: string;
+    readonly sections: {
+        readonly [section: string]: readonly (string | undefined)[];
+    };
+}
 
 // @public
 export interface SelectChoice {
@@ -2447,7 +2467,7 @@ export const stickyRegexp: (pattern: string) => RegExp;
 // Warning: (ae-internal-missing-underscore) The name "stringBundle" should be prefixed with an underscore because the declaration is marked as @internal
 //
 // @internal
-export const stringBundle: (id: string, tag: LanguageTag, strings: readonly string[], exceptions: readonly string[], index: ExceptionIndex | undefined, spellout: any) => Bundle;
+export const stringBundle: (id: string, tag: LanguageTag, strings: readonly (string | undefined)[], missing?: (offset: number) => string) => Bundle;
 
 // @public
 export const stringDecimalFormatter: () => DecimalFormatter<string>;

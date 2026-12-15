@@ -9,13 +9,6 @@ import { getPluralRules, type PluralRules } from '../../plurals';
 import type { PrimitiveBundle } from '../../types';
 
 /**
- * Maps a string table offset to an index in the exceptions table.
- *
- * @public
- */
-export type ExceptionIndex = { readonly [y: number]: number };
-
-/**
  * All strings for one locale, plus a few precomputed properties of its language tag. Plain data;
  * read strings with `bundleGet(bundle, offset)` (normally through the schema accessors).
  *
@@ -31,30 +24,17 @@ export interface Bundle extends PrimitiveBundle {
   readonly calendarSystem: string;
   /** Number system from the 'u-nu' extension, or 'default'. */
   readonly numberSystem: string;
-  /** Spellout rule sets from the resource pack. */
-  readonly spellout: any;
   /** Cardinal and ordinal plural rules for the locale. */
   readonly plurals: PluralRules;
 }
 
 /**
- * Read the string at the given offset. A region-specific exception overrides the string table.
+ * Read the string at the given offset. Throws, naming the import to add, when the offset's
+ * section of the locale data was not imported.
  *
  * @public
  */
 export const bundleGet = (bundle: PrimitiveBundle, offset: number): string => {
-  // If there is an exception index, attempt to resolve it.
-  const index = bundle.index;
-  /* istanbul ignore else -- @preserve */
-  if (index) {
-    const i = index[offset];
-    if (i !== undefined) {
-      return bundle.exceptions[i] || '';
-    }
-  }
-
-  // Return the actual string. Bundles assembled from locale data leave the offsets of sections
-  // that weren't imported undefined, and say which import is missing.
   const s = bundle.strings[offset];
   if (s === undefined && bundle.missing !== undefined) {
     return bundle.missing(offset);
@@ -63,17 +43,15 @@ export const bundleGet = (bundle: PrimitiveBundle, offset: number): string => {
 };
 
 /**
- * Build the bundle for a resolved language tag from the tables of a resource pack.
+ * Build the bundle for a resolved language tag from its string table.
  *
  * @internal
  */
 export const stringBundle = (
   id: string,
   tag: LanguageTag,
-  strings: readonly string[],
-  exceptions: readonly string[],
-  index: ExceptionIndex | undefined,
-  spellout: any,
+  strings: readonly (string | undefined)[],
+  missing?: (offset: number) => string,
 ): Bundle => {
   const language = tagLanguage(tag);
   const region = tagRegion(tag);
@@ -96,14 +74,12 @@ export const stringBundle = (
     language,
     region,
     strings,
-    exceptions,
-    index,
+    missing,
     tag,
     languageRegion: `${language}-${region}`,
     languageScript: `${language}-${tagScript(tag)}`,
     calendarSystem,
     numberSystem,
-    spellout,
     plurals: getPluralRules(language, region),
   };
 };
