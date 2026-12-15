@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { describe } from 'vitest';
 import {
   type CalendarDate,
   formatDate,
@@ -8,6 +8,7 @@ import {
   gregorianDateFromUnixEpoch,
   type ZonedDateTime,
 } from '../../src/core';
+import { bench } from '../_bench';
 import { counter, locale, N } from './_locale';
 
 const EN = locale('en');

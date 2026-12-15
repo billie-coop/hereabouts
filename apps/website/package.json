@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --clearScreen false",
-    "build": "vite build",
+    "dev": "vp dev --clearScreen false",
+    "build": "vp build",
     "build:lint": "tsc -p tsconfig.json --noEmit",
-    "preview": "vite preview"
+    "preview": "vp preview"
   },
   "dependencies": {
     "@billie-coop/hereabouts": "workspace:*",
@@ -15,13 +15,13 @@
     "react-dom": "19.2.3"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.2.1",
+    "@tailwindcss/vite": "4.3.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@vitejs/plugin-react": "5.1.0",
-    "tailwindcss": "4.2.1",
+    "@vitejs/plugin-react": "6.3.0",
+    "tailwindcss": "4.3.5",
     "typescript": "~5.9.3",
-    "vite": "7.3.8"
+    "vite-plus": "1.8.0"
   },
   "repository": {
     "type": "git",

@@ -589,7 +589,7 @@ bun install
 bun run build       # the library (dist/esm, dist/types, dist/cjs), then the resource packs
 bun run check       # Biome
 bun run typecheck   # TypeScript
-bun run test        # vitest
+bun run test        # vp test (Vitest)
 bun run test:zig    # the Zig package's tests (zig build test)
 bun run api         # API Extractor reports, one per entry (packages/hereabouts/etc)
 bun run verify      # all of the above, as CI runs them
