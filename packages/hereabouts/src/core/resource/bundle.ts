@@ -53,8 +53,13 @@ export const bundleGet = (bundle: PrimitiveBundle, offset: number): string => {
     }
   }
 
-  // Return the actual string.
-  return bundle.strings[offset] || '';
+  // Return the actual string. Bundles assembled from locale data leave the offsets of sections
+  // that weren't imported undefined, and say which import is missing.
+  const s = bundle.strings[offset];
+  if (s === undefined && bundle.missing !== undefined) {
+    return bundle.missing(offset);
+  }
+  return s || '';
 };
 
 /**

@@ -18,6 +18,7 @@
       "!**/.vscode",
       "!packages/*/etc",
       "!packages/hereabouts/packs",
+      "!packages/hereabouts/data",
       "!packages/cldr-compiler/.cldr",
       "!packages/timezone/src/autogen.zonedata.ts",
       "!**/autogen.*.ts",

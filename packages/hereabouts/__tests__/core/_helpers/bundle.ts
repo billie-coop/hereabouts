@@ -14,11 +14,22 @@ import {
   type SchemaConfig,
 } from '../../../src/core';
 import { buildSchema } from '../../../src/core/internals/schema';
-import type { Pack } from '../../../src/core/resource';
+import type { Pack, SectionMap } from '../../../src/core/resource';
+import {
+  addData,
+  buildSectionMap,
+  createDataStore,
+  dataGet,
+  hasLanguage,
+} from '../../../src/core/resource';
 import { VERSION } from '../../../src/core/utils/version';
 import { tagLanguage } from '../../../src/language-tag';
 import { resolveLanguageTag, resolveLocaleId } from '../../../src/locale';
 import { createLRU, lruGet, lruSet } from '../../../src/utils';
+import { DATA_MODE, dataParts } from '../../_data';
+
+const store = createDataStore();
+let sectionMap: SectionMap | undefined;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pkg = require('../../../package.json');
@@ -145,6 +156,21 @@ export const languageBundle = (tag: string, config?: SchemaConfig): LocaleData =
   }
 
   let bundle = lruGet(bundleCache, key);
+  if (bundle === undefined && DATA_MODE && config === undefined) {
+    if (!hasLanguage(store, language)) {
+      const parts = dataParts(language);
+      if (parts) {
+        addData(store, parts);
+      }
+    }
+    const s = schemaFor(defaultconfig);
+    const b = dataGet(store, s.schema, () => (sectionMap ??= buildSectionMap(s.schema)), locale);
+    if (b) {
+      bundle = localeData(resolveLocaleId(tag), b, s.schema, s.indices, s.config);
+      lruSet(bundleCache, key, bundle);
+      return bundle;
+    }
+  }
   if (bundle === undefined) {
     const pack = loadPack(language, spec);
     const s = schemaFor(config || defaultconfig);

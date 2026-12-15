@@ -12,4 +12,6 @@ export interface PrimitiveBundle {
   readonly strings: readonly string[];
   readonly exceptions: readonly string[];
   readonly index?: { readonly [offset: number]: number };
+  /** Called for an offset whose section is not loaded (bundles built from locale data). */
+  readonly missing?: (offset: number) => string;
 }
