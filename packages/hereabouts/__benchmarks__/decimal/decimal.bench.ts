@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { describe } from 'vitest';
 import {
   type Decimal,
   decimal,
@@ -11,6 +11,7 @@ import {
   decimalToParts,
   decimalToString,
 } from '../../src/decimal';
+import { bench } from '../_bench';
 
 // Inputs vary per call so results can't be cached or constant-folded.
 const N = 1024;

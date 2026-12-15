@@ -1,5 +1,5 @@
 import { checkCatalogs } from '@billie-coop/hereabouts';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vite-plus/test';
 import { translator, translatorFor } from '.';
 
 // The test every app with catalogs should have: each catalog has every source message, with

@@ -56,13 +56,9 @@ expect.extend({
   },
 });
 
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace jest {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    interface Matchers<R, T> {
-      toHaveCategory(typ: string, lang: string, expected: string): R;
-    }
+declare module 'vitest' {
+  interface Matchers<R extends void | Promise<void> = void | Promise<void>> {
+    toHaveCategory(typ: string, lang: string, expected: string): R;
   }
 }
 

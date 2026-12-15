@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { describe } from 'vitest';
 import {
   buildMessageMatcher,
   createMessageFormatter,
@@ -9,6 +9,7 @@ import {
   parseMessagePattern,
 } from '../../src/messageformat';
 import { getPluralRules } from '../../src/plurals';
+import { bench } from '../_bench';
 
 const FORMATTERS = {
   foo: (args: MessageArg[], options: string[]) =>
