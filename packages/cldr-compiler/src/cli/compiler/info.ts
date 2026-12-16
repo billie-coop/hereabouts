@@ -2,7 +2,7 @@ import type yargs from 'yargs';
 import { availableLocales } from '../../../../hereabouts/src/core';
 import { getProjectInfo } from './util';
 
-// biome-ignore lint/suspicious/noEmptyInterface: the info command takes no arguments
+// Empty: the info command takes no arguments.
 export interface InfoArgs {}
 
 export const runInfo = (_args: yargs.ArgumentsCamelCase<InfoArgs>) => {

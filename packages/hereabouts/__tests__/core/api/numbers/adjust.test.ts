@@ -15,7 +15,7 @@ test('parse decimal', () => {
   d = parse('1.0');
   expect(decimalToString(d)).toEqual('1.0');
 
-  // biome-ignore lint/suspicious/noApproximativeNumericConstant: a literal with these digits
+  // A literal with these digits, not Math.PI.
   d = parse(3.14159);
   expect(decimalToString(d)).toEqual('3.14159');
 });

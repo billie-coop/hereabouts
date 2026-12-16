@@ -234,7 +234,7 @@ export const SearchSelect = (props: {
       {open && (
         <div className="absolute top-full start-0 z-20 mt-1 flex w-full flex-col overflow-hidden rounded-xl border border-edge bg-page shadow-lg sm:w-96">
           <input
-            // biome-ignore lint/a11y/noAutofocus: the list opened to be searched
+            // Focused: the list opened to be searched.
             autoFocus
             role="combobox"
             aria-expanded="true"
@@ -255,7 +255,7 @@ export const SearchSelect = (props: {
             className="max-h-80 overflow-y-auto overscroll-contain py-1"
           >
             {rows.map(({ item, marks }, i) => (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: keys are handled by the combobox input
+              // Keys are handled by the combobox input.
               <div
                 key={item.value}
                 id={`${id}-${i}`}

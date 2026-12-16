@@ -8,8 +8,8 @@ port to Zig. The README's Development section describes the layout.
 - `mise install` installs the pinned Node, Bun and Zig (`mise.toml`). Then `bun install`.
 - Run Bun through mise (mise activated in your shell, or `mise x -- bun …`): a global Bun can be
   the wrong version.
-- `bun run verify` runs what CI runs: build, Biome, type check, API reports, the tests and the
-  Zig tests. Run it before opening a pull request.
+- `bun run verify` runs what CI runs: build, `vp check`, type check, API reports, the tests and
+  the Zig tests. Run it before opening a pull request.
 - Bun installs and runs scripts; Vitest, tsc and Rollup run on Node. `bunfig.toml` saves exact
   versions and installs only releases at least 14 days old (charlotte, our own, excepted).
 
@@ -28,7 +28,8 @@ port to Zig. The README's Development section describes the layout.
 - The Zig package is the repo root (`build.zig.zon`). Its releases are `zig-v<version>` tags;
   `v<version>` tags are the npm package's. `zig fmt` formats the Zig sources.
 - Don't edit a version or `CHANGELOG.md` by hand: charlotte writes them (below).
-- Biome lints and formats; it stays until Oxfmt reaches 1.0.
+- `vp check` lints and formats (Oxlint and Oxfmt, set up in `vite.config.ts`); `bun run
+  check:fix` fixes what it can.
 
 ## Releasing
 
@@ -55,7 +56,7 @@ releases itself. `.charlotte/config.json` has two products:
   main), `charlotte release` (the GitHub release), and deploys to the product's targets.
 - The library's version is built into the conformance cases and the Zig package's generated
   files, so `charlotte version hereabouts` regenerates them into its release commit (the
-  product's `generate`: `bun run regenerate`), and the release runs Biome, `zig fmt --check`
+  product's `generate`: `bun run regenerate`), and the release runs `vp check`, `zig fmt --check`
   and the tests again (the release action's `check`) before pushing.
 - charlotte records each deploy in `.charlotte/deploys/<product>.json` on main; deploy only
   through `charlotte deploy`, or the record goes stale.

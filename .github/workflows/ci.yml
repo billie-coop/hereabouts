@@ -40,7 +40,7 @@ jobs:
       - name: Build
         run: bun run build
 
-      - name: Check (Biome)
+      - name: Check (vp check)
         run: bun run check
 
       - name: Type check
