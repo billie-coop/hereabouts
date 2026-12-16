@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-16)
+
+- Time zone names (patterns z to zzzz) follow CLDR's standard and daylight offsets where CLDR gives them, not tzdb's isdst flag. America/Vancouver, Edmonton, Winnipeg and Inuvik, on daylight time all year from 2026-11-01, format as "Pacific Daylight Time" (PDT), "Mountain Daylight Time" (MDT) and "Central Daylight Time" (CDT), where they said "Pacific Standard Time" and so on at the daylight offset. America/Coyhaique and America/Punta_Arenas say "Chile Summer Time" (was "Chile Standard Time"); Europe/Dublin's winter is "Greenwich Mean Time" and its summer "Irish Standard Time" (they were swapped), and so were Africa/Windhoek's names from 1994 to 2017. Offsets and the date's daylight saving flag are unchanged.
+
 ## 0.2.0 (2026-12-12)
 
 - Moves to CLDR 49.0.0 (from 48.2.0); tzdb stays at 2026f, still the latest. Output changes where CLDR's data changed, for example: Europe/London and the other UK zones have their own metazone, British ("British Summer Time" instead of "GMT+01:00"); new two-digit-year skeletons (`yyMMMd` gives "Mar 10, ’18"); exact long-month-with-weekday patterns in more locales (sk, ko, da); Argentina prefers the 24-hour clock; bn-IN defaults to Latin digits; ta-LK abbreviates billions as "B". Locales: ba, nb, rm, shn and ti (and nb-SJ, shn-TH, ti-ER), which CLDR 49 moved below modern coverage, are kept; ht is gone, as CLDR 49 has no data for it, so it falls back to its parent. Types: `CurrencyType` gains XAD and loses CNX; `UnitType` gains dyne, poundal and milliinch; `MetaZoneType` gains British, Irish and Urumqi and loses Almaty, Aqtau, Aqtobe, Guam, Lanka, Macau, North_Mariana and Qyzylorda; 14 language and script ids are added. CLDR 49's ordinal-day skeletons (`ddd`, "Jan 1st") are left out, as the date formatter doesn't support them yet. Resource packs must be rebuilt for this version.

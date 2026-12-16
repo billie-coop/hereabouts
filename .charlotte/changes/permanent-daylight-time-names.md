@@ -1,5 +1,4 @@
 ---
-hereabouts: patch
 hereabouts-zig: patch
 ---
 
