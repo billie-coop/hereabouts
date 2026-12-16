@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (2026-12-16)
+
+- Breaking: locale data is now imported like code, split by language, region and section, instead of loaded from resource packs. Import a language's core data from @billie-coop/hereabouts/data/<language> and pass it to createFramework({ data }) or cldrFramework({ data }); import regions (data/<language>/regions/<region>) and sections (currency-names, region-names, language-names, units-<category>, date-fields, time-zone-names, ...) as needed, or data/<language>/all for everything. A bundler includes only what you import, and a missing section throws an error that names its import. A locale whose region or script wasn't imported uses the language's default; the localeFallback option ('warn', the default, 'throw' or 'silent') says how loudly. addLocaleData (and the convenience object's add) adds data later, for example after a dynamic import(). Removed: packs/, the loader, asyncLoader, loadLocaleAsync, getAsync, the config, skipChecksum, packCacheSize and patternCacheSize options, loadPack, packGet and the Pack types; bundles no longer carry spellout data. The per-language JSON the Zig package reads ships in locale-json/.
+
 ## 0.2.1 (2026-12-16)
 
 - Time zone names (patterns z to zzzz) follow CLDR's standard and daylight offsets where CLDR gives them, not tzdb's isdst flag. America/Vancouver, Edmonton, Winnipeg and Inuvik, on daylight time all year from 2026-11-01, format as "Pacific Daylight Time" (PDT), "Mountain Daylight Time" (MDT) and "Central Daylight Time" (CDT), where they said "Pacific Standard Time" and so on at the daylight offset. America/Coyhaique and America/Punta_Arenas say "Chile Summer Time" (was "Chile Standard Time"); Europe/Dublin's winter is "Greenwich Mean Time" and its summer "Irish Standard Time" (they were swapped), and so were Africa/Windhoek's names from 1994 to 2017. Offsets and the date's daylight saving flag are unchanged.

@@ -5,10 +5,10 @@ const KeyIndex = @import("instructions.zig").KeyIndex;
 const Schema = @import("../types/schema.zig").Schema;
 
 /// Library version the packs are built for (`VERSION`).
-pub const version = "0.2.1";
+pub const version = "0.3.0";
 
 /// Checksum of the key indices, compared with each resource pack's (`checksumIndices`).
-pub const checksum = "aeb4e2c5";
+pub const checksum = "3494da50";
 
 /// Key indices of the shipped schema config, by name.
 pub const indices = struct {
