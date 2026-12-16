@@ -39,56 +39,67 @@
 	"types": "./dist/types/index.d.ts",
 	"exports": {
 		".": {
+			"@billie-coop/source": "./src/index.ts",
 			"types": "./dist/types/index.d.ts",
 			"module": "./dist/esm/index.js",
 			"default": "./dist/cjs/index.js"
 		},
 		"./decimal": {
+			"@billie-coop/source": "./src/decimal/index.ts",
 			"types": "./dist/types/decimal/index.d.ts",
 			"module": "./dist/esm/decimal/index.js",
 			"default": "./dist/cjs/decimal.js"
 		},
 		"./datetime": {
+			"@billie-coop/source": "./src/datetime/index.ts",
 			"types": "./dist/types/datetime/index.d.ts",
 			"module": "./dist/esm/datetime/index.js",
 			"default": "./dist/cjs/datetime.js"
 		},
 		"./timezone": {
+			"@billie-coop/source": "./src/timezone/index.ts",
 			"types": "./dist/types/timezone/index.d.ts",
 			"module": "./dist/esm/timezone/index.js",
 			"default": "./dist/cjs/timezone.js"
 		},
 		"./plurals": {
+			"@billie-coop/source": "./src/plurals/index.ts",
 			"types": "./dist/types/plurals/index.d.ts",
 			"module": "./dist/esm/plurals/index.js",
 			"default": "./dist/cjs/plurals.js"
 		},
 		"./messageformat": {
+			"@billie-coop/source": "./src/messageformat/index.ts",
 			"types": "./dist/types/messageformat/index.d.ts",
 			"module": "./dist/esm/messageformat/index.js",
 			"default": "./dist/cjs/messageformat.js"
 		},
 		"./language-tag": {
+			"@billie-coop/source": "./src/language-tag/index.ts",
 			"types": "./dist/types/language-tag/index.d.ts",
 			"module": "./dist/esm/language-tag/index.js",
 			"default": "./dist/cjs/language-tag.js"
 		},
 		"./locale": {
+			"@billie-coop/source": "./src/locale/index.ts",
 			"types": "./dist/types/locale/index.d.ts",
 			"module": "./dist/esm/locale/index.js",
 			"default": "./dist/cjs/locale.js"
 		},
 		"./locale-matcher": {
+			"@billie-coop/source": "./src/locale-matcher/index.ts",
 			"types": "./dist/types/locale-matcher/index.d.ts",
 			"module": "./dist/esm/locale-matcher/index.js",
 			"default": "./dist/cjs/locale-matcher.js"
 		},
 		"./unit-converter": {
+			"@billie-coop/source": "./src/unit-converter/index.ts",
 			"types": "./dist/types/unit-converter/index.d.ts",
 			"module": "./dist/esm/unit-converter/index.js",
 			"default": "./dist/cjs/unit-converter.js"
 		},
 		"./data/*": {
+			"@billie-coop/source": "./data/*.js",
 			"import": {
 				"types": "./data/data.d.ts",
 				"default": "./data/*.js"
@@ -98,8 +109,14 @@
 				"default": "./data/*.js"
 			}
 		},
-		"./locale-json/*": "./locale-json/*",
-		"./package.json": "./package.json"
+		"./locale-json/*": {
+			"@billie-coop/source": "./locale-json/*",
+			"default": "./locale-json/*"
+		},
+		"./package.json": {
+			"@billie-coop/source": "./package.json",
+			"default": "./package.json"
+		}
 	},
 	"typesVersions": {
 		"*": {
@@ -152,8 +169,8 @@
 		"build:cjs": "rollup -c ./rollup.config.mjs",
 		"build:lint": "tsc -p ./tsconfig.lint.json",
 		"build:data": "cldr-compiler data -o ./data -j ./locale-json",
-		"build:ts": "rimraf ./dist && tsc -p ./tsconfig.json",
-		"build:watch": "tsc -p ./tsconfig.json -w --preserveWatchOutput",
+		"build:ts": "rimraf ./dist && tsc -p ./tsconfig.build.json",
+		"build:watch": "tsc -p ./tsconfig.build.json -w --preserveWatchOutput",
 		"clean": "rimraf ./dist ./data ./locale-json ./.scratch ./temp",
 		"clean:full": "bun run clean && rimraf ./node_modules ./.tztemp",
 		"coverage": "vp test --coverage",

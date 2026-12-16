@@ -1,0 +1,12 @@
+{
+	// The build: dist/esm and dist/types. It keeps target es5 and
+	// moduleResolution node10, so the output stays as it was, though
+	// TypeScript 7 (and so serenity-now, which reads tsconfig.json) no longer
+	// accepts them, and it writes no .tsbuildinfo into dist/.
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"composite": false,
+		"target": "es5",
+		"moduleResolution": "node10"
+	}
+}

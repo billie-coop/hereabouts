@@ -8,8 +8,8 @@ port to Zig. The README's Development section describes the layout.
 - `mise install` installs the pinned Node, Bun and Zig (`mise.toml`). Then `bun install`.
 - Run Bun through mise (mise activated in your shell, or `mise x -- bun …`): a global Bun can be
   the wrong version.
-- `bun run verify` runs what CI runs: build, `vp check`, type check, API reports, the tests and
-  the Zig tests. Run it before opening a pull request.
+- `bun run verify` runs what CI runs: build, `vp check`, `serenity-now --check`, type check, API
+  reports, the tests and the Zig tests. Run it before opening a pull request.
 - Bun installs and runs scripts; Vitest, tsc and Rollup run on Node. `bunfig.toml` saves exact
   versions and installs only releases at least 14 days old (charlotte, our own, excepted).
 
@@ -28,6 +28,17 @@ port to Zig. The README's Development section describes the layout.
 - The Zig package is the repo root (`build.zig.zon`). Its releases are `zig-v<version>` tags;
   `v<version>` tags are the npm package's. `zig fmt` formats the Zig sources.
 - Don't edit a version or `CHANGELOG.md` by hand: charlotte writes them (below).
+- serenity-now (`serenity-now.config.jsonc`) owns each JS/TS workspace's workspace
+  dependencies, its tsconfig `paths`, `references` and `customConditions`, and the root
+  `tsconfig.json`'s project list (compiler options are in `tsconfig.options.json`). After
+  changing imports between workspaces, or adding one, run `bun run sync` (after `bun run build`:
+  the `./data/*` and `./locale-json/*` exports name the built locale data) and commit what it
+  changes. It doesn't cover the Zig package or `placeholders/`.
+- Each export of `@billie-coop/hereabouts` names its source first with the `@billie-coop/source`
+  condition, for tsc in the repo; npm users' tools get `dist/`. tsconfig files serenity-now
+  reads must be valid for TypeScript 7 (no `baseUrl`, target `es5` or moduleResolution
+  `node`): the library builds from `packages/hereabouts/tsconfig.build.json`, which keeps
+  target es5 so the published output doesn't change.
 - `vp check` lints and formats (Oxlint and Oxfmt, set up in `vite.config.ts`); `bun run
   check:fix` fixes what it can.
 
