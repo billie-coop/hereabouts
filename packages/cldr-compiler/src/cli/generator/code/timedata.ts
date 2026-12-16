@@ -4,7 +4,7 @@ import {
 	tagHasRegion,
 	tagLanguage,
 	tagRegion,
-} from "../../../../../hereabouts/src/core";
+} from "@billie-coop/hereabouts";
 import { Code, escapeString, HEADER, NOLINT } from "./util";
 
 export const getTimeData = (data: any): Code[] => {

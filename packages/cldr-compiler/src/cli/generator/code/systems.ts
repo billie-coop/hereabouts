@@ -2,7 +2,7 @@ import {
 	resolveLanguageTag,
 	tagLanguage,
 	tagScript,
-} from "../../../../../hereabouts/src/core";
+} from "@billie-coop/hereabouts";
 import { getSupplemental } from "../../../cldr";
 import { Code, HEADER, NOLINT_MAXLINE } from "./util";
 

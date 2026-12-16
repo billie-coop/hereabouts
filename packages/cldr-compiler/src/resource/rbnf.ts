@@ -1,4 +1,4 @@
-import { parseLanguageTag, tagLanguage } from "../../../hereabouts/src/core";
+import { parseLanguageTag, tagLanguage } from "@billie-coop/hereabouts";
 import {
 	type JSONRoot,
 	type RBNFCollector,

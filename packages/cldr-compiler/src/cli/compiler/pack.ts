@@ -1,5 +1,5 @@
 import type * as yargs from "yargs";
-import { buildOrigin, checksumIndices } from "../../../../hereabouts/src/core";
+import { buildOrigin, checksumIndices } from "@billie-coop/hereabouts";
 import { getMain } from "../../cldr";
 import { RBNFCollector } from "../../rbnf";
 import { type Encoder, EncoderMachine } from "../../resource/machine";

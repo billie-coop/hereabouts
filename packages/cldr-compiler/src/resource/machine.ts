@@ -8,7 +8,7 @@ import {
 	type Scope,
 	type ScopeMap,
 	type Vector,
-} from "../../../hereabouts/src/core";
+} from "@billie-coop/hereabouts";
 
 const leftPad = (s: number | string, w: number): string => {
 	s = typeof s === "number" ? String(s) : s;

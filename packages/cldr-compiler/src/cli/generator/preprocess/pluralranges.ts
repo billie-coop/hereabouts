@@ -1,4 +1,3 @@
-import type { PluralType } from "../../../../../hereabouts/src/types";
 import { getExtensions } from "../../../cldr";
 
 const categories: any = {
@@ -9,6 +8,8 @@ const categories: any = {
 	many: 4,
 	other: 5,
 };
+
+type PluralType = "other" | "zero" | "one" | "two" | "few" | "many";
 
 interface Range {
 	start: PluralType;

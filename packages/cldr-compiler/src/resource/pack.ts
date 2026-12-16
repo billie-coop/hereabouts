@@ -11,7 +11,7 @@ import {
 	tagScript,
 	tagToString,
 	tagVariant,
-} from "../../../hereabouts/src/core";
+} from "@billie-coop/hereabouts";
 import { getOther } from "../cldr";
 import type { RBNFCollector } from "../rbnf";
 import { RBNFPacker } from "./rbnf";

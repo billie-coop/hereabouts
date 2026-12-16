@@ -8,7 +8,7 @@ import {
 	tagLanguage,
 	tagRegion,
 	tagScript,
-} from "../../../hereabouts/src/core";
+} from "@billie-coop/hereabouts";
 import { getSupplemental } from "../cldr";
 import type { JSONRoot, JSONRootKey } from "./json";
 

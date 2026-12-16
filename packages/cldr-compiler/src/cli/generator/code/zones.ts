@@ -1,5 +1,5 @@
 import chalk from "chalk";
-import { tzResolveId, tzZoneIds } from "../../../../../hereabouts/src/timezone";
+import { tzResolveId, tzZoneIds } from "@billie-coop/hereabouts/timezone";
 import { Code, HEADER, lineWrap, NOLINT_MAXLINE } from "./util";
 
 class IdArray {

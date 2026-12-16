@@ -1,6 +1,13 @@
-import { defineConfig } from "vite-plus";
+import { defaultServerConditions, defineConfig } from "vite-plus";
 
 export default defineConfig({
+	// The tests run in Node: resolve @billie-coop/hereabouts (which the
+	// compiler imports by name) to its sources, not dist/.
+	ssr: {
+		resolve: {
+			conditions: ["@billie-coop/source", ...defaultServerConditions],
+		},
+	},
 	test: {
 		globals: true,
 		testTimeout: 50000,

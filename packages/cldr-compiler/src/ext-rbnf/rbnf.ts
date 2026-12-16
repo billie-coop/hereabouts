@@ -19,12 +19,12 @@ import {
 	decimalSubtract,
 	decimalToInteger,
 	decimalToString,
-} from "../../../hereabouts/src/decimal";
+} from "@billie-coop/hereabouts/decimal";
 import {
 	type PluralRules,
 	pluralCardinal,
 	pluralOrdinal,
-} from "../../../hereabouts/src/plurals";
+} from "@billie-coop/hereabouts/plurals";
 import {
 	type ApplyLeft2NumFormatInst,
 	type ApplyLeft2RuleInst,

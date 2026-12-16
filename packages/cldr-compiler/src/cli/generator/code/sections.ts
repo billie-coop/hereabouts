@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import { join } from "path";
-import { availableLocales } from "../../../../../hereabouts/src/core";
-import { tagLanguage } from "../../../../../hereabouts/src/language-tag";
+import { availableLocales } from "@billie-coop/hereabouts";
+import { tagLanguage } from "@billie-coop/hereabouts/language-tag";
 import CONFIG from "../../compiler/config.json";
 import { Code, HEADER, lineWrap } from "./util";
 

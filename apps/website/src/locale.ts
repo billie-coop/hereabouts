@@ -10,7 +10,6 @@ import {
 	matchLocale,
 	resolveLocale,
 } from "@billie-coop/hereabouts";
-import compiler from "../../../packages/cldr-compiler/package.json";
 
 // Each language's locale data (`data/<language>/all`, every section and region) is its own
 // chunk, fetched the first time a locale of that language is chosen. The data comes from the
@@ -23,8 +22,11 @@ const data = import.meta.glob<DataPart>(
 	},
 );
 
+// Set in vite.config.ts from the compiler's cldrversion.
+declare const __CLDR_VERSION__: string;
+
 /** The CLDR release the locale data is built from. */
-export const cldrDataVersion: string = compiler.cldrversion;
+export const cldrDataVersion: string = __CLDR_VERSION__;
 
 const framework = createFramework({});
 

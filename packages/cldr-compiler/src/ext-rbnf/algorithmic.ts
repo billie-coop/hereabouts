@@ -1,8 +1,8 @@
-import type { Decimal } from "../../../hereabouts/src/decimal";
+import type { Decimal } from "@billie-coop/hereabouts/decimal";
 import {
 	getPluralRules,
 	type PluralRules,
-} from "../../../hereabouts/src/plurals";
+} from "@billie-coop/hereabouts/plurals";
 import { algorithmicNumbering } from "./autogen.names";
 import { rbnfRulesets } from "./autogen.rbnf";
 import {

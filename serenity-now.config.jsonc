@@ -16,6 +16,10 @@
 		// The docs site.
 		"apps/*": { "type": "app" },
 	},
+	// The library's build and lint tsconfigs keep options TypeScript 7 (which
+	// serenity-now reads tsconfig files with) removed: target es5 and
+	// moduleResolution node10. Only their own scripts use them.
+	"excludePatterns": ["tsconfig.build.json", "tsconfig.lint.json"],
 	"formatCommand": "vp fmt",
 	"syncCommand": "bun run sync",
 }

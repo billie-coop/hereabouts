@@ -6,7 +6,7 @@ import {
 	decimalMovePoint,
 	decimalScale,
 	decimalToString,
-} from "../../../../../hereabouts/src/decimal";
+} from "@billie-coop/hereabouts/decimal";
 import { Code, formatSource, HEADER } from "./util";
 
 const generate = (sample: string): string[] => {

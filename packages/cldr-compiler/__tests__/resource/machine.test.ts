@@ -9,7 +9,7 @@ import {
 	scope,
 	scopemap,
 	vector,
-} from "../../../hereabouts/src/core";
+} from "@billie-coop/hereabouts";
 
 import { type Encoder, EncoderMachine } from "../../src/resource/machine";
 import { ResourcePack } from "../../src/resource/pack";

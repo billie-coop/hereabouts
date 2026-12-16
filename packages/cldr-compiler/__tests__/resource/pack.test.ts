@@ -1,4 +1,4 @@
-import { resolveLanguageTag } from "../../../hereabouts/src/core";
+import { resolveLanguageTag } from "@billie-coop/hereabouts";
 import { ResourcePack } from "../../src/resource/pack";
 
 const parseLocale = (id: string) => ({ id, tag: resolveLanguageTag(id) });

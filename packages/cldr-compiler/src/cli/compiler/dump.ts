@@ -2,20 +2,15 @@ import * as fs from "fs";
 import type * as yargs from "yargs";
 import {
 	buildOrigin,
+	checksumIndices,
+	cldrVersion,
+	createFramework,
 	isDigitsArrow,
 	isFieldArrow,
 	isScopeArrow,
 	isVectorArrow,
-	type Origin,
-} from "../../../../hereabouts/src/core";
-import { buildSchema as buildSchemaTree } from "../../../../hereabouts/src/core/internals/schema";
-import { checksumIndices } from "../../../../hereabouts/src/core/resource/checksum";
-import { VERSION } from "../../../../hereabouts/src/core/utils/version";
-import type { Schema } from "../../../../hereabouts/src/types";
+} from "@billie-coop/hereabouts";
 import * as CONFIG from "./config.json";
-
-export const buildSchema = (origin: Origin, debug: boolean = false): Schema =>
-	buildSchemaTree(origin, debug);
 
 type Entry = [number, string, number, number] | [number, string];
 
@@ -81,10 +76,12 @@ interface DumpArgs {
 export const runDump = (argv: yargs.ArgumentsCamelCase<DumpArgs>) => {
 	const data = JSON.parse(fs.readFileSync(argv.pack).toString("utf-8"));
 	const origin = buildOrigin(JSON.parse(JSON.stringify(CONFIG)));
-	const ck = checksumIndices(VERSION, origin.indices);
+	const ck = checksumIndices(cldrVersion(), origin.indices);
 	console.log(`Checksum ${ck}`);
 
-	const schema = buildSchemaTree(origin, false);
+	// The library's schema, built from its config (src/config.ts, which the
+	// generator writes from config.json).
+	const schema = createFramework({}).schema;
 
 	const opts = { verbose: false, indices: argv.indices };
 	Object.keys(data.scripts).forEach((name) => {
