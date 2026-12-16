@@ -43,6 +43,11 @@ jobs:
       - name: Check (vp check)
         run: bun run check
 
+      # After the build: the ./data/* and ./locale-json/* exports name the
+      # built locale data.
+      - name: Workspace dependencies and references (serenity-now)
+        run: bun run sync:check
+
       - name: Type check
         run: bun run typecheck
 

@@ -1,0 +1,28 @@
+// Compiler options shared by the packages' tsconfig files. The root
+// tsconfig.json only lists the projects (serenity-now keeps that list).
+// serenity-now reads tsconfig files with TypeScript 7, which removed target
+// es5, moduleResolution node and baseUrl; packages/hereabouts builds with
+// target es5 from its tsconfig.build.json.
+{
+	"compilerOptions": {
+		"target": "es2015",
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"lib": ["es6", "dom"],
+		"declaration": true,
+		"removeComments": false,
+		"sourceMap": true,
+		"inlineSources": true,
+		"strict": true,
+		"importHelpers": true,
+		"skipLibCheck": true,
+		"strictNullChecks": true,
+		"noImplicitReturns": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"noFallthroughCasesInSwitch": false,
+		"esModuleInterop": true,
+		"resolveJsonModule": true,
+		"types": ["vitest/globals", "node"]
+	}
+}

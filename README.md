@@ -624,6 +624,7 @@ scripts; the tests and the build run on Node.
 bun install
 bun run build       # the library (dist/esm, dist/types, dist/cjs), then the locale data
 bun run check       # vp check (Oxlint and Oxfmt)
+bun run sync        # serenity-now: workspace dependencies and tsconfig references follow the imports (sync:check to check)
 bun run typecheck   # TypeScript
 bun run test        # vp test (Vitest)
 bun run test:zig    # the Zig package's tests (zig build test)

@@ -10,13 +10,19 @@ const ROOT = join(__dirname, "..", "..");
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 const load = createRequire(join(ROOT, "package.json"));
 
-type Conditions = { types: string; module: string; default: string };
-// The code entries. The `./data/*` pattern (locale data modules) is checked below.
+type Conditions = {
+	"@billie-coop/source": string;
+	types: string;
+	module: string;
+	default: string;
+};
+// The code entries, the ones with types. The `./data/*` pattern (locale data
+// modules) is checked below; `./locale-json/*` and `./package.json` aren't code.
 const entries = Object.entries(
-	pkg.exports as Record<string, Conditions | string>,
+	pkg.exports as Record<string, Partial<Conditions> | string>,
 ).filter(
 	(e): e is [string, Conditions] =>
-		typeof e[1] === "object" && !e[0].includes("*"),
+		typeof e[1] === "object" && "types" in e[1] && !e[0].includes("*"),
 );
 const subpaths = entries.map(([key]) => key).filter((key) => key !== ".");
 

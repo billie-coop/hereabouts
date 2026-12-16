@@ -1,0 +1,21 @@
+{
+	// serenity-now keeps each workspace's package.json dependencies, tsconfig
+	// paths and references, and the root tsconfig.json's project list, in sync
+	// with the imports: run `bun run sync` after changing imports.
+	// https://billie-coop.github.io/serenity-now/
+	// It covers the JS/TS workspaces only: not the Zig package or placeholders/.
+	"workspaceTypes": {
+		// Published to npm. Each export names its source with the
+		// @billie-coop/source condition; the exports for the built locale data
+		// and package.json name the same files.
+		"packages/hereabouts": { "type": "shared-package", "published": true },
+		// The build-time CLDR compiler: private, and run through its bin rather
+		// than imported, so it's an app (as a shared package, health would
+		// report it unused).
+		"packages/cldr-compiler": { "type": "app", "subType": "other" },
+		// The docs site.
+		"apps/*": { "type": "app" },
+	},
+	"formatCommand": "vp fmt",
+	"syncCommand": "bun run sync",
+}

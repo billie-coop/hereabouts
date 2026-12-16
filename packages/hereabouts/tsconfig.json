@@ -1,7 +1,8 @@
 {
-	"extends": "../../tsconfig.json",
+	"extends": "../../tsconfig.options.json",
 	"compilerOptions": {
-		"module": "esnext",
+		// The website references this project.
+		"composite": true,
 		"rootDir": "src",
 		"outDir": "dist/esm",
 		"declarationDir": "dist/types",

@@ -2,7 +2,8 @@
 # Save exact versions, and only install releases at least 14 days old.
 exact = true
 minimumReleaseAge = 1209600
-# charlotte, the release tool, is our own package, so it may be newer.
-minimumReleaseAgeExcludes = ["@billie-coop/charlotte"]
+# charlotte (the release tool) and serenity-now (workspace dependencies and
+# references) are our own packages, so they may be newer.
+minimumReleaseAgeExcludes = ["@billie-coop/charlotte", "@billie-coop/serenity-now"]
 # One node_modules at the root, as Yarn's node-modules linker had it.
 linker = "hoisted"
