@@ -1,4 +1,4 @@
-import type { Day, DayDuration, DayUnit } from './types';
+import type { Day, DayDuration, DayUnit } from "./types";
 
 /**
  * Days are stored as their year, month and day, so they read well in logs and JSON. Arithmetic
@@ -10,7 +10,7 @@ import type { Day, DayDuration, DayUnit } from './types';
 const MAX_EPOCH_DAY = 100000000;
 
 const isInt = (n: unknown): n is number =>
-  typeof n === 'number' && isFinite(n) && Math.floor(n) === n;
+	typeof n === "number" && isFinite(n) && Math.floor(n) === n;
 
 const floorDiv = (a: number, b: number): number => Math.floor(a / b);
 
@@ -20,7 +20,7 @@ const floorDiv = (a: number, b: number): number => Math.floor(a / b);
  * @public
  */
 export const isLeapYear = (year: number): boolean =>
-  (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+	(year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
 
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -30,61 +30,62 @@ const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
  * @public
  */
 export const daysInMonth = (year: number, month: number): number =>
-  month === 2 && isLeapYear(year) ? 29 : MONTH_DAYS[month - 1];
+	month === 2 && isLeapYear(year) ? 29 : MONTH_DAYS[month - 1];
 
 // Days since 1970-01-01 for a valid year, month and day (Howard Hinnant's days_from_civil).
 const toEpochDay = (y: number, m: number, d: number): number => {
-  y -= m <= 2 ? 1 : 0;
-  const era = floorDiv(y, 400);
-  const yoe = y - era * 400;
-  const doy = floorDiv(153 * (m > 2 ? m - 3 : m + 9) + 2, 5) + d - 1;
-  const doe = yoe * 365 + floorDiv(yoe, 4) - floorDiv(yoe, 100) + doy;
-  return era * 146097 + doe - 719468;
+	y -= m <= 2 ? 1 : 0;
+	const era = floorDiv(y, 400);
+	const yoe = y - era * 400;
+	const doy = floorDiv(153 * (m > 2 ? m - 3 : m + 9) + 2, 5) + d - 1;
+	const doe = yoe * 365 + floorDiv(yoe, 4) - floorDiv(yoe, 100) + doy;
+	return era * 146097 + doe - 719468;
 };
 
 // Year, month and day for a day number (Howard Hinnant's civil_from_days).
 const fromEpochDay = (z: number): Day => {
-  z += 719468;
-  const era = floorDiv(z, 146097);
-  const doe = z - era * 146097;
-  const yoe = floorDiv(
-    doe - floorDiv(doe, 1460) + floorDiv(doe, 36524) - floorDiv(doe, 146096),
-    365,
-  );
-  const doy = doe - (365 * yoe + floorDiv(yoe, 4) - floorDiv(yoe, 100));
-  const mp = floorDiv(5 * doy + 2, 153);
-  const day = doy - floorDiv(153 * mp + 2, 5) + 1;
-  const month = mp < 10 ? mp + 3 : mp - 9;
-  return { year: yoe + era * 400 + (month <= 2 ? 1 : 0), month, day };
+	z += 719468;
+	const era = floorDiv(z, 146097);
+	const doe = z - era * 146097;
+	const yoe = floorDiv(
+		doe - floorDiv(doe, 1460) + floorDiv(doe, 36524) - floorDiv(doe, 146096),
+		365,
+	);
+	const doy = doe - (365 * yoe + floorDiv(yoe, 4) - floorDiv(yoe, 100));
+	const mp = floorDiv(5 * doy + 2, 153);
+	const day = doy - floorDiv(153 * mp + 2, 5) + 1;
+	const month = mp < 10 ? mp + 3 : mp - 9;
+	return { year: yoe + era * 400 + (month <= 2 ? 1 : 0), month, day };
 };
 
-const inRange = (n: number): boolean => n >= -MAX_EPOCH_DAY && n <= MAX_EPOCH_DAY;
+const inRange = (n: number): boolean =>
+	n >= -MAX_EPOCH_DAY && n <= MAX_EPOCH_DAY;
 
 const valid = (year: number, month: number, d: number): boolean =>
-  isInt(year) &&
-  isInt(month) &&
-  isInt(d) &&
-  month >= 1 &&
-  month <= 12 &&
-  d >= 1 &&
-  d <= daysInMonth(year, month) &&
-  inRange(toEpochDay(year, month, d));
+	isInt(year) &&
+	isInt(month) &&
+	isInt(d) &&
+	month >= 1 &&
+	month <= 12 &&
+	d >= 1 &&
+	d <= daysInMonth(year, month) &&
+	inRange(toEpochDay(year, month, d));
 
 const checked = (n: number): Day => {
-  if (!inRange(n)) {
-    throw new RangeError(`Day out of range: ${n} days from 1970-01-01`);
-  }
-  return fromEpochDay(n);
+	if (!inRange(n)) {
+		throw new RangeError(`Day out of range: ${n} days from 1970-01-01`);
+	}
+	return fromEpochDay(n);
 };
 
 const invalid = (d: unknown): RangeError => {
-  let shown: string;
-  try {
-    shown = JSON.stringify(d);
-  } catch {
-    shown = String(d);
-  }
-  return new RangeError(`Invalid day: ${shown}`);
+	let shown: string;
+	try {
+		shown = JSON.stringify(d);
+	} catch {
+		shown = String(d);
+	}
+	return new RangeError(`Invalid day: ${shown}`);
 };
 
 /**
@@ -93,10 +94,10 @@ const invalid = (d: unknown): RangeError => {
  * loudly instead of rolling over.
  */
 const epochOf = (d: Day): number => {
-  if (typeof d !== 'object' || d === null || !valid(d.year, d.month, d.day)) {
-    throw invalid(d);
-  }
-  return toEpochDay(d.year, d.month, d.day);
+	if (typeof d !== "object" || d === null || !valid(d.year, d.month, d.day)) {
+		throw invalid(d);
+	}
+	return toEpochDay(d.year, d.month, d.day);
 };
 
 /**
@@ -106,10 +107,10 @@ const epochOf = (d: Day): number => {
  * @public
  */
 export const day = (year: number, month: number, dayOfMonth: number): Day => {
-  if (!valid(year, month, dayOfMonth)) {
-    throw new RangeError(`Invalid day: ${year}-${month}-${dayOfMonth}`);
-  }
-  return { year, month, day: dayOfMonth };
+	if (!valid(year, month, dayOfMonth)) {
+		throw new RangeError(`Invalid day: ${year}-${month}-${dayOfMonth}`);
+	}
+	return { year, month, day: dayOfMonth };
 };
 
 /**
@@ -119,8 +120,8 @@ export const day = (year: number, month: number, dayOfMonth: number): Day => {
  * @public
  */
 export const isDay = (v: unknown): v is Day => {
-  const d = v as Day;
-  return typeof d === 'object' && d !== null && valid(d.year, d.month, d.day);
+	const d = v as Day;
+	return typeof d === "object" && d !== null && valid(d.year, d.month, d.day);
 };
 
 /**
@@ -136,18 +137,18 @@ export const dayToEpochDay = (d: Day): number => epochOf(d);
  * @public
  */
 export const dayFromEpochDay = (n: number): Day => {
-  if (!isInt(n)) {
-    throw new RangeError(`Day number must be an integer: ${n}`);
-  }
-  return checked(n);
+	if (!isInt(n)) {
+		throw new RangeError(`Day number must be an integer: ${n}`);
+	}
+	return checked(n);
 };
 
 const pad = (n: number, w: number): string => {
-  let s = String(n);
-  while (s.length < w) {
-    s = '0' + s;
-  }
-  return s;
+	let s = String(n);
+	while (s.length < w) {
+		s = "0" + s;
+	}
+	return s;
 };
 
 const DAY_RE = /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})$/;
@@ -160,14 +161,14 @@ const DAY_RE = /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})$/;
  * @public
  */
 export const dayParse = (s: string): Day | undefined => {
-  const m = typeof s === 'string' ? DAY_RE.exec(s) : null;
-  if (!m || m[1] === '-000000') {
-    return undefined;
-  }
-  const year = Number(m[1]);
-  const month = Number(m[2]);
-  const d = Number(m[3]);
-  return valid(year, month, d) ? { year, month, day: d } : undefined;
+	const m = typeof s === "string" ? DAY_RE.exec(s) : null;
+	if (!m || m[1] === "-000000") {
+		return undefined;
+	}
+	const year = Number(m[1]);
+	const month = Number(m[2]);
+	const d = Number(m[3]);
+	return valid(year, month, d) ? { year, month, day: d } : undefined;
 };
 
 /**
@@ -176,11 +177,11 @@ export const dayParse = (s: string): Day | undefined => {
  * @public
  */
 export const dayFromString = (s: string): Day => {
-  const d = dayParse(s);
-  if (!d) {
-    throw new RangeError(`Invalid day: ${JSON.stringify(s)}`);
-  }
-  return d;
+	const d = dayParse(s);
+	if (!d) {
+		throw new RangeError(`Invalid day: ${JSON.stringify(s)}`);
+	}
+	return d;
 };
 
 /**
@@ -189,10 +190,11 @@ export const dayFromString = (s: string): Day => {
  * @public
  */
 export const dayToString = (d: Day): string => {
-  epochOf(d);
-  const y = d.year;
-  const year = y >= 0 && y <= 9999 ? pad(y, 4) : (y < 0 ? '-' : '+') + pad(Math.abs(y), 6);
-  return `${year}-${pad(d.month, 2)}-${pad(d.day, 2)}`;
+	epochOf(d);
+	const y = d.year;
+	const year =
+		y >= 0 && y <= 9999 ? pad(y, 4) : (y < 0 ? "-" : "+") + pad(Math.abs(y), 6);
+	return `${year}-${pad(d.month, 2)}-${pad(d.day, 2)}`;
 };
 
 /**
@@ -201,26 +203,26 @@ export const dayToString = (d: Day): string => {
  * intermediate value outside the supported range never throws by itself.
  */
 const addEpoch = (d: Day, months: number, days: number): number => {
-  let y = d.year;
-  let m = d.month;
-  let dd = d.day;
-  if (months) {
-    const total = y * 12 + (m - 1) + months;
-    y = floorDiv(total, 12);
-    m = total - y * 12 + 1;
-    dd = Math.min(dd, daysInMonth(y, m));
-  }
-  return toEpochDay(y, m, dd) + days;
+	let y = d.year;
+	let m = d.month;
+	let dd = d.day;
+	if (months) {
+		const total = y * 12 + (m - 1) + months;
+		y = floorDiv(total, 12);
+		m = total - y * 12 + 1;
+		dd = Math.min(dd, daysInMonth(y, m));
+	}
+	return toEpochDay(y, m, dd) + days;
 };
 
 const intOf = (n: number | undefined, name: string): number => {
-  if (n === undefined) {
-    return 0;
-  }
-  if (!isInt(n)) {
-    throw new RangeError(`Duration ${name} must be an integer: ${n}`);
-  }
-  return n;
+	if (n === undefined) {
+		return 0;
+	}
+	if (!isInt(n)) {
+		throw new RangeError(`Duration ${name} must be an integer: ${n}`);
+	}
+	return n;
 };
 
 /**
@@ -231,10 +233,12 @@ const intOf = (n: number | undefined, name: string): number => {
  * @public
  */
 export const dayAdd = (d: Day, duration: DayDuration): Day => {
-  epochOf(d);
-  const months = intOf(duration.years, 'years') * 12 + intOf(duration.months, 'months');
-  const days = intOf(duration.weeks, 'weeks') * 7 + intOf(duration.days, 'days');
-  return months || days ? checked(addEpoch(d, months, days)) : d;
+	epochOf(d);
+	const months =
+		intOf(duration.years, "years") * 12 + intOf(duration.months, "months");
+	const days =
+		intOf(duration.weeks, "weeks") * 7 + intOf(duration.days, "days");
+	return months || days ? checked(addEpoch(d, months, days)) : d;
 };
 
 /**
@@ -243,12 +247,12 @@ export const dayAdd = (d: Day, duration: DayDuration): Day => {
  * @public
  */
 export const daySubtract = (d: Day, duration: DayDuration): Day =>
-  dayAdd(d, {
-    years: -intOf(duration.years, 'years'),
-    months: -intOf(duration.months, 'months'),
-    weeks: -intOf(duration.weeks, 'weeks'),
-    days: -intOf(duration.days, 'days'),
-  });
+	dayAdd(d, {
+		years: -intOf(duration.years, "years"),
+		months: -intOf(duration.months, "months"),
+		weeks: -intOf(duration.weeks, "weeks"),
+		days: -intOf(duration.days, "days"),
+	});
 
 /**
  * Compare two days: -1 if `a` is before `b`, 0 if they are the same day, 1 if after. Works as a
@@ -257,8 +261,8 @@ export const daySubtract = (d: Day, duration: DayDuration): Day =>
  * @public
  */
 export const dayCompare = (a: Day, b: Day): number => {
-  const c = epochOf(a) - epochOf(b);
-  return c < 0 ? -1 : c > 0 ? 1 : 0;
+	const c = epochOf(a) - epochOf(b);
+	return c < 0 ? -1 : c > 0 ? 1 : 0;
 };
 
 /**
@@ -296,35 +300,39 @@ export const dayIsAfter = (a: Day, b: Day): boolean => dayCompare(a, b) > 0;
  *
  * @public
  */
-export const dayUntil = (from: Day, to: Day, unit: DayUnit = 'days'): number => {
-  const a = epochOf(from);
-  const b = epochOf(to);
-  switch (unit) {
-    case 'weeks': {
-      const n = b - a;
-      return n < 0 ? Math.ceil(n / 7) : Math.floor(n / 7);
-    }
-    case 'months':
-    case 'years': {
-      const sign = b > a ? 1 : b < a ? -1 : 0;
-      if (sign === 0) {
-        return 0;
-      }
-      // Start from the difference in calendar months, then step back while adding that many
-      // months to `from` passes `to` (at most once, because of end-of-month clamping).
-      let m = (to.year - from.year) * 12 + (to.month - from.month);
-      if (unit === 'years') {
-        m -= m % 12;
-      }
-      const step = unit === 'years' ? 12 : 1;
-      while (m !== 0 && (addEpoch(from, m, 0) - b) * sign > 0) {
-        m -= sign * step;
-      }
-      return unit === 'years' ? m / 12 : m;
-    }
-    default:
-      return b - a;
-  }
+export const dayUntil = (
+	from: Day,
+	to: Day,
+	unit: DayUnit = "days",
+): number => {
+	const a = epochOf(from);
+	const b = epochOf(to);
+	switch (unit) {
+		case "weeks": {
+			const n = b - a;
+			return n < 0 ? Math.ceil(n / 7) : Math.floor(n / 7);
+		}
+		case "months":
+		case "years": {
+			const sign = b > a ? 1 : b < a ? -1 : 0;
+			if (sign === 0) {
+				return 0;
+			}
+			// Start from the difference in calendar months, then step back while adding that many
+			// months to `from` passes `to` (at most once, because of end-of-month clamping).
+			let m = (to.year - from.year) * 12 + (to.month - from.month);
+			if (unit === "years") {
+				m -= m % 12;
+			}
+			const step = unit === "years" ? 12 : 1;
+			while (m !== 0 && (addEpoch(from, m, 0) - b) * sign > 0) {
+				m -= sign * step;
+			}
+			return unit === "years" ? m / 12 : m;
+		}
+		default:
+			return b - a;
+	}
 };
 
 /**
@@ -335,9 +343,9 @@ export const dayUntil = (from: Day, to: Day, unit: DayUnit = 'days'): number => 
  * @public
  */
 export const dayOfWeek = (d: Day): number => {
-  // 1970-01-01 was a Thursday (5).
-  const n = (epochOf(d) + 4) % 7;
-  return (n < 0 ? n + 7 : n) + 1;
+	// 1970-01-01 was a Thursday (5).
+	const n = (epochOf(d) + 4) % 7;
+	return (n < 0 ? n + 7 : n) + 1;
 };
 
 /**
@@ -345,7 +353,8 @@ export const dayOfWeek = (d: Day): number => {
  *
  * @public
  */
-export const dayOfYear = (d: Day): number => epochOf(d) - toEpochDay(d.year, 1, 1) + 1;
+export const dayOfYear = (d: Day): number =>
+	epochOf(d) - toEpochDay(d.year, 1, 1) + 1;
 
 /**
  * Number of days in the day's month.
@@ -353,8 +362,8 @@ export const dayOfYear = (d: Day): number => epochOf(d) - toEpochDay(d.year, 1, 
  * @public
  */
 export const dayDaysInMonth = (d: Day): number => {
-  epochOf(d);
-  return daysInMonth(d.year, d.month);
+	epochOf(d);
+	return daysInMonth(d.year, d.month);
 };
 
 /**
@@ -363,14 +372,16 @@ export const dayDaysInMonth = (d: Day): number => {
  * @public
  */
 export const dayIsLeapYear = (d: Day): boolean => {
-  epochOf(d);
-  return isLeapYear(d.year);
+	epochOf(d);
+	return isLeapYear(d.year);
 };
 
 const checkFirstDay = (firstDay: number): void => {
-  if (!isInt(firstDay) || firstDay < 1 || firstDay > 7) {
-    throw new RangeError(`First day of week must be 1 (Sunday) through 7 (Saturday): ${firstDay}`);
-  }
+	if (!isInt(firstDay) || firstDay < 1 || firstDay > 7) {
+		throw new RangeError(
+			`First day of week must be 1 (Sunday) through 7 (Saturday): ${firstDay}`,
+		);
+	}
 };
 
 /**
@@ -380,9 +391,9 @@ const checkFirstDay = (firstDay: number): void => {
  * @public
  */
 export const dayStartOfWeek = (d: Day, firstDay: number): Day => {
-  checkFirstDay(firstDay);
-  const back = (dayOfWeek(d) - firstDay + 7) % 7;
-  return back ? checked(epochOf(d) - back) : d;
+	checkFirstDay(firstDay);
+	const back = (dayOfWeek(d) - firstDay + 7) % 7;
+	return back ? checked(epochOf(d) - back) : d;
 };
 
 /**
@@ -391,16 +402,16 @@ export const dayStartOfWeek = (d: Day, firstDay: number): Day => {
  * @public
  */
 export const dayEndOfWeek = (d: Day, firstDay: number): Day =>
-  checked(epochOf(dayStartOfWeek(d, firstDay)) + 6);
+	checked(epochOf(dayStartOfWeek(d, firstDay)) + 6);
 
 /**
  * The first day of the day's month or year.
  *
  * @public
  */
-export const dayStartOf = (d: Day, unit: 'month' | 'year'): Day => {
-  epochOf(d);
-  return unit === 'year' ? day(d.year, 1, 1) : day(d.year, d.month, 1);
+export const dayStartOf = (d: Day, unit: "month" | "year"): Day => {
+	epochOf(d);
+	return unit === "year" ? day(d.year, 1, 1) : day(d.year, d.month, 1);
 };
 
 /**
@@ -408,9 +419,11 @@ export const dayStartOf = (d: Day, unit: 'month' | 'year'): Day => {
  *
  * @public
  */
-export const dayEndOf = (d: Day, unit: 'month' | 'year'): Day => {
-  epochOf(d);
-  return unit === 'year' ? day(d.year, 12, 31) : day(d.year, d.month, daysInMonth(d.year, d.month));
+export const dayEndOf = (d: Day, unit: "month" | "year"): Day => {
+	epochOf(d);
+	return unit === "year"
+		? day(d.year, 12, 31)
+		: day(d.year, d.month, daysInMonth(d.year, d.month));
 };
 
 /**
@@ -424,28 +437,32 @@ export const dayEndOf = (d: Day, unit: 'month' | 'year'): Day => {
  *
  * @public
  */
-export const dayRange = (start: Day, end: Day, step: DayDuration = { days: 1 }): Day[] => {
-  epochOf(start);
-  const last = epochOf(end);
-  const months = intOf(step.years, 'years') * 12 + intOf(step.months, 'months');
-  const days = intOf(step.weeks, 'weeks') * 7 + intOf(step.days, 'days');
-  if (
-    !isFinite(months) ||
-    !isFinite(days) ||
-    months < 0 ||
-    days < 0 ||
-    (months === 0 && days === 0)
-  ) {
-    throw new RangeError('Range step must be positive');
-  }
-  const r: Day[] = [];
-  for (let i = 0; ; i++) {
-    // Between start and end, so always in range; the first one past the end is never built.
-    // A step too big to represent ends the range like any step past the end.
-    const n = addEpoch(start, months ? months * i : 0, days ? days * i : 0);
-    if (!(n <= last)) {
-      return r;
-    }
-    r.push(fromEpochDay(n));
-  }
+export const dayRange = (
+	start: Day,
+	end: Day,
+	step: DayDuration = { days: 1 },
+): Day[] => {
+	epochOf(start);
+	const last = epochOf(end);
+	const months = intOf(step.years, "years") * 12 + intOf(step.months, "months");
+	const days = intOf(step.weeks, "weeks") * 7 + intOf(step.days, "days");
+	if (
+		!isFinite(months) ||
+		!isFinite(days) ||
+		months < 0 ||
+		days < 0 ||
+		(months === 0 && days === 0)
+	) {
+		throw new RangeError("Range step must be positive");
+	}
+	const r: Day[] = [];
+	for (let i = 0; ; i++) {
+		// Between start and end, so always in range; the first one past the end is never built.
+		// A step too big to represent ends the range like any step past the end.
+		const n = addEpoch(start, months ? months * i : 0, days ? days * i : 0);
+		if (!(n <= last)) {
+			return r;
+		}
+		r.push(fromEpochDay(n));
+	}
 };

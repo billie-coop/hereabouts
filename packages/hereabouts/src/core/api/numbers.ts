@@ -1,37 +1,39 @@
 import {
-  type Decimal,
-  type DecimalArg,
-  decimal,
-  decimalIsInfinity,
-  decimalIsNaN,
-  type Part,
-} from '../../decimal';
-import { pluralCardinal, pluralOrdinal } from '../../plurals';
-import type { ContextType, CurrencyType, PluralType } from '../../types';
-import type { CurrencyDisplayNameOptions } from '../common/general';
+	type Decimal,
+	type DecimalArg,
+	decimal,
+	decimalIsInfinity,
+	decimalIsNaN,
+	type Part,
+} from "../../decimal";
+import { pluralCardinal, pluralOrdinal } from "../../plurals";
+import type { ContextType, CurrencyType, PluralType } from "../../types";
+import type { CurrencyDisplayNameOptions } from "../common/general";
 import type {
-  CurrencyFormatOptions,
-  CurrencySymbolWidthType,
-  DecimalAdjustOptions,
-  DecimalFormatOptions,
-} from '../common/numbers';
-import type { NumberParams } from '../common/private';
-import { contextTransform } from '../internals/general/internal';
-import type { NumberRenderer } from '../internals/internals';
+	CurrencyFormatOptions,
+	CurrencySymbolWidthType,
+	DecimalAdjustOptions,
+	DecimalFormatOptions,
+} from "../common/numbers";
+import type { NumberParams } from "../common/private";
+import { contextTransform } from "../internals/general/internal";
+import type { NumberRenderer } from "../internals/internals";
 import {
-  adjustNumber,
-  currencyDisplayName,
-  currencyPluralName,
-  currencySymbol,
-  renderCurrency,
-  renderDecimal,
-} from '../internals/numbers/internal';
-import { partsRenderer, stringRenderer } from '../internals/numbers/render';
-import type { LocaleData } from '../locale-data';
-import { getContextTransformInfo } from './private/api';
-import { getNumberParams } from './private/numbers';
+	adjustNumber,
+	currencyDisplayName,
+	currencyPluralName,
+	currencySymbol,
+	renderCurrency,
+	renderDecimal,
+} from "../internals/numbers/internal";
+import { partsRenderer, stringRenderer } from "../internals/numbers/render";
+import type { LocaleData } from "../locale-data";
+import { getContextTransformInfo } from "./private/api";
+import { getNumberParams } from "./private/numbers";
 
-const DEFAULT_CURRENCY_OPTIONS: CurrencyDisplayNameOptions = { context: 'begin-sentence' };
+const DEFAULT_CURRENCY_OPTIONS: CurrencyDisplayNameOptions = {
+	context: "begin-sentence",
+};
 
 /**
  * Adjust a decimal number using the given options.
@@ -39,9 +41,9 @@ const DEFAULT_CURRENCY_OPTIONS: CurrencyDisplayNameOptions = { context: 'begin-s
  * @public
  */
 export const adjustDecimal = (
-  _data: LocaleData,
-  n: DecimalArg,
-  opts?: DecimalAdjustOptions,
+	_data: LocaleData,
+	n: DecimalArg,
+	opts?: DecimalAdjustOptions,
 ): Decimal => adjustNumber(decimal(n), opts);
 
 /**
@@ -50,10 +52,10 @@ export const adjustDecimal = (
  * @public
  */
 export const getCurrencySymbol = (
-  data: LocaleData,
-  code: CurrencyType,
-  width?: CurrencySymbolWidthType,
-): string => currencySymbol(data, code, width === 'narrow' ? 'narrow' : 'none');
+	data: LocaleData,
+	code: CurrencyType,
+	width?: CurrencySymbolWidthType,
+): string => currencySymbol(data, code, width === "narrow" ? "narrow" : "none");
 
 /**
  * Get the display name of a currency.
@@ -61,12 +63,17 @@ export const getCurrencySymbol = (
  * @public
  */
 export const getCurrencyDisplayName = (
-  data: LocaleData,
-  code: CurrencyType,
-  opts: CurrencyDisplayNameOptions = DEFAULT_CURRENCY_OPTIONS,
+	data: LocaleData,
+	code: CurrencyType,
+	opts: CurrencyDisplayNameOptions = DEFAULT_CURRENCY_OPTIONS,
 ): string => {
-  const name = currencyDisplayName(data, code);
-  return contextTransform(name, getContextTransformInfo(data), _ctx(opts), 'currencyName');
+	const name = currencyDisplayName(data, code);
+	return contextTransform(
+		name,
+		getContextTransformInfo(data),
+		_ctx(opts),
+		"currencyName",
+	);
 };
 
 /**
@@ -75,14 +82,19 @@ export const getCurrencyDisplayName = (
  * @public
  */
 export const getCurrencyPluralName = (
-  data: LocaleData,
-  n: DecimalArg,
-  code: string,
-  opts: CurrencyDisplayNameOptions = DEFAULT_CURRENCY_OPTIONS,
+	data: LocaleData,
+	n: DecimalArg,
+	code: string,
+	opts: CurrencyDisplayNameOptions = DEFAULT_CURRENCY_OPTIONS,
 ): string => {
-  const plural = getPluralCardinal(data, n);
-  const name = currencyPluralName(data, code, plural as PluralType);
-  return contextTransform(name, getContextTransformInfo(data), _ctx(opts), 'currencyName');
+	const plural = getPluralCardinal(data, n);
+	const name = currencyPluralName(data, code, plural as PluralType);
+	return contextTransform(
+		name,
+		getContextTransformInfo(data),
+		_ctx(opts),
+		"currencyName",
+	);
 };
 
 /**
@@ -91,12 +103,12 @@ export const getCurrencyPluralName = (
  * @public
  */
 export const getPluralCardinal = (
-  data: LocaleData,
-  n: DecimalArg,
-  options?: DecimalAdjustOptions,
+	data: LocaleData,
+	n: DecimalArg,
+	options?: DecimalAdjustOptions,
 ): string => {
-  const d = options ? adjustDecimal(data, n, options) : decimal(n);
-  return pluralCardinal(data.plurals, d);
+	const d = options ? adjustDecimal(data, n, options) : decimal(n);
+	return pluralCardinal(data.plurals, d);
 };
 
 /**
@@ -105,12 +117,12 @@ export const getPluralCardinal = (
  * @public
  */
 export const getPluralOrdinal = (
-  data: LocaleData,
-  n: DecimalArg,
-  options?: DecimalAdjustOptions,
+	data: LocaleData,
+	n: DecimalArg,
+	options?: DecimalAdjustOptions,
 ): string => {
-  const d = options ? adjustDecimal(data, n, options) : decimal(n);
-  return pluralOrdinal(data.plurals, d);
+	const d = options ? adjustDecimal(data, n, options) : decimal(n);
+	return pluralOrdinal(data.plurals, d);
 };
 
 /**
@@ -119,13 +131,13 @@ export const getPluralOrdinal = (
  * @public
  */
 export const formatDecimal = (
-  data: LocaleData,
-  n: DecimalArg,
-  options?: DecimalFormatOptions,
+	data: LocaleData,
+	n: DecimalArg,
+	options?: DecimalFormatOptions,
 ): string => {
-  options = options || {};
-  const params = getNumberParams(data, options.nu);
-  return formatDecimalImpl(data, stringRenderer(params), params, n, options);
+	options = options || {};
+	const params = getNumberParams(data, options.nu);
+	return formatDecimalImpl(data, stringRenderer(params), params, n, options);
 };
 
 /**
@@ -134,13 +146,13 @@ export const formatDecimal = (
  * @public
  */
 export const formatDecimalToParts = (
-  data: LocaleData,
-  n: DecimalArg,
-  options?: DecimalFormatOptions,
+	data: LocaleData,
+	n: DecimalArg,
+	options?: DecimalFormatOptions,
 ): Part[] => {
-  options = options || {};
-  const params = getNumberParams(data, options.nu);
-  return formatDecimalImpl(data, partsRenderer(params), params, n, options);
+	options = options || {};
+	const params = getNumberParams(data, options.nu);
+	return formatDecimalImpl(data, partsRenderer(params), params, n, options);
 };
 
 /**
@@ -149,14 +161,21 @@ export const formatDecimalToParts = (
  * @public
  */
 export const formatCurrency = (
-  data: LocaleData,
-  n: DecimalArg,
-  code: CurrencyType,
-  options?: CurrencyFormatOptions,
+	data: LocaleData,
+	n: DecimalArg,
+	code: CurrencyType,
+	options?: CurrencyFormatOptions,
 ): string => {
-  options = options || {};
-  const params = getNumberParams(data, options.nu, 'finance');
-  return formatCurrencyImpl(data, stringRenderer(params), params, n, code, options);
+	options = options || {};
+	const params = getNumberParams(data, options.nu, "finance");
+	return formatCurrencyImpl(
+		data,
+		stringRenderer(params),
+		params,
+		n,
+		code,
+		options,
+	);
 };
 
 /**
@@ -165,84 +184,92 @@ export const formatCurrency = (
  * @public
  */
 export const formatCurrencyToParts = (
-  data: LocaleData,
-  n: DecimalArg,
-  code: CurrencyType,
-  options?: CurrencyFormatOptions,
+	data: LocaleData,
+	n: DecimalArg,
+	code: CurrencyType,
+	options?: CurrencyFormatOptions,
 ): Part[] => {
-  options = options || {};
-  const params = getNumberParams(data, options.nu, 'finance');
-  return formatCurrencyImpl(data, partsRenderer(params), params, n, code, options);
+	options = options || {};
+	const params = getNumberParams(data, options.nu, "finance");
+	return formatCurrencyImpl(
+		data,
+		partsRenderer(params),
+		params,
+		n,
+		code,
+		options,
+	);
 };
 
 const formatDecimalImpl = <T>(
-  data: LocaleData,
-  renderer: NumberRenderer<T>,
-  params: NumberParams,
-  n: DecimalArg,
-  options: DecimalFormatOptions,
+	data: LocaleData,
+	renderer: NumberRenderer<T>,
+	params: NumberParams,
+	n: DecimalArg,
+	options: DecimalFormatOptions,
 ): T => {
-  // A NaN or Infinity value will just return the locale's representation
-  const d = decimal(n);
-  const v = validate(d, options, renderer, params);
-  if (v !== undefined) {
-    return v;
-  }
-  const [result] = renderDecimal(data, renderer, d, options, params);
-  return result;
+	// A NaN or Infinity value will just return the locale's representation
+	const d = decimal(n);
+	const v = validate(d, options, renderer, params);
+	if (v !== undefined) {
+		return v;
+	}
+	const [result] = renderDecimal(data, renderer, d, options, params);
+	return result;
 };
 
 const formatCurrencyImpl = <T>(
-  data: LocaleData,
-  renderer: NumberRenderer<T>,
-  params: NumberParams,
-  n: DecimalArg,
-  code: CurrencyType,
-  options: CurrencyFormatOptions,
+	data: LocaleData,
+	renderer: NumberRenderer<T>,
+	params: NumberParams,
+	n: DecimalArg,
+	code: CurrencyType,
+	options: CurrencyFormatOptions,
 ): T => {
-  // Not much to be done with NaN and Infinity with currencies, so we always
-  // throw an error.
-  const d = decimal(n);
-  validate(d, FORCE_ERRORS, renderer, params);
-  return renderCurrency(data, renderer, decimal(n), code, options, params);
+	// Not much to be done with NaN and Infinity with currencies, so we always
+	// throw an error.
+	const d = decimal(n);
+	validate(d, FORCE_ERRORS, renderer, params);
+	return renderCurrency(data, renderer, decimal(n), code, options, params);
 };
 
-const FORCE_ERRORS: DecimalFormatOptions = { errors: ['nan', 'infinity'] };
+const FORCE_ERRORS: DecimalFormatOptions = { errors: ["nan", "infinity"] };
 
 /**
  * Check if the number is a NaN or Infinity and whether this should throw
  * an error, or return the locale's string representation.
  */
 const validate = <T>(
-  n: Decimal,
-  opts: DecimalFormatOptions,
-  renderer: NumberRenderer<T>,
-  params: NumberParams,
+	n: Decimal,
+	opts: DecimalFormatOptions,
+	renderer: NumberRenderer<T>,
+	params: NumberParams,
 ): T | undefined => {
-  // Check if we have NaN or Infinity
-  const isnan = decimalIsNaN(n);
-  const isinfinity = decimalIsInfinity(n);
+	// Check if we have NaN or Infinity
+	const isnan = decimalIsNaN(n);
+	const isinfinity = decimalIsInfinity(n);
 
-  if (Array.isArray(opts.errors)) {
-    // Check if we should throw an error on either of these
-    if (isnan && opts.errors.indexOf('nan') !== -1) {
-      throw Error(`Invalid argument: NaN`);
-    }
-    if (isinfinity && opts.errors.indexOf('infinity') !== -1) {
-      throw Error(`Invalid argument: Infinity`);
-    }
-  }
+	if (Array.isArray(opts.errors)) {
+		// Check if we should throw an error on either of these
+		if (isnan && opts.errors.indexOf("nan") !== -1) {
+			throw Error(`Invalid argument: NaN`);
+		}
+		if (isinfinity && opts.errors.indexOf("infinity") !== -1) {
+			throw Error(`Invalid argument: Infinity`);
+		}
+	}
 
-  return isnan
-    ? renderer.make('nan', params.symbols.nan)
-    : isinfinity
-      ? renderer.make('infinity', params.symbols.infinity)
-      : undefined;
+	return isnan
+		? renderer.make("nan", params.symbols.nan)
+		: isinfinity
+			? renderer.make("infinity", params.symbols.infinity)
+			: undefined;
 };
 
 // Default an options context value
 const _ctx = (o: CurrencyDisplayNameOptions): ContextType =>
-  _def(o, 'context', 'begin-sentence' as ContextType);
+	_def(o, "context", "begin-sentence" as ContextType);
 
 // Default an option value
-const _def = <O, K extends keyof O, T>(o: O, k: K, t: T): T => (o[k] as unknown as T) || t;
+const _def = <O, K extends keyof O, T>(o: O, k: K, t: T): T =>
+	(o[k] as unknown as T) || t;

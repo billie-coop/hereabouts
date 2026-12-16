@@ -1,8 +1,8 @@
 {
-  "extends": "../../tsconfig.json",
-  "compilerOptions": {
-    "target": "esnext",
-    "noEmit": true
-  },
-  "include": ["src/**/*.ts", "__tests__/**/*"]
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"target": "esnext",
+		"noEmit": true
+	},
+	"include": ["src/**/*.ts", "__tests__/**/*"]
 }

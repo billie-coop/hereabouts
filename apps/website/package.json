@@ -1,34 +1,34 @@
 {
-  "name": "website",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "vp dev --clearScreen false",
-    "build": "vp build",
-    "build:lint": "tsc -p tsconfig.json --noEmit",
-    "preview": "vp preview"
-  },
-  "dependencies": {
-    "@billie-coop/hereabouts": "workspace:*",
-    "@billie-coop/seaq": "2.0.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
-  },
-  "devDependencies": {
-    "@tailwindcss/vite": "4.3.5",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
-    "@vitejs/plugin-react": "6.3.0",
-    "tailwindcss": "4.3.5",
-    "typescript": "~5.9.3",
-    "vite-plus": "1.8.0"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/billie-coop/hereabouts.git"
-  },
-  "homepage": "https://billie-coop.github.io/hereabouts/",
-  "bugs": {
-    "url": "https://github.com/billie-coop/hereabouts/issues"
-  }
+	"name": "website",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vp dev --clearScreen false",
+		"build": "vp build",
+		"build:lint": "tsc -p tsconfig.json --noEmit",
+		"preview": "vp preview"
+	},
+	"dependencies": {
+		"@billie-coop/hereabouts": "workspace:*",
+		"@billie-coop/seaq": "2.0.0",
+		"react": "19.2.3",
+		"react-dom": "19.2.3"
+	},
+	"devDependencies": {
+		"@tailwindcss/vite": "4.3.5",
+		"@types/react": "^19.2.0",
+		"@types/react-dom": "^19.2.0",
+		"@vitejs/plugin-react": "6.3.0",
+		"tailwindcss": "4.3.5",
+		"typescript": "~5.9.3",
+		"vite-plus": "1.8.0"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/billie-coop/hereabouts.git"
+	},
+	"homepage": "https://billie-coop.github.io/hereabouts/",
+	"bugs": {
+		"url": "https://github.com/billie-coop/hereabouts/issues"
+	}
 }

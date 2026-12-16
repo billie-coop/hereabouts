@@ -1,13 +1,13 @@
 // 2.x: number formatting only, using the functions directly.
 import {
-  createFramework,
-  formatCurrency,
-  formatDecimal,
-  loadLocale,
-} from '@billie-coop/hereabouts';
+	createFramework,
+	formatCurrency,
+	formatDecimal,
+	loadLocale,
+} from "@billie-coop/hereabouts";
 
-const framework = createFramework({ data: [globalThis.localeData('en')] });
-const en = loadLocale(framework, 'en');
+const framework = createFramework({ data: [globalThis.localeData("en")] });
+const en = loadLocale(framework, "en");
 
-console.log(formatDecimal(en, '1234567.891', { maximumFractionDigits: 2 }));
-console.log(formatCurrency(en, '1234.5', 'EUR'));
+console.log(formatDecimal(en, "1234567.891", { maximumFractionDigits: 2 }));
+console.log(formatCurrency(en, "1234.5", "EUR"));

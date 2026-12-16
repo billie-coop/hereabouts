@@ -7,9 +7,9 @@
  * @public
  */
 export interface Day {
-  readonly year: number;
-  readonly month: number;
-  readonly day: number;
+	readonly year: number;
+	readonly month: number;
+	readonly day: number;
 }
 
 /**
@@ -22,10 +22,10 @@ export interface Day {
  * @public
  */
 export interface TimeOfDay {
-  readonly hour: number;
-  readonly minute: number;
-  readonly second: number;
-  readonly millis: number;
+	readonly hour: number;
+	readonly minute: number;
+	readonly second: number;
+	readonly millis: number;
 }
 
 /**
@@ -43,10 +43,10 @@ export type Instant = number;
  * @public
  */
 export interface DayDuration {
-  years?: number;
-  months?: number;
-  weeks?: number;
-  days?: number;
+	years?: number;
+	months?: number;
+	weeks?: number;
+	days?: number;
 }
 
 /**
@@ -54,7 +54,7 @@ export interface DayDuration {
  *
  * @public
  */
-export type DayUnit = 'days' | 'weeks' | 'months' | 'years';
+export type DayUnit = "days" | "weeks" | "months" | "years";
 
 /**
  * How to turn a wall clock time into an instant when the clocks change on that day.
@@ -69,4 +69,4 @@ export type DayUnit = 'days' | 'weeks' | 'months' | 'years';
  *
  * @public
  */
-export type Disambiguation = 'compatible' | 'earlier' | 'later' | 'reject';
+export type Disambiguation = "compatible" | "earlier" | "later" | "reject";

@@ -1,20 +1,20 @@
-import type { MessageMatcher, MessageState } from './matcher';
+import type { MessageMatcher, MessageState } from "./matcher";
 import {
-  type Argument,
-  type MessageCode,
-  MessageOpType,
-  type PluralChoice,
-  PluralChoiceType,
-  PluralNumberType,
-  type SelectChoice,
-} from './types';
+	type Argument,
+	type MessageCode,
+	MessageOpType,
+	type PluralChoice,
+	PluralChoiceType,
+	PluralNumberType,
+	type SelectChoice,
+} from "./types";
 
 const enum Chars {
-  LEFT = '{',
-  RIGHT = '}',
-  MINUS = '-',
-  APOS = "'",
-  POUND = '#',
+	LEFT = "{",
+	RIGHT = "}",
+	MINUS = "-",
+	APOS = "'",
+	POUND = "#",
 }
 
 /**
@@ -31,7 +31,7 @@ const enum Chars {
  *
  * @public
  */
-export type ApostropheMode = 'double-optional' | 'double-required';
+export type ApostropheMode = "double-optional" | "double-required";
 
 /**
  * Parses a string into message code. The result can be used to evaluate the
@@ -40,25 +40,30 @@ export type ApostropheMode = 'double-optional' | 'double-required';
  * @public
  */
 export const parseMessagePattern = (
-  raw: string,
-  matcher: MessageMatcher,
-  disableEscapes?: boolean,
-  apostropheMode?: ApostropheMode,
+	raw: string,
+	matcher: MessageMatcher,
+	disableEscapes?: boolean,
+	apostropheMode?: ApostropheMode,
 ): MessageCode =>
-  outer(
-    { raw, matcher, disableEscapes, optional: apostropheMode !== 'double-required' },
-    { t: raw, s: 0, e: raw.length },
-  );
+	outer(
+		{
+			raw,
+			matcher,
+			disableEscapes,
+			optional: apostropheMode !== "double-required",
+		},
+		{ t: raw, s: 0, e: raw.length },
+	);
 
 /**
  * Inputs to the parse of one message pattern.
  */
 interface ParseContext {
-  readonly raw: string;
-  readonly matcher: MessageMatcher;
-  readonly disableEscapes?: boolean;
-  // ICU DOUBLE_OPTIONAL: an apostrophe only quotes before a syntax character.
-  readonly optional: boolean;
+	readonly raw: string;
+	readonly matcher: MessageMatcher;
+	readonly disableEscapes?: boolean;
+	// ICU DOUBLE_OPTIONAL: an apostrophe only quotes before a syntax character.
+	readonly optional: boolean;
 }
 
 /**
@@ -66,11 +71,15 @@ interface ParseContext {
  * `double-optional` mode only right before `{`, `}`, or `#` where `#` is special.
  */
 const quotes = (p: ParseContext, i: number, pound: boolean): boolean => {
-  if (!p.optional) {
-    return true;
-  }
-  const next = p.raw[i + 1];
-  return next === Chars.LEFT || next === Chars.RIGHT || (pound && next === Chars.POUND);
+	if (!p.optional) {
+		return true;
+	}
+	const next = p.raw[i + 1];
+	return (
+		next === Chars.LEFT ||
+		next === Chars.RIGHT ||
+		(pound && next === Chars.POUND)
+	);
 };
 
 /**
@@ -99,290 +108,299 @@ const quotes = (p: ParseContext, i: number, pound: boolean): boolean => {
  * See:
  *   https://unpkg.com/messageformat-parser/parser.js
  */
-const outer = (p: ParseContext, r: MessageState, argsub?: Argument): MessageCode => {
-  // p.matcher.debug('outer', r);
+const outer = (
+	p: ParseContext,
+	r: MessageState,
+	argsub?: Argument,
+): MessageCode => {
+	// p.matcher.debug('outer', r);
 
-  const str = p.raw;
+	const str = p.raw;
 
-  // Accumulate parsed instruction nodes
-  const n: MessageCode[] = [];
+	// Accumulate parsed instruction nodes
+	const n: MessageCode[] = [];
 
-  // Accumulate plain text characters
-  let buf = '';
+	// Accumulate plain text characters
+	let buf = "";
 
-  // Iterate until we reach the end of this range
-  while (r.s < r.e) {
-    const c = str[r.s];
+	// Iterate until we reach the end of this range
+	while (r.s < r.e) {
+		const c = str[r.s];
 
-    // Look for characters which mark the start of a special section
-    switch (c) {
-      case Chars.LEFT: {
-        // Push non-empty buffer
-        if (buf) {
-          n.push(textarg(buf, argsub));
-          buf = '';
-        }
-        const hidden = str[r.s + 1] === Chars.MINUS;
+		// Look for characters which mark the start of a special section
+		switch (c) {
+			case Chars.LEFT: {
+				// Push non-empty buffer
+				if (buf) {
+					n.push(textarg(buf, argsub));
+					buf = "";
+				}
+				const hidden = str[r.s + 1] === Chars.MINUS;
 
-        const k = seek(p, r.s, r.e);
-        if (k === -1) {
-          n.push(textarg(str.substring(r.s, r.e), argsub));
-          r.s = r.e;
-        } else if (hidden) {
-          // Tag is hidden from processor, emit as text
-          n.push(text(Chars.LEFT + str.substring(r.s + 2, k + 1)));
+				const k = seek(p, r.s, r.e);
+				if (k === -1) {
+					n.push(textarg(str.substring(r.s, r.e), argsub));
+					r.s = r.e;
+				} else if (hidden) {
+					// Tag is hidden from processor, emit as text
+					n.push(text(Chars.LEFT + str.substring(r.s + 2, k + 1)));
 
-          // Skip over hidden tag
-          r.s = k;
-        } else {
-          // Process tag interior
-          const child = inner(p, { t: r.t, s: r.s + 1, e: k });
-          if (!child) {
-            // If we're not in the outermost scope, push text
-            if (argsub !== undefined && r.s + 1 !== k) {
-              n.push(textarg(str.substring(r.s + 1, k), argsub));
-            }
-          } else {
-            n.push(child);
-          }
+					// Skip over hidden tag
+					r.s = k;
+				} else {
+					// Process tag interior
+					const child = inner(p, { t: r.t, s: r.s + 1, e: k });
+					if (!child) {
+						// If we're not in the outermost scope, push text
+						if (argsub !== undefined && r.s + 1 !== k) {
+							n.push(textarg(str.substring(r.s + 1, k), argsub));
+						}
+					} else {
+						n.push(child);
+					}
 
-          // Skip over processed tag
-          r.s = k;
-        }
-        break;
-      }
+					// Skip over processed tag
+					r.s = k;
+				}
+				break;
+			}
 
-      case Chars.APOS: {
-        if (p.disableEscapes) {
-          buf += c;
-        } else {
-          if (c === str[r.s + 1]) {
-            // Convert double apostrophe to single
-            buf += c;
-            r.s++;
-          } else if (!quotes(p, r.s, argsub !== undefined)) {
-            // A lone apostrophe that doesn't quote anything is just an apostrophe
-            buf += c;
-          } else {
-            // Skip over apostrophe
-            r.s++;
+			case Chars.APOS: {
+				if (p.disableEscapes) {
+					buf += c;
+				} else {
+					if (c === str[r.s + 1]) {
+						// Convert double apostrophe to single
+						buf += c;
+						r.s++;
+					} else if (!quotes(p, r.s, argsub !== undefined)) {
+						// A lone apostrophe that doesn't quote anything is just an apostrophe
+						buf += c;
+					} else {
+						// Skip over apostrophe
+						r.s++;
 
-            // Capture string wrapped in apostrophes
-            let k = str.indexOf(c, r.s);
-            if (k === -1) {
-              k = r.e;
-            }
+						// Capture string wrapped in apostrophes
+						let k = str.indexOf(c, r.s);
+						if (k === -1) {
+							k = r.e;
+						}
 
-            // Escaped text: inside a plural, a quoted '#' is a literal '#', so push the text
-            // so far and the quoted text as their own nodes instead of substituting it.
-            const quoted = str.substring(r.s, k);
-            if (argsub !== undefined && quoted.indexOf(Chars.POUND) !== -1) {
-              if (buf) {
-                n.push(textarg(buf, argsub));
-                buf = '';
-              }
-              n.push(text(quoted));
-            } else {
-              buf += quoted;
-            }
+						// Escaped text: inside a plural, a quoted '#' is a literal '#', so push the text
+						// so far and the quoted text as their own nodes instead of substituting it.
+						const quoted = str.substring(r.s, k);
+						if (argsub !== undefined && quoted.indexOf(Chars.POUND) !== -1) {
+							if (buf) {
+								n.push(textarg(buf, argsub));
+								buf = "";
+							}
+							n.push(text(quoted));
+						} else {
+							buf += quoted;
+						}
 
-            // Skip over escaped text
-            r.s = k;
-          }
-        }
-        break;
-      }
+						// Skip over escaped text
+						r.s = k;
+					}
+				}
+				break;
+			}
 
-      default:
-        // Append plain character to output buffer
-        buf += c;
-        break;
-    }
-    r.s++;
-  }
+			default:
+				// Append plain character to output buffer
+				buf += c;
+				break;
+		}
+		r.s++;
+	}
 
-  // Push any trailing characters
-  if (buf) {
-    n.push(textarg(buf, argsub));
-  }
+	// Push any trailing characters
+	if (buf) {
+		n.push(textarg(buf, argsub));
+	}
 
-  // Flatten blocks
-  return flatten(n);
+	// Flatten blocks
+	return flatten(n);
 };
 
 const inner = (p: ParseContext, r: MessageState): MessageCode | undefined => {
-  // p.matcher.debug('inner', r);
+	// p.matcher.debug('inner', r);
 
-  const m = p.matcher;
+	const m = p.matcher;
 
-  // Skip any optional leading spaces
-  m.spaces(r);
+	// Skip any optional leading spaces
+	m.spaces(r);
 
-  // See if we have any arguments. we must have at least one or
-  // we fail this tag.
-  const args = m.arguments(r);
-  if (!args) {
-    return undefined;
-  }
+	// See if we have any arguments. we must have at least one or
+	// we fail this tag.
+	const args = m.arguments(r);
+	if (!args) {
+		return undefined;
+	}
 
-  // Check if we're done..
-  if (!m.spaces(r) || m.complete(r)) {
-    // We have a simple argument.
-    return [MessageOpType.ARG, args[0]];
-  }
+	// Check if we're done..
+	if (!m.spaces(r) || m.complete(r)) {
+		// We have a simple argument.
+		return [MessageOpType.ARG, args[0]];
+	}
 
-  // See if any of our known formatters are present. Any other name parses too, so the
-  // evaluator can report it as an unknown format instead of dropping the tag.
-  const name = m.formatter(r) || m.identifier(r);
-  if (!name) {
-    return undefined;
-  }
-  m.spaces(r);
+	// See if any of our known formatters are present. Any other name parses too, so the
+	// evaluator can report it as an unknown format instead of dropping the tag.
+	const name = m.formatter(r) || m.identifier(r);
+	if (!name) {
+		return undefined;
+	}
+	m.spaces(r);
 
-  // Execute logic to parse instructions by type
-  switch (name) {
-    case 'plural':
-    case 'selectordinal': {
-      const type = name === 'plural' ? PluralNumberType.CARDINAL : PluralNumberType.ORDINAL;
-      return plural(p, args, type, m, r);
-    }
+	// Execute logic to parse instructions by type
+	switch (name) {
+		case "plural":
+		case "selectordinal": {
+			const type =
+				name === "plural"
+					? PluralNumberType.CARDINAL
+					: PluralNumberType.ORDINAL;
+			return plural(p, args, type, m, r);
+		}
 
-    case 'select':
-      return select(p, args, m, r);
+		case "select":
+			return select(p, args, m, r);
 
-    default:
-      return simple(args, name, m, r);
-  }
+		default:
+			return simple(args, name, m, r);
+	}
 };
 
 /**
  * Parse a nested tag sequence '{' ... '}'
  */
 const tag = (
-  p: ParseContext,
-  m: MessageMatcher,
-  r: MessageState,
-  argsub?: Argument,
+	p: ParseContext,
+	m: MessageMatcher,
+	r: MessageState,
+	argsub?: Argument,
 ): MessageCode | undefined => {
-  // m.debug('  tag', r);
-  m.spaces(r);
+	// m.debug('  tag', r);
+	m.spaces(r);
 
-  // Ensure we see a tag start next
-  if (m.char(r) !== Chars.LEFT) {
-    return undefined;
-  }
+	// Ensure we see a tag start next
+	if (m.char(r) !== Chars.LEFT) {
+		return undefined;
+	}
 
-  const hidden = p.raw[r.s + 1] === Chars.MINUS;
+	const hidden = p.raw[r.s + 1] === Chars.MINUS;
 
-  // Find matching end delimter
-  const k = seek(p, r.s, r.e);
+	// Find matching end delimter
+	const k = seek(p, r.s, r.e);
 
-  // Note this can never be -1 since to get into
-  // this code we must have parsed balanced '{' and '}' above.
-  // if (k === -1) {
-  //   return undefined;
-  // }
+	// Note this can never be -1 since to get into
+	// this code we must have parsed balanced '{' and '}' above.
+	// if (k === -1) {
+	//   return undefined;
+	// }
 
-  // Parse nested block and skip over it
-  const node = hidden
-    ? text(Chars.LEFT + p.raw.substring(r.s + 2, k + 1))
-    : outer(p, { t: r.t, s: r.s + 1, e: k }, argsub);
-  r.s = k + 1;
-  return node;
+	// Parse nested block and skip over it
+	const node = hidden
+		? text(Chars.LEFT + p.raw.substring(r.s + 2, k + 1))
+		: outer(p, { t: r.t, s: r.s + 1, e: k }, argsub);
+	r.s = k + 1;
+	return node;
 };
 
 /**
  * Parse a plural instruction.
  */
 const plural = (
-  p: ParseContext,
-  args: Argument[],
-  type: PluralNumberType,
-  m: MessageMatcher,
-  r: MessageState,
+	p: ParseContext,
+	args: Argument[],
+	type: PluralNumberType,
+	m: MessageMatcher,
+	r: MessageState,
 ): MessageCode => {
-  // m.debug('plural', r);
+	// m.debug('plural', r);
 
-  // See if we have an offset argument
-  const offset = m.pluralOffset(r);
-  m.spaces(r);
+	// See if we have an offset argument
+	const offset = m.pluralOffset(r);
+	m.spaces(r);
 
-  const choices: PluralChoice[] = [];
-  do {
-    // Parse a plural choice
-    const choice = m.pluralChoice(r);
-    if (!choice) {
-      break;
-    }
+	const choices: PluralChoice[] = [];
+	do {
+		// Parse a plural choice
+		const choice = m.pluralChoice(r);
+		if (!choice) {
+			break;
+		}
 
-    // Parse a tag into a block of instructions
-    const block = tag(p, m, r, args[0]);
-    if (!block) {
-      return NOOP;
-    }
+		// Parse a tag into a block of instructions
+		const block = tag(p, m, r, args[0]);
+		if (!block) {
+			return NOOP;
+		}
 
-    // Determine which choice node to construct
-    let node: PluralChoice;
-    if (choice[0] === '=') {
-      const num = choice.substring(1);
-      node = [PluralChoiceType.EXACT, num, block];
-    } else {
-      // Plural category match
-      node = [PluralChoiceType.CATEGORY, choice, block];
-    }
+		// Determine which choice node to construct
+		let node: PluralChoice;
+		if (choice[0] === "=") {
+			const num = choice.substring(1);
+			node = [PluralChoiceType.EXACT, num, block];
+		} else {
+			// Plural category match
+			node = [PluralChoiceType.CATEGORY, choice, block];
+		}
 
-    // Append and skip spaces
-    choices.push(node);
-    m.spaces(r);
-  } while (!m.complete(r));
+		// Append and skip spaces
+		choices.push(node);
+		m.spaces(r);
+	} while (!m.complete(r));
 
-  // If we parsed no choices, emit a no-op
-  return choices.length ? [MessageOpType.PLURAL, args, offset, type, choices] : NOOP;
+	// If we parsed no choices, emit a no-op
+	return choices.length
+		? [MessageOpType.PLURAL, args, offset, type, choices]
+		: NOOP;
 };
 
 /**
  * Parse a select instruction.
  */
 const select = (
-  p: ParseContext,
-  args: Argument[],
-  m: MessageMatcher,
-  r: MessageState,
+	p: ParseContext,
+	args: Argument[],
+	m: MessageMatcher,
+	r: MessageState,
 ): MessageCode => {
-  const choices: SelectChoice[] = [];
-  do {
-    // Parse an identifier to be used as the select choice
-    const ident = m.identifier(r);
-    if (!ident) {
-      break;
-    }
+	const choices: SelectChoice[] = [];
+	do {
+		// Parse an identifier to be used as the select choice
+		const ident = m.identifier(r);
+		if (!ident) {
+			break;
+		}
 
-    // Parse a tag into a block of instructions
-    const block = tag(p, m, r, args[0]);
-    if (!block) {
-      return NOOP;
-    }
+		// Parse a tag into a block of instructions
+		const block = tag(p, m, r, args[0]);
+		if (!block) {
+			return NOOP;
+		}
 
-    // Append and skip to the next choice
-    choices.push([ident, block]);
-    m.spaces(r);
-  } while (!m.complete(r));
+		// Append and skip to the next choice
+		choices.push([ident, block]);
+		m.spaces(r);
+	} while (!m.complete(r));
 
-  // If we parsed no choices, just emit a no-op
-  return choices.length ? [MessageOpType.SELECT, args, choices] : NOOP;
+	// If we parsed no choices, just emit a no-op
+	return choices.length ? [MessageOpType.SELECT, args, choices] : NOOP;
 };
 
 /**
  * Simple single-argument formatter with zero or more options.
  */
 const simple = (
-  args: Argument[],
-  name: string,
-  m: MessageMatcher,
-  r: MessageState,
+	args: Argument[],
+	name: string,
+	m: MessageMatcher,
+	r: MessageState,
 ): MessageCode => {
-  const options = m.options(r);
-  return [MessageOpType.SIMPLE, name, args, options];
+	const options = m.options(r);
+	return [MessageOpType.SIMPLE, name, args, options];
 };
 
 /**
@@ -393,56 +411,56 @@ const simple = (
  * where all '{' have a corresponding '}'.
  */
 const seek = (p: ParseContext, i: number, j: number): number => {
-  const r = p.raw;
-  let d = 0; // Track nesting depth
+	const r = p.raw;
+	let d = 0; // Track nesting depth
 
-  loop: while (i < j) {
-    const c = r[i];
-    switch (c) {
-      case Chars.LEFT:
-        // Increase depth
-        d++;
-        break;
+	loop: while (i < j) {
+		const c = r[i];
+		switch (c) {
+			case Chars.LEFT:
+				// Increase depth
+				d++;
+				break;
 
-      case Chars.RIGHT:
-        // Reduce depth
-        d--;
-        if (!d) {
-          // Depth is zero, we're done
-          break loop;
-        }
-        break;
+			case Chars.RIGHT:
+				// Reduce depth
+				d--;
+				if (!d) {
+					// Depth is zero, we're done
+					break loop;
+				}
+				break;
 
-      case Chars.APOS:
-        if (p.disableEscapes) {
-          // Escapes disabled: an apostrophe is a plain character (1.x ignored the option here)
-        } else if (c === r[i + 1]) {
-          // Skip single escaped apostrophe
-          i++;
-        } else if (!quotes(p, i, true)) {
-          // A lone apostrophe that doesn't quote anything
-        } else {
-          // Find matching apostrophe
-          const k = r.indexOf(c, i + 1);
-          if (k === -1) {
-            // No apostrophe, assume rest of string is escaped
-            return -1;
-          }
-          // Skip over matching apostrophe
-          i = k;
-        }
-        break;
-    }
+			case Chars.APOS:
+				if (p.disableEscapes) {
+					// Escapes disabled: an apostrophe is a plain character (1.x ignored the option here)
+				} else if (c === r[i + 1]) {
+					// Skip single escaped apostrophe
+					i++;
+				} else if (!quotes(p, i, true)) {
+					// A lone apostrophe that doesn't quote anything
+				} else {
+					// Find matching apostrophe
+					const k = r.indexOf(c, i + 1);
+					if (k === -1) {
+						// No apostrophe, assume rest of string is escaped
+						return -1;
+					}
+					// Skip over matching apostrophe
+					i = k;
+				}
+				break;
+		}
 
-    i++;
-  }
+		i++;
+	}
 
-  // If we still have un-matched characters, return -1
-  return d ? -1 : i;
+	// If we still have un-matched characters, return -1
+	return d ? -1 : i;
 };
 
 const flatten = (n: MessageCode[]): MessageCode =>
-  !n.length ? NOOP : n.length === 1 ? n[0] : [MessageOpType.BLOCK, n];
+	!n.length ? NOOP : n.length === 1 ? n[0] : [MessageOpType.BLOCK, n];
 
 const text = (s: string): MessageCode => [MessageOpType.TEXT, s];
 
@@ -451,48 +469,48 @@ const text = (s: string): MessageCode => [MessageOpType.TEXT, s];
  * the '#' character.
  */
 const textarg = (s: string, argsub?: Argument): MessageCode => {
-  let i = 0;
-  let j = 0;
+	let i = 0;
+	let j = 0;
 
-  // If no argument substitution is requested, return plain text
-  if (argsub === undefined) {
-    return text(s);
-  }
+	// If no argument substitution is requested, return plain text
+	if (argsub === undefined) {
+		return text(s);
+	}
 
-  // If no '#' character is found, return plain text
-  j = s.indexOf(Chars.POUND);
-  if (j === -1) {
-    return text(s);
-  }
+	// If no '#' character is found, return plain text
+	j = s.indexOf(Chars.POUND);
+	if (j === -1) {
+		return text(s);
+	}
 
-  // Here 'j' points to position of '#'
+	// Here 'j' points to position of '#'
 
-  // We need to perform substitution on each occurrence of '#' in the
-  // string and return a block.
-  const len = s.length;
-  const n: MessageCode[] = [];
+	// We need to perform substitution on each occurrence of '#' in the
+	// string and return a block.
+	const len = s.length;
+	const n: MessageCode[] = [];
 
-  // Loop, substituing an arg node for each occurrence of '#'
-  while (j !== -1) {
-    // Push leading text
-    if (i < j) {
-      n.push(text(s.substring(i, j)));
-    }
+	// Loop, substituing an arg node for each occurrence of '#'
+	while (j !== -1) {
+		// Push leading text
+		if (i < j) {
+			n.push(text(s.substring(i, j)));
+		}
 
-    // Add a substitution op
-    n.push([MessageOpType.ARGSUB]);
+		// Add a substitution op
+		n.push([MessageOpType.ARGSUB]);
 
-    // Skip over '#' and search for next occurrence
-    i = j + 1;
-    j = s.indexOf(Chars.POUND, i);
-  }
+		// Skip over '#' and search for next occurrence
+		i = j + 1;
+		j = s.indexOf(Chars.POUND, i);
+	}
 
-  // Push trailing text
-  if (i < len) {
-    n.push(text(s.substring(i)));
-  }
+	// Push trailing text
+	if (i < len) {
+		n.push(text(s.substring(i)));
+	}
 
-  return flatten(n);
+	return flatten(n);
 };
 
 const NOOP: MessageCode = [MessageOpType.NOOP];

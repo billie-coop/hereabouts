@@ -1,6 +1,11 @@
-import { rawdata } from './autogen.zonedata';
-import { createTzDatabase, type TzDatabase, tzdbLookup, tzdbZoneMeta } from './database';
-import type { RawData, ZoneInfo, ZoneMeta } from './types';
+import { rawdata } from "./autogen.zonedata";
+import {
+	createTzDatabase,
+	type TzDatabase,
+	tzdbLookup,
+	tzdbZoneMeta,
+} from "./database";
+import type { RawData, ZoneInfo, ZoneMeta } from "./types";
 
 /**
  * The time zone data bundled with this package, generated from the tz database.
@@ -24,20 +29,28 @@ const db = (): TzDatabase => database || (database = createTzDatabase(active));
  * @public
  */
 export const setTimeZoneData = (raw: RawData): void => {
-  active = raw;
-  database = undefined;
+	active = raw;
+	database = undefined;
 };
 
-const UTC_INFO: ZoneInfo = { zoneid: 'Etc/UTC', abbr: 'UTC', dst: 0, offset: 0 };
+const UTC_INFO: ZoneInfo = {
+	zoneid: "Etc/UTC",
+	abbr: "UTC",
+	dst: 0,
+	offset: 0,
+};
 
 /**
  * Get the info for a time zone using a UTC timestamp.
  *
  * @public
  */
-export const tzFromUTC = (zoneid: string, utc: number): ZoneInfo | undefined => {
-  const r = tzdbLookup(db(), zoneid, utc, true);
-  return r ? r[1] : r;
+export const tzFromUTC = (
+	zoneid: string,
+	utc: number,
+): ZoneInfo | undefined => {
+	const r = tzdbLookup(db(), zoneid, utc, true);
+	return r ? r[1] : r;
 };
 
 /**
@@ -54,15 +67,18 @@ export const tzFromUTC = (zoneid: string, utc: number): ZoneInfo | undefined => 
  *
  * @public
  */
-export const tzFromWall = (zoneid: string, wall: number): [number, ZoneInfo] | undefined =>
-  tzdbLookup(db(), zoneid, wall, false);
+export const tzFromWall = (
+	zoneid: string,
+	wall: number,
+): [number, ZoneInfo] | undefined => tzdbLookup(db(), zoneid, wall, false);
 
 /**
  * Resolve a lowercase time zone id or alias into the canonical proper-cased id.
  *
  * @public
  */
-export const tzResolveId = (id: string): string | undefined => db().linkindex.get(id);
+export const tzResolveId = (id: string): string | undefined =>
+	db().linkindex.get(id);
 
 /**
  * UTC zone info.
@@ -80,7 +96,8 @@ export const tzUtcZone = (): ZoneInfo => UTC_INFO;
  *
  * @public
  */
-export const tzZoneMeta = (id: string): ZoneMeta | undefined => tzdbZoneMeta(db(), id);
+export const tzZoneMeta = (id: string): ZoneMeta | undefined =>
+	tzdbZoneMeta(db(), id);
 
 /**
  * Returns an array of time zone ids.

@@ -4,15 +4,15 @@
 export type RangeList = ReadonlyArray<number | Range>;
 
 export interface Range {
-  readonly [0]: number;
-  readonly [1]: number;
+	readonly [0]: number;
+	readonly [1]: number;
 }
 
 export interface Expr {
-  readonly [0]: string;
-  readonly [1]: number;
-  readonly [2]: number;
-  readonly [3]: RangeList;
+	readonly [0]: string;
+	readonly [1]: number;
+	readonly [2]: number;
+	readonly [3]: RangeList;
 }
 
 export type AndCond = ReadonlyArray<Expr>;
@@ -25,11 +25,11 @@ export type OrCond = ReadonlyArray<AndCond>;
  * @public
  */
 export interface Rule {
-  // plural category index
-  readonly [0]: number;
+	// plural category index
+	readonly [0]: number;
 
-  // indices of shared OR conditions
-  readonly [1]: ReadonlyArray<ReadonlyArray<number>>;
+	// indices of shared OR conditions
+	readonly [1]: ReadonlyArray<ReadonlyArray<number>>;
 }
 
 export type RuleMap = { readonly [x: string]: readonly Rule[] };

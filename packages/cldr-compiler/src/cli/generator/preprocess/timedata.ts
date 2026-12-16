@@ -1,6 +1,6 @@
-import { getSupplemental } from '../../../cldr';
+import { getSupplemental } from "../../../cldr";
 
 export const getTimeData = (): any => {
-  const { TimeData } = getSupplemental();
-  return { timeData: TimeData };
+	const { TimeData } = getSupplemental();
+	return { timeData: TimeData };
 };

@@ -1,34 +1,36 @@
-import type { UnitType } from '../types';
-import { CLDR_FACTORS } from './factors.generated';
-import type { FactorDef } from './types';
+import type { UnitType } from "../types";
+import { CLDR_FACTORS } from "./factors.generated";
+import type { FactorDef } from "./types";
 
 const kfactors = (f: string, u: UnitType[]) => {
-  const r: FactorDef[] = [];
-  for (let i = 1; i < u.length; i++) {
-    r.push([u[i - 1], f, u[i]]);
-  }
-  return r;
+	const r: FactorDef[] = [];
+	for (let i = 1; i < u.length; i++) {
+		r.push([u[i - 1], f, u[i]]);
+	}
+	return r;
 };
 
 /** Units whose generated (US) values must not leak into the UK variant. */
 const US_VOLUME_UNITS: Set<string> = new Set([
-  'gallon',
-  'bushel',
-  'cup',
-  'dram',
-  'dessert-spoon',
-  'drop',
-  'fluid-ounce',
-  'jigger',
-  'pinch',
-  'pint',
-  'quart',
-  'barrel',
-  'tablespoon',
-  'teaspoon',
+	"gallon",
+	"bushel",
+	"cup",
+	"dram",
+	"dessert-spoon",
+	"drop",
+	"fluid-ounce",
+	"jigger",
+	"pinch",
+	"pint",
+	"quart",
+	"barrel",
+	"tablespoon",
+	"teaspoon",
 ]);
 
-const VOLUME_UK_GENERATED = CLDR_FACTORS.volume.filter((e) => !US_VOLUME_UNITS.has(e[0]));
+const VOLUME_UK_GENERATED = CLDR_FACTORS.volume.filter(
+	(e) => !US_VOLUME_UNITS.has(e[0]),
+);
 
 // ---------------------------------------------------------------------------
 // CLDR-generated star tables (src/factors.generated.ts), merged with the
@@ -44,9 +46,9 @@ const VOLUME_UK_GENERATED = CLDR_FACTORS.volume.filter((e) => !US_VOLUME_UNITS.h
  * @public
  */
 export const ACCELERATION: FactorDef[] = [
-  // hand-maintained (same value as CLDR's `gravity` constant)
-  ['g-force', '9.80665', 'meter-per-square-second'],
-  ...CLDR_FACTORS.acceleration,
+	// hand-maintained (same value as CLDR's `gravity` constant)
+	["g-force", "9.80665", "meter-per-square-second"],
+	...CLDR_FACTORS.acceleration,
 ];
 
 /**
@@ -55,11 +57,11 @@ export const ACCELERATION: FactorDef[] = [
  * @public
  */
 export const ANGLE: FactorDef[] = [
-  // hand-maintained sub-degree chain (radian and the star edges come from CLDR)
-  ['revolution', '360', 'degree'],
-  ['arc-minute', '1/60', 'degree'],
-  ['arc-second', '1/60', 'arc-minute'],
-  ...CLDR_FACTORS.angle,
+	// hand-maintained sub-degree chain (radian and the star edges come from CLDR)
+	["revolution", "360", "degree"],
+	["arc-minute", "1/60", "degree"],
+	["arc-second", "1/60", "arc-minute"],
+	...CLDR_FACTORS.angle,
 ];
 
 /**
@@ -68,17 +70,17 @@ export const ANGLE: FactorDef[] = [
  * @public
  */
 export const AREA: FactorDef[] = [
-  // hand-maintained square-unit chain (CLDR only models square-meter)
-  ['square-kilometer', '1000000', 'square-meter'],
-  ['square-centimeter', '1 / 10000', 'square-meter'],
-  ['square-centimeter', '2500 / 16129', 'square-inch'],
-  ['square-mile', '40468564224 / 15625', 'square-meter'],
-  ['square-mile', '3097600', 'square-yard'],
-  ['square-mile', '27878400', 'square-foot'],
-  ['acre', '43560', 'square-foot'],
-  ['square-yard', '9', 'square-foot'],
-  ['square-foot', '144', 'square-inch'],
-  ...CLDR_FACTORS.area,
+	// hand-maintained square-unit chain (CLDR only models square-meter)
+	["square-kilometer", "1000000", "square-meter"],
+	["square-centimeter", "1 / 10000", "square-meter"],
+	["square-centimeter", "2500 / 16129", "square-inch"],
+	["square-mile", "40468564224 / 15625", "square-meter"],
+	["square-mile", "3097600", "square-yard"],
+	["square-mile", "27878400", "square-foot"],
+	["acre", "43560", "square-foot"],
+	["square-yard", "9", "square-foot"],
+	["square-foot", "144", "square-inch"],
+	...CLDR_FACTORS.area,
 ];
 
 /**
@@ -87,16 +89,16 @@ export const AREA: FactorDef[] = [
  * @public
  */
 export const CONSUMPTION: FactorDef[] = [
-  ['liter-per-100-kilometer', '1 / 100', 'liter-per-kilometer'],
+	["liter-per-100-kilometer", "1 / 100", "liter-per-kilometer"],
 ];
 
-const DIGITAL_BASE: FactorDef[] = kfactors('1000', [
-  'terabit',
-  'gigabit',
-  'megabit',
-  'kilobit',
-  'bit',
-]).concat([['byte', '8', 'bit']]);
+const DIGITAL_BASE: FactorDef[] = kfactors("1000", [
+	"terabit",
+	"gigabit",
+	"megabit",
+	"kilobit",
+	"bit",
+]).concat([["byte", "8", "bit"]]);
 
 /**
  * Conversions between CLDR digital units.
@@ -104,8 +106,8 @@ const DIGITAL_BASE: FactorDef[] = kfactors('1000', [
  * @public
  */
 export const DIGITAL: FactorDef[] = DIGITAL_BASE.concat(
-  kfactors('1024', ['terabyte', 'gigabyte', 'megabyte', 'kilobyte', 'byte']),
-  CLDR_FACTORS.digital,
+	kfactors("1024", ["terabyte", "gigabyte", "megabyte", "kilobyte", "byte"]),
+	CLDR_FACTORS.digital,
 );
 
 /**
@@ -114,7 +116,7 @@ export const DIGITAL: FactorDef[] = DIGITAL_BASE.concat(
  * @public
  */
 export const DIGITAL_DECIMAL: FactorDef[] = DIGITAL_BASE.concat(
-  kfactors('1000', ['terabyte', 'gigabyte', 'megabyte', 'kilobyte', 'byte']),
+	kfactors("1000", ["terabyte", "gigabyte", "megabyte", "kilobyte", "byte"]),
 );
 
 /**
@@ -124,18 +126,18 @@ export const DIGITAL_DECIMAL: FactorDef[] = DIGITAL_BASE.concat(
  * @public
  */
 export const DURATION: FactorDef[] = [
-  ['century', '3155695200', 'second'],
-  ['year', '12', 'month'],
-  ['year', '31556952', 'second'],
-  ['month', '30.436875', 'day'],
-  ['week', '7', 'day'],
-  ['day', '24', 'hour'],
-  ['hour', '60', 'minute'],
-  ['minute', '60', 'second'],
-  ['second', '1000', 'millisecond'],
-  ['millisecond', '1000', 'microsecond'],
-  ['microsecond', '1000', 'nanosecond'],
-  ...CLDR_FACTORS.duration,
+	["century", "3155695200", "second"],
+	["year", "12", "month"],
+	["year", "31556952", "second"],
+	["month", "30.436875", "day"],
+	["week", "7", "day"],
+	["day", "24", "hour"],
+	["hour", "60", "minute"],
+	["minute", "60", "second"],
+	["second", "1000", "millisecond"],
+	["millisecond", "1000", "microsecond"],
+	["microsecond", "1000", "nanosecond"],
+	...CLDR_FACTORS.duration,
 ];
 
 /**
@@ -144,9 +146,9 @@ export const DURATION: FactorDef[] = [
  * @public
  */
 export const ELECTRIC: FactorDef[] = [
-  // hand-maintained (CLDR only models the base units)
-  ['ampere', '1000', 'milliampere'],
-  ...CLDR_FACTORS.electric,
+	// hand-maintained (CLDR only models the base units)
+	["ampere", "1000", "milliampere"],
+	...CLDR_FACTORS.electric,
 ];
 
 /**
@@ -155,12 +157,12 @@ export const ELECTRIC: FactorDef[] = [
  * @public
  */
 export const ENERGY: FactorDef[] = [
-  // hand-maintained prefix/compound units (calorie and foodcalorie come
-  // from CLDR: 1 calorie = 4.184 J, 1 foodcalorie = 4184 J)
-  ['kilojoule', '1000', 'joule'],
-  ['kilowatt-hour', '3600000', 'joule'],
-  ['kilocalorie', '1000', 'calorie'],
-  ...CLDR_FACTORS.energy,
+	// hand-maintained prefix/compound units (calorie and foodcalorie come
+	// from CLDR: 1 calorie = 4.184 J, 1 foodcalorie = 4184 J)
+	["kilojoule", "1000", "joule"],
+	["kilowatt-hour", "3600000", "joule"],
+	["kilocalorie", "1000", "calorie"],
+	...CLDR_FACTORS.energy,
 ];
 
 /**
@@ -175,11 +177,11 @@ export const FORCE: FactorDef[] = [...CLDR_FACTORS.force];
  *
  * @public
  */
-export const FREQUENCY: FactorDef[] = kfactors('1000', [
-  'gigahertz',
-  'megahertz',
-  'kilohertz',
-  'hertz',
+export const FREQUENCY: FactorDef[] = kfactors("1000", [
+	"gigahertz",
+	"megahertz",
+	"kilohertz",
+	"hertz",
 ]).concat(CLDR_FACTORS.frequency);
 
 /**
@@ -188,8 +190,8 @@ export const FREQUENCY: FactorDef[] = kfactors('1000', [
  * @public
  */
 export const GRAPHICS_PER: FactorDef[] = [
-  ['dot-per-inch', '1', 'pixel-per-inch'],
-  ['dot-per-centimeter', '2.54', 'dot-per-inch'],
+	["dot-per-inch", "1", "pixel-per-inch"],
+	["dot-per-centimeter", "2.54", "dot-per-inch"],
 ];
 
 /**
@@ -198,9 +200,9 @@ export const GRAPHICS_PER: FactorDef[] = [
  * @public
  */
 export const GRAPHICS_PIXEL: FactorDef[] = [
-  // hand-maintained (CLDR only models pixel, dot, and em)
-  ['megapixel', '1000000', 'pixel'],
-  ...CLDR_FACTORS.graphics,
+	// hand-maintained (CLDR only models pixel, dot, and em)
+	["megapixel", "1000000", "pixel"],
+	...CLDR_FACTORS.graphics,
 ];
 
 /**
@@ -217,25 +219,25 @@ export const ILLUMINANCE: FactorDef[] = [...CLDR_FACTORS.illuminance];
  * @public
  */
 export const LENGTH: FactorDef[] = [
-  // hand-maintained sub-meter chain (meter star edges come from CLDR)
-  ['kilometer', '100000', 'centimeter'],
-  ['meter', '100', 'centimeter'],
-  ['decimeter', '10', 'centimeter'],
-  ['millimeter', '1 / 10', 'centimeter'],
-  ['micrometer', '1 / 10000', 'centimeter'],
-  ['nanometer', '1 / 10000000', 'centimeter'],
-  ['picometer', '1 / 10000000000', 'centimeter'],
+	// hand-maintained sub-meter chain (meter star edges come from CLDR)
+	["kilometer", "100000", "centimeter"],
+	["meter", "100", "centimeter"],
+	["decimeter", "10", "centimeter"],
+	["millimeter", "1 / 10", "centimeter"],
+	["micrometer", "1 / 10000", "centimeter"],
+	["nanometer", "1 / 10000000", "centimeter"],
+	["picometer", "1 / 10000000000", "centimeter"],
 
-  // hand-maintained US chain
-  ['mile', '5280', 'foot'],
-  ['yard', '36', 'inch'],
-  ['foot', '12', 'inch'],
-  ['inch', '2.54', 'centimeter'],
-  ['furlong', '220', 'yard'],
-  ['fathom', '6', 'foot'],
-  ['point', '1 / 72', 'inch'],
+	// hand-maintained US chain
+	["mile", "5280", "foot"],
+	["yard", "36", "inch"],
+	["foot", "12", "inch"],
+	["inch", "2.54", "centimeter"],
+	["furlong", "220", "yard"],
+	["fathom", "6", "foot"],
+	["point", "1 / 72", "inch"],
 
-  ...CLDR_FACTORS.length,
+	...CLDR_FACTORS.length,
 ];
 
 /**
@@ -244,18 +246,18 @@ export const LENGTH: FactorDef[] = [
  * @public
  */
 export const MASS: FactorDef[] = [
-  // hand-maintained prefix chain (kilogram star edges come from CLDR)
-  ['gram', '1 / 1000', 'kilogram'],
-  ['milligram', '1 / 1000', 'gram'],
-  ['microgram', '1 / 1000', 'milligram'],
+	// hand-maintained prefix chain (kilogram star edges come from CLDR)
+	["gram", "1 / 1000", "kilogram"],
+	["milligram", "1 / 1000", "gram"],
+	["microgram", "1 / 1000", "milligram"],
 
-  ['carat', '200', 'milligram'],
-  ['ton', '2000', 'pound'],
-  ['stone', '14', 'pound'],
-  ['ounce', '1 / 16', 'pound'],
-  ['ounce-troy', '12 / 175', 'pound'],
+	["carat", "200", "milligram"],
+	["ton", "2000", "pound"],
+	["stone", "14", "pound"],
+	["ounce", "1 / 16", "pound"],
+	["ounce-troy", "12 / 175", "pound"],
 
-  ...CLDR_FACTORS.mass,
+	...CLDR_FACTORS.mass,
 ];
 
 /**
@@ -263,11 +265,11 @@ export const MASS: FactorDef[] = [
  *
  * @public
  */
-export const POWER: FactorDef[] = kfactors('1000', [
-  'gigawatt',
-  'megawatt',
-  'kilowatt',
-  'watt',
+export const POWER: FactorDef[] = kfactors("1000", [
+	"gigawatt",
+	"megawatt",
+	"kilowatt",
+	"watt",
 ]).concat(CLDR_FACTORS.power);
 
 /**
@@ -276,16 +278,20 @@ export const POWER: FactorDef[] = kfactors('1000', [
  * @public
  */
 export const PRESSURE: FactorDef[] = [
-  // hand-maintained: CLDR does not model these units, and the pascal and
-  // mercury-column bridges connect the two CLDR pressure dimensions. Mercury columns use
-  // CLDR's ofhg (13595.1 kg/m^3 × 9.80665 m/s^2): 1 mmHg is 133.322387415 Pa.
-  ['hectopascal', '100', 'pascal'],
-  ['hectopascal', '1', 'millibar'],
-  ['hectopascal', '129032000000 / 8896443230521', 'pound-force-per-square-inch'],
-  ['inch-ofhg', '33.86388640341', 'hectopascal'],
-  ['millimeter-ofhg', '1.33322387415', 'hectopascal'],
-  ['ofhg', '133.322387415', 'pascal'],
-  ...CLDR_FACTORS.pressure,
+	// hand-maintained: CLDR does not model these units, and the pascal and
+	// mercury-column bridges connect the two CLDR pressure dimensions. Mercury columns use
+	// CLDR's ofhg (13595.1 kg/m^3 × 9.80665 m/s^2): 1 mmHg is 133.322387415 Pa.
+	["hectopascal", "100", "pascal"],
+	["hectopascal", "1", "millibar"],
+	[
+		"hectopascal",
+		"129032000000 / 8896443230521",
+		"pound-force-per-square-inch",
+	],
+	["inch-ofhg", "33.86388640341", "hectopascal"],
+	["millimeter-ofhg", "1.33322387415", "hectopascal"],
+	["ofhg", "133.322387415", "pascal"],
+	...CLDR_FACTORS.pressure,
 ];
 
 /**
@@ -316,10 +322,10 @@ export const RATIO: FactorDef[] = [...CLDR_FACTORS.ratio];
  * @public
  */
 export const SPEED: FactorDef[] = [
-  ['kilometer-per-hour', '5 / 18', 'meter-per-second'],
-  ['mile-per-hour', '1397 / 3125', 'meter-per-second'],
-  ['knot', '463 / 900', 'meter-per-second'],
-  ...CLDR_FACTORS.speed,
+	["kilometer-per-hour", "5 / 18", "meter-per-second"],
+	["mile-per-hour", "1397 / 3125", "meter-per-second"],
+	["knot", "463 / 900", "meter-per-second"],
+	...CLDR_FACTORS.speed,
 ];
 
 /**
@@ -345,41 +351,41 @@ export const TEMPERATURE: FactorDef[] = [...CLDR_FACTORS.temperature];
  * @public
  */
 export const TORQUE: FactorDef[] = [
-  // 1 lbf (0.45359237 kg × 9.80665 m/s^2) × 1 ft (0.3048 m)
-  ['pound-force-foot', '1.3558179483314004', 'newton-meter'],
+	// 1 lbf (0.45359237 kg × 9.80665 m/s^2) × 1 ft (0.3048 m)
+	["pound-force-foot", "1.3558179483314004", "newton-meter"],
 ];
 
 const VOLUME_BASE: FactorDef[] = [
-  ['cubic-kilometer', '1000000000', 'cubic-meter'],
-  ['cubic-meter', '1000000', 'cubic-centimeter'],
-  // 1 in = 2.54 cm, so 1 cubic inch is 16.387064 cm^3 and 1 cubic foot 0.028316846592 m^3.
-  ['cubic-centimeter', '1 / 16.387064', 'cubic-inch'],
+	["cubic-kilometer", "1000000000", "cubic-meter"],
+	["cubic-meter", "1000000", "cubic-centimeter"],
+	// 1 in = 2.54 cm, so 1 cubic inch is 16.387064 cm^3 and 1 cubic foot 0.028316846592 m^3.
+	["cubic-centimeter", "1 / 16.387064", "cubic-inch"],
 
-  // hand-maintained prefix chain (CLDR volume units connect to the
-  // cubic-meter hub from the generated table)
-  ['liter', '1000', 'cubic-centimeter'],
-  ['megaliter', '1000000', 'liter'],
-  ['hectoliter', '100', 'liter'],
-  ['deciliter', '1 / 10', 'liter'],
-  ['centiliter', '1 / 100', 'liter'],
-  ['milliliter', '1 / 1000', 'liter'],
+	// hand-maintained prefix chain (CLDR volume units connect to the
+	// cubic-meter hub from the generated table)
+	["liter", "1000", "cubic-centimeter"],
+	["megaliter", "1000000", "liter"],
+	["hectoliter", "100", "liter"],
+	["deciliter", "1 / 10", "liter"],
+	["centiliter", "1 / 100", "liter"],
+	["milliliter", "1 / 1000", "liter"],
 
-  ['cup-metric', '1 / 4', 'liter'],
+	["cup-metric", "1 / 4", "liter"],
 
-  ['cubic-mile', '5451776000', 'cubic-yard'],
-  ['cubic-yard', '27', 'cubic-foot'],
-  ['cubic-foot', '0.028316846592', 'cubic-meter'],
-  ['cubic-foot', '28.316846592', 'liter'],
-  ['cubic-inch', '1 / 1728', 'cubic-foot'],
+	["cubic-mile", "5451776000", "cubic-yard"],
+	["cubic-yard", "27", "cubic-foot"],
+	["cubic-foot", "0.028316846592", "cubic-meter"],
+	["cubic-foot", "28.316846592", "liter"],
+	["cubic-inch", "1 / 1728", "cubic-foot"],
 
-  ['acre-foot', '43560', 'cubic-foot'],
+	["acre-foot", "43560", "cubic-foot"],
 
-  // To be correct, metric pint conversions would need to be localized.
-  // Pinning this at 500mL for now.
-  ['pint-metric', '500', 'milliliter'],
+	// To be correct, metric pint conversions would need to be localized.
+	// Pinning this at 500mL for now.
+	["pint-metric", "500", "milliliter"],
 
-  ['tablespoon', '1 / 2', 'fluid-ounce'],
-  ['teaspoon', '1 / 6', 'fluid-ounce'],
+	["tablespoon", "1 / 2", "fluid-ounce"],
+	["teaspoon", "1 / 6", "fluid-ounce"],
 ];
 
 /**
@@ -389,14 +395,14 @@ const VOLUME_BASE: FactorDef[] = [
  * @public
  */
 export const VOLUME: FactorDef[] = VOLUME_BASE.concat(CLDR_FACTORS.volume, [
-  ['gallon', '3.785411784', 'liter'],
-  ['gallon-imperial', '4.54609', 'liter'],
-  ['bushel', '2150.42', 'cubic-inch'],
-  ['gallon', '231', 'cubic-inch'],
-  ['fluid-ounce', '1 / 128', 'gallon'],
-  ['quart', '1 / 4', 'gallon'],
-  ['pint', '1 / 8', 'gallon'],
-  ['cup', '8', 'fluid-ounce'],
+	["gallon", "3.785411784", "liter"],
+	["gallon-imperial", "4.54609", "liter"],
+	["bushel", "2150.42", "cubic-inch"],
+	["gallon", "231", "cubic-inch"],
+	["fluid-ounce", "1 / 128", "gallon"],
+	["quart", "1 / 4", "gallon"],
+	["pint", "1 / 8", "gallon"],
+	["cup", "8", "fluid-ounce"],
 ]);
 
 /**
@@ -405,11 +411,11 @@ export const VOLUME: FactorDef[] = VOLUME_BASE.concat(CLDR_FACTORS.volume, [
  * @public
  */
 export const VOLUME_UK: FactorDef[] = VOLUME_BASE.concat(VOLUME_UK_GENERATED, [
-  ['gallon', '4.54609', 'liter'],
-  ['gallon-imperial', '4.54609', 'liter'],
-  ['bushel', '8', 'gallon-imperial'],
-  ['fluid-ounce', '1 / 160', 'gallon-imperial'],
-  ['quart', '1 / 4', 'gallon-imperial'],
-  ['pint', '1 / 8', 'gallon-imperial'],
-  ['cup', '284.1', 'milliliter'],
+	["gallon", "4.54609", "liter"],
+	["gallon-imperial", "4.54609", "liter"],
+	["bushel", "8", "gallon-imperial"],
+	["fluid-ounce", "1 / 160", "gallon-imperial"],
+	["quart", "1 / 4", "gallon-imperial"],
+	["pint", "1 / 8", "gallon-imperial"],
+	["cup", "284.1", "milliliter"],
 ]);

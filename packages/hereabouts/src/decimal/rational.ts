@@ -1,24 +1,24 @@
 import {
-  type Decimal,
-  type DecimalArg,
-  DecimalConstants,
-  decimal,
-  decimalAdd,
-  decimalCompare,
-  decimalDivide,
-  decimalIsFinite,
-  decimalIsZero,
-  decimalMod,
-  decimalMovePoint,
-  decimalMultiply,
-  decimalNegate,
-  decimalScale,
-  decimalSetScale,
-  decimalSubtract,
-  decimalToString,
-  isDecimal,
-} from './decimal';
-import type { MathContext } from './types';
+	type Decimal,
+	type DecimalArg,
+	DecimalConstants,
+	decimal,
+	decimalAdd,
+	decimalCompare,
+	decimalDivide,
+	decimalIsFinite,
+	decimalIsZero,
+	decimalMod,
+	decimalMovePoint,
+	decimalMultiply,
+	decimalNegate,
+	decimalScale,
+	decimalSetScale,
+	decimalSubtract,
+	decimalToString,
+	isDecimal,
+} from "./decimal";
+import type { MathContext } from "./types";
 
 /**
  * Arbitrary precision rational value: plain, immutable data. Use the `rational*` functions to
@@ -27,8 +27,8 @@ import type { MathContext } from './types';
  * @public
  */
 export interface Rational {
-  readonly numerator: Decimal;
-  readonly denominator: Decimal;
+	readonly numerator: Decimal;
+	readonly denominator: Decimal;
 }
 
 /**
@@ -42,19 +42,23 @@ export type RationalArg = Rational | Decimal | number | string;
  * Default Rational parser, to identify named constants.
  */
 const fromString = (s: string): Decimal => {
-  switch (s.toLowerCase()) {
-    case 'e':
-      return DecimalConstants.E;
-    case 'pi':
-      return DecimalConstants.PI;
-    default:
-      return decimal(s);
-  }
+	switch (s.toLowerCase()) {
+		case "e":
+			return DecimalConstants.E;
+		case "pi":
+			return DecimalConstants.PI;
+		default:
+			return decimal(s);
+	}
 };
 
-const coerce = (n: DecimalArg): Decimal => (typeof n === 'string' ? fromString(n) : decimal(n));
+const coerce = (n: DecimalArg): Decimal =>
+	typeof n === "string" ? fromString(n) : decimal(n);
 
-const make = (numerator: Decimal, denominator: Decimal): Rational => ({ numerator, denominator });
+const make = (numerator: Decimal, denominator: Decimal): Rational => ({
+	numerator,
+	denominator,
+});
 
 /**
  * The rational in lowest terms: both parts scaled to integers, then divided by their greatest
@@ -62,27 +66,27 @@ const make = (numerator: Decimal, denominator: Decimal): Rational => ({ numerato
  * denominators are left as they are; a zero numerator gives `0 / 1`.
  */
 const reduce = (n: Decimal, d: Decimal): Rational => {
-  if (!decimalIsFinite(n) || !decimalIsFinite(d) || decimalIsZero(d)) {
-    return make(n, d);
-  }
-  if (decimalIsZero(n)) {
-    return make(DecimalConstants.ZERO, DecimalConstants.ONE);
-  }
-  const k = Math.max(decimalScale(n), decimalScale(d), 0);
-  // Integers with exponent 0 (1e12 as 1000000000000), so the exact divisions below don't
-  // meet decimalDivide's handling of positive exponents.
-  const x = decimalSetScale(decimalMovePoint(n, k), 0);
-  const y = decimalSetScale(decimalMovePoint(d, k), 0);
-  let a = x;
-  let b = y;
-  while (!decimalIsZero(b)) {
-    const r = decimalMod(a, b);
-    a = b;
-    b = r;
-  }
-  const g = decimalCompare(a, DecimalConstants.ZERO) < 0 ? decimalNegate(a) : a;
-  const exact = { scale: 0 };
-  return make(decimalDivide(x, g, exact), decimalDivide(y, g, exact));
+	if (!decimalIsFinite(n) || !decimalIsFinite(d) || decimalIsZero(d)) {
+		return make(n, d);
+	}
+	if (decimalIsZero(n)) {
+		return make(DecimalConstants.ZERO, DecimalConstants.ONE);
+	}
+	const k = Math.max(decimalScale(n), decimalScale(d), 0);
+	// Integers with exponent 0 (1e12 as 1000000000000), so the exact divisions below don't
+	// meet decimalDivide's handling of positive exponents.
+	const x = decimalSetScale(decimalMovePoint(n, k), 0);
+	const y = decimalSetScale(decimalMovePoint(d, k), 0);
+	let a = x;
+	let b = y;
+	while (!decimalIsZero(b)) {
+		const r = decimalMod(a, b);
+		a = b;
+		b = r;
+	}
+	const g = decimalCompare(a, DecimalConstants.ZERO) < 0 ? decimalNegate(a) : a;
+	const exact = { scale: 0 };
+	return make(decimalDivide(x, g, exact), decimalDivide(y, g, exact));
 };
 
 /**
@@ -91,7 +95,10 @@ const reduce = (n: Decimal, d: Decimal): Rational => {
  * @public
  */
 export const isRational = (x: any): x is Rational =>
-  x !== null && typeof x === 'object' && isDecimal(x.numerator) && isDecimal(x.denominator);
+	x !== null &&
+	typeof x === "object" &&
+	isDecimal(x.numerator) &&
+	isDecimal(x.denominator);
 
 /**
  * Construct a rational. A single string argument is parsed as "numerator / denominator"
@@ -99,20 +106,23 @@ export const isRational = (x: any): x is Rational =>
  *
  * @public
  */
-export const rational = (numerator: DecimalArg, denominator?: DecimalArg): Rational => {
-  if (typeof numerator === 'string' && denominator === undefined) {
-    const i = numerator.indexOf('/');
-    return i === -1
-      ? make(fromString(numerator), DecimalConstants.ONE)
-      : make(
-          fromString(numerator.substring(0, i).trim()),
-          fromString(numerator.substring(i + 1).trim()),
-        );
-  }
-  return make(
-    coerce(numerator),
-    coerce(denominator === undefined ? DecimalConstants.ONE : denominator),
-  );
+export const rational = (
+	numerator: DecimalArg,
+	denominator?: DecimalArg,
+): Rational => {
+	if (typeof numerator === "string" && denominator === undefined) {
+		const i = numerator.indexOf("/");
+		return i === -1
+			? make(fromString(numerator), DecimalConstants.ONE)
+			: make(
+					fromString(numerator.substring(0, i).trim()),
+					fromString(numerator.substring(i + 1).trim()),
+				);
+	}
+	return make(
+		coerce(numerator),
+		coerce(denominator === undefined ? DecimalConstants.ONE : denominator),
+	);
 };
 
 /**
@@ -121,14 +131,14 @@ export const rational = (numerator: DecimalArg, denominator?: DecimalArg): Ratio
  * @public
  */
 export const coerceRational = (n: RationalArg): Rational => {
-  if (typeof n === 'number') {
-    return rational(n, DecimalConstants.ONE);
-  } else if (typeof n === 'string') {
-    return rational(n);
-  } else if (isRational(n)) {
-    return n;
-  }
-  return rational(n, DecimalConstants.ONE);
+	if (typeof n === "number") {
+		return rational(n, DecimalConstants.ONE);
+	} else if (typeof n === "string") {
+		return rational(n);
+	} else if (isRational(n)) {
+		return n;
+	}
+	return rational(n, DecimalConstants.ONE);
 };
 
 /**
@@ -137,15 +147,15 @@ export const coerceRational = (n: RationalArg): Rational => {
  * @public
  */
 export const rationalCompare = (
-  un: RationalArg,
-  vn: RationalArg,
-  context?: MathContext,
+	un: RationalArg,
+	vn: RationalArg,
+	context?: MathContext,
 ): number => {
-  const u = coerceRational(un);
-  const v = coerceRational(vn);
-  const a = decimalMultiply(u.numerator, v.denominator, context);
-  const b = decimalMultiply(v.numerator, u.denominator, context);
-  return decimalCompare(a, b);
+	const u = coerceRational(un);
+	const v = coerceRational(vn);
+	const a = decimalMultiply(u.numerator, v.denominator, context);
+	const b = decimalMultiply(v.numerator, u.denominator, context);
+	return decimalCompare(a, b);
 };
 
 /**
@@ -153,16 +163,20 @@ export const rationalCompare = (
  *
  * @public
  */
-export const rationalAdd = (un: RationalArg, vn: RationalArg, context?: MathContext): Rational => {
-  const u = coerceRational(un);
-  const n = coerceRational(vn);
-  return reduce(
-    decimalAdd(
-      decimalMultiply(u.numerator, n.denominator, context),
-      decimalMultiply(n.numerator, u.denominator, context),
-    ),
-    decimalMultiply(u.denominator, n.denominator, context),
-  );
+export const rationalAdd = (
+	un: RationalArg,
+	vn: RationalArg,
+	context?: MathContext,
+): Rational => {
+	const u = coerceRational(un);
+	const n = coerceRational(vn);
+	return reduce(
+		decimalAdd(
+			decimalMultiply(u.numerator, n.denominator, context),
+			decimalMultiply(n.numerator, u.denominator, context),
+		),
+		decimalMultiply(u.denominator, n.denominator, context),
+	);
 };
 
 /**
@@ -171,19 +185,19 @@ export const rationalAdd = (un: RationalArg, vn: RationalArg, context?: MathCont
  * @public
  */
 export const rationalSubtract = (
-  un: RationalArg,
-  vn: RationalArg,
-  context?: MathContext,
+	un: RationalArg,
+	vn: RationalArg,
+	context?: MathContext,
 ): Rational => {
-  const u = coerceRational(un);
-  const n = coerceRational(vn);
-  return reduce(
-    decimalSubtract(
-      decimalMultiply(u.numerator, n.denominator, context),
-      decimalMultiply(n.numerator, u.denominator, context),
-    ),
-    decimalMultiply(u.denominator, n.denominator, context),
-  );
+	const u = coerceRational(un);
+	const n = coerceRational(vn);
+	return reduce(
+		decimalSubtract(
+			decimalMultiply(u.numerator, n.denominator, context),
+			decimalMultiply(n.numerator, u.denominator, context),
+		),
+		decimalMultiply(u.denominator, n.denominator, context),
+	);
 };
 
 /**
@@ -192,8 +206,8 @@ export const rationalSubtract = (
  * @public
  */
 export const rationalNegate = (un: RationalArg): Rational => {
-  const u = coerceRational(un);
-  return rational(decimalNegate(u.numerator), u.denominator);
+	const u = coerceRational(un);
+	return rational(decimalNegate(u.numerator), u.denominator);
 };
 
 /**
@@ -202,16 +216,16 @@ export const rationalNegate = (un: RationalArg): Rational => {
  * @public
  */
 export const rationalDivide = (
-  un: RationalArg,
-  vn: RationalArg,
-  context?: MathContext,
+	un: RationalArg,
+	vn: RationalArg,
+	context?: MathContext,
 ): Rational => {
-  const u = coerceRational(un);
-  const n = coerceRational(vn);
-  return reduce(
-    decimalMultiply(u.numerator, n.denominator, context),
-    decimalMultiply(u.denominator, n.numerator, context),
-  );
+	const u = coerceRational(un);
+	const n = coerceRational(vn);
+	return reduce(
+		decimalMultiply(u.numerator, n.denominator, context),
+		decimalMultiply(u.denominator, n.numerator, context),
+	);
 };
 
 /**
@@ -220,16 +234,16 @@ export const rationalDivide = (
  * @public
  */
 export const rationalMultiply = (
-  un: RationalArg,
-  vn: RationalArg,
-  context?: MathContext,
+	un: RationalArg,
+	vn: RationalArg,
+	context?: MathContext,
 ): Rational => {
-  const u = coerceRational(un);
-  const n = coerceRational(vn);
-  return reduce(
-    decimalMultiply(u.numerator, n.numerator, context),
-    decimalMultiply(u.denominator, n.denominator, context),
-  );
+	const u = coerceRational(un);
+	const n = coerceRational(vn);
+	return reduce(
+		decimalMultiply(u.numerator, n.numerator, context),
+		decimalMultiply(u.denominator, n.denominator, context),
+	);
 };
 
 /**
@@ -238,8 +252,8 @@ export const rationalMultiply = (
  * @public
  */
 export const rationalInverse = (un: RationalArg): Rational => {
-  const u = coerceRational(un);
-  return rational(u.denominator, u.numerator);
+	const u = coerceRational(un);
+	return rational(u.denominator, u.numerator);
 };
 
 /**
@@ -247,9 +261,12 @@ export const rationalInverse = (un: RationalArg): Rational => {
  *
  * @public
  */
-export const rationalToDecimal = (un: RationalArg, context?: MathContext): Decimal => {
-  const u = coerceRational(un);
-  return decimalDivide(u.numerator, u.denominator, context);
+export const rationalToDecimal = (
+	un: RationalArg,
+	context?: MathContext,
+): Decimal => {
+	const u = coerceRational(un);
+	return decimalDivide(u.numerator, u.denominator, context);
 };
 
 /**
@@ -258,8 +275,8 @@ export const rationalToDecimal = (un: RationalArg, context?: MathContext): Decim
  * @public
  */
 export const rationalToString = (un: RationalArg): string => {
-  const u = coerceRational(un);
-  return `${decimalToString(u.numerator)} / ${decimalToString(u.denominator)}`;
+	const u = coerceRational(un);
+	return `${decimalToString(u.numerator)} / ${decimalToString(u.denominator)}`;
 };
 
 /**
@@ -268,6 +285,6 @@ export const rationalToString = (un: RationalArg): string => {
  * @public
  */
 export const RationalConstants = {
-  ZERO: /*#__PURE__*/ rational(0, 1),
-  ONE: /*#__PURE__*/ rational(1, 1),
+	ZERO: /*#__PURE__*/ rational(0, 1),
+	ONE: /*#__PURE__*/ rational(1, 1),
 };

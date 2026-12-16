@@ -23,7 +23,7 @@ export interface AlgorithmicNumberSystem {
     // (undocumented)
     format(n: DecimalArg): string;
     // (undocumented)
-    readonly type: 'algorithmic';
+    readonly type: "algorithmic";
 }
 
 // Warning: (ae-forgotten-export) The symbol "KeyIndex" needs to be exported by the entry point index.d.ts
@@ -32,7 +32,7 @@ export interface AlgorithmicNumberSystem {
 export const AltIndex: KeyIndex<"none" | "narrow" | "short" | "long" | "variant" | "stand-alone" | "menu">;
 
 // @public
-export type ApostropheMode = 'double-optional' | 'double-required';
+export type ApostropheMode = "double-optional" | "double-required";
 
 // @public
 export type Argument = string | number;
@@ -128,7 +128,7 @@ export interface CalendarDateFields {
 }
 
 // @public (undocumented)
-export type CalendarDateModFields = keyof Pick<CalendarDateFields, 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'>;
+export type CalendarDateModFields = keyof Pick<CalendarDateFields, "year" | "month" | "day" | "hour" | "minute" | "second">;
 
 // @public (undocumented)
 export interface CalendarFieldsOptions {
@@ -205,7 +205,7 @@ export interface CalendarSystem {
 }
 
 // @public
-export type CalendarType = 'buddhist' | 'gregory' | 'iso8601' | 'japanese' | 'persian';
+export type CalendarType = "buddhist" | "gregory" | "iso8601" | "japanese" | "persian";
 
 // @public
 export interface CatalogIssue {
@@ -215,14 +215,14 @@ export interface CatalogIssue {
     readonly key: string;
     readonly language: string;
     // (undocumented)
-    readonly problem: 'missing' | 'extra' | 'placeholders' | 'unbalanced' | 'no-other' | 'format';
+    readonly problem: "missing" | "extra" | "placeholders" | "unbalanced" | "no-other" | "format";
 }
 
 // @public
 export const characterOrder: (data: LocaleData) => CharacterOrderType;
 
 // @public (undocumented)
-export type CharacterOrderType = 'ltr' | 'rtl';
+export type CharacterOrderType = "ltr" | "rtl";
 
 // @public
 export const enum Chars {
@@ -322,7 +322,7 @@ export type ContextTransformFieldType = ('calendar-field' | 'currencyName' | 'da
 export const ContextTransformFieldValues: ContextTransformFieldType[];
 
 // @public (undocumented)
-export type ContextType = 'middle-of-text' | 'begin-sentence' | 'standalone' | 'ui-list-or-menu';
+export type ContextType = "middle-of-text" | "begin-sentence" | "standalone" | "ui-list-or-menu";
 
 // @public
 export const createDataStore: () => DataStore;
@@ -358,7 +358,7 @@ export interface CurrencyFormatOptions extends NumberFormatOptions {
 }
 
 // @public (undocumented)
-export type CurrencyFormatStyleType = 'symbol' | 'accounting' | 'code' | 'name' | 'short';
+export type CurrencyFormatStyleType = "symbol" | "accounting" | "code" | "name" | "short";
 
 // @public
 export interface CurrencyFractions {
@@ -383,7 +383,7 @@ export const CurrencySpacingPatternIndex: KeyIndex<CurrencySpacingPattern>;
 export const CurrencySpacingPosIndex: KeyIndex<CurrencySpacingPos>;
 
 // @public (undocumented)
-export type CurrencySymbolWidthType = 'default' | 'narrow';
+export type CurrencySymbolWidthType = "default" | "narrow";
 
 // @public (undocumented)
 export type CurrencyType = ('ADP' | 'AED' | 'AFA' | 'AFN' | 'ALK' | 'ALL' | 'AMD' | 'ANG' | 'AOA' | 'AOK' | 'AON' | 'AOR' | 'ARA' | 'ARL' | 'ARM' | 'ARP' | 'ARS' | 'ATS' | 'AUD' | 'AWG' | 'AZM' | 'AZN' | 'BAD' | 'BAM' | 'BAN' | 'BBD' | 'BDT' | 'BEC' | 'BEF' | 'BEL' | 'BGL' | 'BGM' | 'BGN' | 'BGO' | 'BHD' | 'BIF' | 'BMD' | 'BND' | 'BOB' | 'BOL' | 'BOP' | 'BOV' | 'BRB' | 'BRC' | 'BRE' | 'BRL' | 'BRN' | 'BRR' | 'BRZ' | 'BSD' | 'BTN' | 'BUK' | 'BWP' | 'BYB' | 'BYN' | 'BYR' | 'BZD' | 'CAD' | 'CDF' | 'CHE' | 'CHF' | 'CHW' | 'CLE' | 'CLF' | 'CLP' | 'CNH' | 'CNY' | 'COP' | 'COU' | 'CRC' | 'CSD' | 'CSK' | 'CUC' | 'CUP' | 'CVE' | 'CYP' | 'CZK' | 'DDM' | 'DEM' | 'DJF' | 'DKK' | 'DOP' | 'DZD' | 'ECS' | 'ECV' | 'EEK' | 'EGP' | 'ERN' | 'ESA' | 'ESB' | 'ESP' | 'ETB' | 'EUR' | 'FIM' | 'FJD' | 'FKP' | 'FRF' | 'GBP' | 'GEK' | 'GEL' | 'GHC' | 'GHS' | 'GIP' | 'GMD' | 'GNF' | 'GNS' | 'GQE' | 'GRD' | 'GTQ' | 'GWE' | 'GWP' | 'GYD' | 'HKD' | 'HNL' | 'HRD' | 'HRK' | 'HTG' | 'HUF' | 'IDR' | 'IEP' | 'ILP' | 'ILR' | 'ILS' | 'INR' | 'IQD' | 'IRR' | 'ISJ' | 'ISK' | 'ITL' | 'JMD' | 'JOD' | 'JPY' | 'KES' | 'KGS' | 'KHR' | 'KMF' | 'KPW' | 'KRH' | 'KRO' | 'KRW' | 'KWD' | 'KYD' | 'KZT' | 'LAK' | 'LBP' | 'LKR' | 'LRD' | 'LSL' | 'LTL' | 'LTT' | 'LUC' | 'LUF' | 'LUL' | 'LVL' | 'LVR' | 'LYD' | 'MAD' | 'MAF' | 'MCF' | 'MDC' | 'MDL' | 'MGA' | 'MGF' | 'MKD' | 'MKN' | 'MLF' | 'MMK' | 'MNT' | 'MOP' | 'MRO' | 'MRU' | 'MTL' | 'MTP' | 'MUR' | 'MVP' | 'MVR' | 'MWK' | 'MXN' | 'MXP' | 'MXV' | 'MYR' | 'MZE' | 'MZM' | 'MZN' | 'NAD' | 'NGN' | 'NIC' | 'NIO' | 'NLG' | 'NOK' | 'NPR' | 'NZD' | 'OMR' | 'PAB' | 'PEI' | 'PEN' | 'PES' | 'PGK' | 'PHP' | 'PKR' | 'PLN' | 'PLZ' | 'PTE' | 'PYG' | 'QAR' | 'RHD' | 'ROL' | 'RON' | 'RSD' | 'RUB' | 'RUR' | 'RWF' | 'SAR' | 'SBD' | 'SCR' | 'SDD' | 'SDG' | 'SDP' | 'SEK' | 'SGD' | 'SHP' | 'SIT' | 'SKK' | 'SLE' | 'SLL' | 'SOS' | 'SRD' | 'SRG' | 'SSP' | 'STD' | 'STN' | 'SUR' | 'SVC' | 'SYP' | 'SZL' | 'THB' | 'TJR' | 'TJS' | 'TMM' | 'TMT' | 'TND' | 'TOP' | 'TPE' | 'TRL' | 'TRY' | 'TTD' | 'TWD' | 'TZS' | 'UAH' | 'UAK' | 'UGS' | 'UGX' | 'USD' | 'USN' | 'USS' | 'UYI' | 'UYP' | 'UYU' | 'UYW' | 'UZS' | 'VEB' | 'VED' | 'VEF' | 'VES' | 'VND' | 'VNN' | 'VUV' | 'WST' | 'XAD' | 'XAF' | 'XAG' | 'XAU' | 'XBA' | 'XBB' | 'XBC' | 'XBD' | 'XCD' | 'XCG' | 'XDR' | 'XEU' | 'XFO' | 'XFU' | 'XOF' | 'XPD' | 'XPF' | 'XPT' | 'XRE' | 'XSU' | 'XTS' | 'XUA' | 'XXX' | 'YDD' | 'YER' | 'YUD' | 'YUM' | 'YUN' | 'YUR' | 'ZAL' | 'ZAR' | 'ZMK' | 'ZMW' | 'ZRN' | 'ZRZ' | 'ZWD' | 'ZWG' | 'ZWL' | 'ZWR');
@@ -471,7 +471,7 @@ export const dateFieldOfVisualDifference: (d: CalendarDate, other: CalendarDate)
 export const dateFields: (d: CalendarDate) => CalendarDateFields;
 
 // @public (undocumented)
-export type DateFieldType = 'era' | 'year' | 'quarter' | 'month' | 'week' | 'weekday' | 'weekdayOfMonth' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'day' | 'dayperiod' | 'hour' | 'minute' | 'second' | 'zone';
+export type DateFieldType = "era" | "year" | "quarter" | "month" | "week" | "weekday" | "weekdayOfMonth" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "day" | "dayperiod" | "hour" | "minute" | "second" | "zone";
 
 // @public (undocumented)
 export const DateFieldValues: DateFieldType[];
@@ -480,7 +480,7 @@ export const DateFieldValues: DateFieldType[];
 export const DateFieldWidthIndex: KeyIndex<DateFieldWidthType>;
 
 // @public (undocumented)
-export type DateFieldWidthType = 'short' | 'narrow' | 'wide';
+export type DateFieldWidthType = "short" | "narrow" | "wide";
 
 // @public (undocumented)
 export const DateFieldWidthValues: DateFieldWidthType[];
@@ -794,7 +794,7 @@ export const dayParse: (s: string) => Day | undefined;
 export const DayPeriodAltIndex: KeyIndex<"none" | "casing">;
 
 // @public (undocumented)
-export type DayPeriodAltType = 'none' | 'casing';
+export type DayPeriodAltType = "none" | "casing";
 
 // @public
 export const dayPeriods: (data: LocaleData, opt?: CalendarFieldsOptions) => any;
@@ -829,7 +829,7 @@ export const dayToEpochDay: (d: Day) => number;
 export const dayToString: (d: Day) => string;
 
 // @public
-export type DayUnit = 'days' | 'weeks' | 'months' | 'years';
+export type DayUnit = "days" | "weeks" | "months" | "years";
 
 // @public
 export const dayUntil: (from: Day, to: Day, unit?: DayUnit) => number;
@@ -917,7 +917,7 @@ export interface DecimalFormatOptions extends NumberFormatOptions {
 }
 
 // @public (undocumented)
-export type DecimalFormatStyleType = NumberFormatStyleType | 'percent' | 'percent-scaled' | 'permille' | 'permille-scaled';
+export type DecimalFormatStyleType = NumberFormatStyleType | "percent" | "percent-scaled" | "permille" | "permille-scaled";
 
 // @public
 export interface DecimalFormatter<T> {
@@ -1038,7 +1038,7 @@ export interface Digits {
     // (undocumented)
     readonly name: string;
     // (undocumented)
-    readonly type: 'digits';
+    readonly type: "digits";
     // (undocumented)
     readonly values: number[];
 }
@@ -1057,7 +1057,7 @@ export const digitsArrow: <T extends string>(offset: number, index: KeyIndex<T>,
 export const digitsGet: <T extends string>(arrow: DigitsArrow<T>, bundle: PrimitiveBundle, key: T, digits: number) => [string, number];
 
 // @public
-export type Disambiguation = 'compatible' | 'earlier' | 'later' | 'reject';
+export type Disambiguation = "compatible" | "earlier" | "later" | "reject";
 
 // @public (undocumented)
 export interface DisplayNameOptions {
@@ -1073,7 +1073,7 @@ export interface DisplayNameOptions {
 export const EraAltIndex: KeyIndex<"none" | "sensitive">;
 
 // @public (undocumented)
-export type EraAltType = 'none' | 'sensitive';
+export type EraAltType = "none" | "sensitive";
 
 // @public (undocumented)
 export interface EraFieldOptions {
@@ -1086,7 +1086,7 @@ export interface EraFieldOptions {
 export const eras: (data: LocaleData, opt?: EraFieldOptions) => any;
 
 // @public (undocumented)
-export type EraWidthType = 'names' | 'abbr' | 'narrow';
+export type EraWidthType = "names" | "abbr" | "narrow";
 
 // @public (undocumented)
 export const EraWidthValues: EraWidthType[];
@@ -1113,7 +1113,7 @@ export interface Field {
     // (undocumented)
     readonly name: string;
     // (undocumented)
-    readonly type: 'field';
+    readonly type: "field";
 }
 
 // Warning: (ae-internal-missing-underscore) The name "field" should be prefixed with an underscore because the declaration is marked as @internal
@@ -1133,7 +1133,7 @@ export const fieldGet: (arrow: FieldArrow, bundle: PrimitiveBundle) => string;
 export const fieldOfVisualDifference: (data: LocaleData, a: CalendarDate | ZonedDateTime | Date, b: CalendarDate | ZonedDateTime | Date) => DateTimePatternFieldType | undefined;
 
 // @public (undocumented)
-export type FieldWidthType = 'abbreviated' | 'narrow' | 'short' | 'wide';
+export type FieldWidthType = "abbreviated" | "narrow" | "short" | "wide";
 
 // @public (undocumented)
 export const FieldWidthValues: FieldWidthType[];
@@ -1238,7 +1238,7 @@ export const formatTimeOfDay: (data: LocaleData, t: TimeOfDay, options?: TimeOfD
 export const formatTimeOfDayToParts: (data: LocaleData, t: TimeOfDay, options?: TimeOfDayFormatOptions) => Part[];
 
 // @public (undocumented)
-export type FormatWidthType = 'short' | 'medium' | 'long' | 'full';
+export type FormatWidthType = "short" | "medium" | "long" | "full";
 
 // @public (undocumented)
 export const FormatWidthValues: FormatWidthType[];
@@ -1475,7 +1475,7 @@ export enum LanguageTagField {
 export const lineOrder: (data: LocaleData) => LineOrderType;
 
 // @public (undocumented)
-export type LineOrderType = 'ttb' | 'btt';
+export type LineOrderType = "ttb" | "btt";
 
 // Warning: (ae-forgotten-export) The symbol "ListPatternPositionType" needs to be exported by the entry point index.d.ts
 //
@@ -1483,7 +1483,7 @@ export type LineOrderType = 'ttb' | 'btt';
 export const ListPatternPositionIndex: KeyIndex<ListPatternPositionType>;
 
 // @public (undocumented)
-export type ListPatternType = 'and' | 'and-short' | 'or' | 'unit-long' | 'unit-narrow' | 'unit-short';
+export type ListPatternType = "and" | "and-short" | "or" | "unit-long" | "unit-narrow" | "unit-short";
 
 // @public
 export const loadLocale: (framework: Framework, locale: Locale | string) => LocaleData;
@@ -1506,7 +1506,7 @@ export interface LocaleData extends Bundle {
 export const localeData: (locale: Locale, bundle: Bundle, schema: Schema, indices: KeyIndexMap, config: SchemaConfig) => LocaleData;
 
 // @public
-export type LocaleFallback = 'silent' | 'warn' | 'throw';
+export type LocaleFallback = "silent" | "warn" | "throw";
 
 // @public
 export const localeFlag: (locale: string | LanguageTag) => string | undefined;
@@ -1551,10 +1551,10 @@ export interface MathContext {
 }
 
 // @public (undocumented)
-export type MeasurementCategory = 'temperature';
+export type MeasurementCategory = "temperature";
 
 // @public (undocumented)
-export type MeasurementSystem = 'us' | 'uk' | 'metric';
+export type MeasurementSystem = "us" | "uk" | "metric";
 
 // @public
 export const measurementSystem: (data: LocaleData, category?: MeasurementCategory) => MeasurementSystem;
@@ -1837,7 +1837,7 @@ export const nowJapanese: (data: LocaleData, zoneId?: string) => JapaneseDate;
 export const nowPersian: (data: LocaleData, zoneId?: string) => PersianDate;
 
 // @public (undocumented)
-export type NumberFormatErrorType = 'nan' | 'infinity';
+export type NumberFormatErrorType = "nan" | "infinity";
 
 // @public (undocumented)
 export interface NumberFormatOptions {
@@ -1861,7 +1861,7 @@ export interface NumberFormatOptions {
 }
 
 // @public (undocumented)
-export type NumberFormatStyleType = 'decimal' | 'short' | 'long' | 'scientific';
+export type NumberFormatStyleType = "decimal" | "short" | "long" | "scientific";
 
 // Warning: (ae-internal-missing-underscore) The name "numberingFormatString" should be prefixed with an underscore because the declaration is marked as @internal
 //
@@ -1987,7 +1987,7 @@ export interface NumericNumberSystem {
     // (undocumented)
     readonly digits: string[];
     // (undocumented)
-    readonly type: 'numeric';
+    readonly type: "numeric";
 }
 
 // @public (undocumented)
@@ -1999,7 +1999,7 @@ export interface Origin {
         [x: string]: KeyIndex<any>;
     };
     // (undocumented)
-    readonly type: 'origin';
+    readonly type: "origin";
 }
 
 // @internal (undocumented)
@@ -2222,7 +2222,7 @@ export interface RelativeTimeFieldFormatOptions extends NumberFormatOptions {
 export const RelativeTimeFieldIndex: KeyIndex<RelativeTimeFieldType>;
 
 // @public (undocumented)
-export type RelativeTimeFieldType = 'year' | 'quarter' | 'month' | 'week' | 'day' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'hour' | 'minute' | 'second';
+export type RelativeTimeFieldType = "year" | "quarter" | "month" | "week" | "day" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "hour" | "minute" | "second";
 
 // @public (undocumented)
 export const RelativeTimeFieldValues: RelativeTimeFieldType[];
@@ -2254,7 +2254,7 @@ export const resolveMessage: <S extends Record<string, string>>(translator: Tran
 export const resolveTimeZoneId: (zoneid: string) => string | undefined;
 
 // @public
-export type RoundingModeType = 'up' | 'down' | 'ceiling' | 'floor' | 'half-up' | 'half-down' | 'half-even';
+export type RoundingModeType = "up" | "down" | "ceiling" | "floor" | "half-up" | "half-down" | "half-even";
 
 // @public
 export interface Rule {
@@ -2343,35 +2343,35 @@ export interface Schema {
 // @public (undocumented)
 export interface SchemaConfig {
     // (undocumented)
-    ['buddhist-available-format']?: string[];
+    ["buddhist-available-format"]?: string[];
     // (undocumented)
-    ['buddhist-interval-format']?: string[];
+    ["buddhist-interval-format"]?: string[];
     // (undocumented)
-    ['buddhist-plural-format']?: string[];
-    ['currency-id']?: string[];
-    ['gregorian-available-format']?: string[];
+    ["buddhist-plural-format"]?: string[];
+    ["currency-id"]?: string[];
+    ["gregorian-available-format"]?: string[];
     // (undocumented)
-    ['gregorian-interval-format']?: string[];
+    ["gregorian-interval-format"]?: string[];
     // (undocumented)
-    ['gregorian-plural-format']?: string[];
+    ["gregorian-plural-format"]?: string[];
     // (undocumented)
-    ['japanese-available-format']?: string[];
+    ["japanese-available-format"]?: string[];
     // (undocumented)
-    ['japanese-interval-format']?: string[];
+    ["japanese-interval-format"]?: string[];
     // (undocumented)
-    ['japanese-plural-format']?: string[];
-    ['language-id']?: string[];
-    ['number-system-name']?: string[];
+    ["japanese-plural-format"]?: string[];
+    ["language-id"]?: string[];
+    ["number-system-name"]?: string[];
     // (undocumented)
-    ['persian-available-format']?: string[];
+    ["persian-available-format"]?: string[];
     // (undocumented)
-    ['persian-interval-format']?: string[];
+    ["persian-interval-format"]?: string[];
     // (undocumented)
-    ['persian-plural-format']?: string[];
-    ['region-id']?: string[];
-    ['script-id']?: string[];
-    ['timezone-id']?: string[];
-    ['unit-id']?: string[];
+    ["persian-plural-format"]?: string[];
+    ["region-id"]?: string[];
+    ["script-id"]?: string[];
+    ["timezone-id"]?: string[];
+    ["unit-id"]?: string[];
     calendars?: string[];
 }
 
@@ -2384,7 +2384,7 @@ export interface Scope {
     // (undocumented)
     readonly name: string;
     // (undocumented)
-    readonly type: 'scope';
+    readonly type: "scope";
 }
 
 // Warning: (ae-internal-missing-underscore) The name "scope" should be prefixed with an underscore because the declaration is marked as @internal
@@ -2407,7 +2407,7 @@ export interface ScopeMap {
     // (undocumented)
     readonly name: string;
     // (undocumented)
-    readonly type: 'scopemap';
+    readonly type: "scopemap";
 }
 
 // Warning: (ae-internal-missing-underscore) The name "scopemap" should be prefixed with an underscore because the declaration is marked as @internal
@@ -2632,7 +2632,7 @@ export interface TimePeriod {
 export const timePeriod: () => TimePeriod;
 
 // @public (undocumented)
-export type TimePeriodField = 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' | 'millis';
+export type TimePeriodField = "year" | "month" | "week" | "day" | "hour" | "minute" | "second" | "millis";
 
 // Warning: (ae-internal-missing-underscore) The name "TimePeriodFieldFlag" should be prefixed with an underscore because the declaration is marked as @internal
 //
@@ -2739,7 +2739,9 @@ export const toPersianDate: (data: LocaleData, date: CalendarDate | ZonedDateTim
 export const translate: <S extends Record<string, string>, K extends keyof S & string>(translator: Translator<S>, locale: string, key: K, ...args: TranslateKeyArgs<S, K>) => string;
 
 // @public
-export type TranslateArgs<P extends string> = [MessageArgNames<P>] extends [never] ? [args?: MessageNamedArgs] : [args: MessageArgTypes<P> & MessageNamedArgs];
+export type TranslateArgs<P extends string> = [MessageArgNames<P>] extends [
+never
+] ? [args?: MessageNamedArgs] : [args: MessageArgTypes<P> & MessageNamedArgs];
 
 // Warning: (ae-forgotten-export) The symbol "IsUnion" needs to be exported by the entry point index.d.ts
 // Warning: (ae-forgotten-export) The symbol "PatternFor" needs to be exported by the entry point index.d.ts
@@ -2811,7 +2813,7 @@ export interface UnitFormatOptions extends NumberFormatOptions {
 export type UnitFormatStyleType = NumberFormatStyleType;
 
 // @public (undocumented)
-export type UnitLength = 'short' | 'narrow' | 'long';
+export type UnitLength = "short" | "narrow" | "long";
 
 // @public
 export interface Units {
@@ -2833,7 +2835,7 @@ export interface Vector {
     // (undocumented)
     readonly name: string;
     // (undocumented)
-    readonly type: 'vector';
+    readonly type: "vector";
 }
 
 // Warning: (ae-internal-missing-underscore) The name "vector" should be prefixed with an underscore because the declaration is marked as @internal

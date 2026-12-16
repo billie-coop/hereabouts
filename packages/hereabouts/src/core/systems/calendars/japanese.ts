@@ -1,8 +1,8 @@
-import { dateFromFields, dateFromUnixEpoch, isCalendarDate } from './core';
-import { DateField } from './fields';
-import { gregorianDaysInYear, gregorianResolveFields } from './gregorian';
-import { daysInMonth, initGregorianFields, monthStart } from './gregorianmath';
-import type { CalendarDate, CalendarDateFields, CalendarSystem } from './types';
+import { dateFromFields, dateFromUnixEpoch, isCalendarDate } from "./core";
+import { DateField } from "./fields";
+import { gregorianDaysInYear, gregorianResolveFields } from "./gregorian";
+import { daysInMonth, initGregorianFields, monthStart } from "./gregorianmath";
+import type { CalendarDate, CalendarDateFields, CalendarSystem } from "./types";
 
 /**
  * A date in the Japanese Imperial calendar.
@@ -17,9 +17,9 @@ export type JapaneseDate = CalendarDate;
  * @public
  */
 export const japaneseDateFromFields = (
-  fields: Partial<CalendarDateFields>,
-  firstDay: number,
-  minDays: number,
+	fields: Partial<CalendarDateFields>,
+	firstDay: number,
+	minDays: number,
 ): JapaneseDate => dateFromFields(japaneseCalendar, fields, firstDay, minDays);
 
 /**
@@ -28,11 +28,12 @@ export const japaneseDateFromFields = (
  * @public
  */
 export const japaneseDateFromUnixEpoch = (
-  epoch: number,
-  zoneId: string,
-  firstDay: number,
-  minDays: number,
-): JapaneseDate => dateFromUnixEpoch(japaneseCalendar, epoch, zoneId, firstDay, minDays);
+	epoch: number,
+	zoneId: string,
+	firstDay: number,
+	minDays: number,
+): JapaneseDate =>
+	dateFromUnixEpoch(japaneseCalendar, epoch, zoneId, firstDay, minDays);
 
 /**
  * Returns true if the argument is a date in the Japanese calendar.
@@ -40,37 +41,37 @@ export const japaneseDateFromUnixEpoch = (
  * @public
  */
 export const isJapaneseDate = (x: any): x is JapaneseDate =>
-  isCalendarDate(x) && x.calendar.type === 'japanese';
+	isCalendarDate(x) && x.calendar.type === "japanese";
 
 const computeJapaneseFields = (f: number[]): void => {
-  initGregorianFields(f);
-  const year = f[DateField.EXTENDED_YEAR];
-  const len = ERAS.length;
-  const end = (len / 3) | 0;
-  let low = 0;
-  if (year > ERAS[len - 3]) {
-    low = end - 1;
-  } else {
-    let high = end;
-    while (low < high - 1) {
-      const i = ((low + high) / 2) | 0;
-      const j = i * 3;
-      let diff = year - ERAS[j];
-      if (diff === 0) {
-        diff = f[DateField.MONTH] - 1 - (ERAS[j + 1] - 1);
-        if (diff === 0) {
-          diff = f[DateField.DAY_OF_MONTH] - ERAS[j + 2];
-        }
-      }
-      if (diff >= 0) {
-        low = i;
-      } else {
-        high = i;
-      }
-    }
-  }
-  f[DateField.ERA] = low;
-  f[DateField.YEAR] = year - ERAS[low * 3] + 1;
+	initGregorianFields(f);
+	const year = f[DateField.EXTENDED_YEAR];
+	const len = ERAS.length;
+	const end = (len / 3) | 0;
+	let low = 0;
+	if (year > ERAS[len - 3]) {
+		low = end - 1;
+	} else {
+		let high = end;
+		while (low < high - 1) {
+			const i = ((low + high) / 2) | 0;
+			const j = i * 3;
+			let diff = year - ERAS[j];
+			if (diff === 0) {
+				diff = f[DateField.MONTH] - 1 - (ERAS[j + 1] - 1);
+				if (diff === 0) {
+					diff = f[DateField.DAY_OF_MONTH] - ERAS[j + 2];
+				}
+			}
+			if (diff >= 0) {
+				low = i;
+			} else {
+				high = i;
+			}
+		}
+	}
+	f[DateField.ERA] = low;
+	f[DateField.YEAR] = year - ERAS[low * 3] + 1;
 };
 
 // prettier-ignore
@@ -796,15 +797,15 @@ const ERAS: number[] = [
  * @public
  */
 export const japaneseCalendar: CalendarSystem = {
-  type: 'japanese',
-  name: 'Japanese',
-  monthCount: 12,
-  relatedYearOffset: 0,
-  // 1.x JapaneseDate.fromFields applies no defaults
-  defaultFields: {},
-  daysInMonth,
-  daysInYear: gregorianDaysInYear,
-  monthStart,
-  computeFields: computeJapaneseFields,
-  resolveFields: gregorianResolveFields,
+	type: "japanese",
+	name: "Japanese",
+	monthCount: 12,
+	relatedYearOffset: 0,
+	// 1.x JapaneseDate.fromFields applies no defaults
+	defaultFields: {},
+	daysInMonth,
+	daysInYear: gregorianDaysInYear,
+	monthStart,
+	computeFields: computeJapaneseFields,
+	resolveFields: gregorianResolveFields,
 };

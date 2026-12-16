@@ -272,7 +272,7 @@ export const rationalToDecimal: (un: RationalArg, context?: MathContext) => Deci
 export const rationalToString: (un: RationalArg) => string;
 
 // @public
-export type RoundingModeType = 'up' | 'down' | 'ceiling' | 'floor' | 'half-up' | 'half-down' | 'half-even';
+export type RoundingModeType = "up" | "down" | "ceiling" | "floor" | "half-up" | "half-down" | "half-even";
 
 // @public
 export const stringDecimalFormatter: () => DecimalFormatter<string>;

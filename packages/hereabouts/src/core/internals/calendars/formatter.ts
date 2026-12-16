@@ -1,49 +1,56 @@
-import type { CalendarSchema, ContextType, TimeZoneSchema } from '../../../types';
-import type { DateFormatAltOptions } from '../../common/calendars';
-import type { ContextTransformInfo, NumberingSystem } from '../../common/private';
-import type { LocaleData } from '../../locale-data';
-import type { CalendarDate } from '../../systems/calendars/types';
+import type {
+	CalendarSchema,
+	ContextType,
+	TimeZoneSchema,
+} from "../../../types";
+import type { DateFormatAltOptions } from "../../common/calendars";
+import type {
+	ContextTransformInfo,
+	NumberingSystem,
+} from "../../common/private";
+import type { LocaleData } from "../../locale-data";
+import type { CalendarDate } from "../../systems/calendars/types";
 
 /**
  * All context needed for a single format operation.
  */
 export interface CalendarContext<T extends CalendarDate> {
-  /**
-   * Calendar-specific date
-   */
-  date: T;
+	/**
+	 * Calendar-specific date
+	 */
+	date: T;
 
-  /**
-   * Resource bundle for accessing strings
-   */
-  bundle: LocaleData;
+	/**
+	 * Resource bundle for accessing strings
+	 */
+	bundle: LocaleData;
 
-  // TODO: number params
+	// TODO: number params
 
-  /**
-   * Numbering system for formatting decimal numbers into strings
-   */
-  system: NumberingSystem;
+	/**
+	 * Numbering system for formatting decimal numbers into strings
+	 */
+	system: NumberingSystem;
 
-  /**
-   * Latin decimal digit numbering system.
-   */
-  latnSystem: NumberingSystem;
+	/**
+	 * Latin decimal digit numbering system.
+	 */
+	latnSystem: NumberingSystem;
 
-  /**
-   * Context in which we're formatting.
-   */
-  context?: ContextType;
+	/**
+	 * Context in which we're formatting.
+	 */
+	context?: ContextType;
 
-  /**
-   * Context transform info.
-   */
-  transform: ContextTransformInfo;
+	/**
+	 * Context transform info.
+	 */
+	transform: ContextTransformInfo;
 
-  /**
-   * Specify alternate fields.
-   */
-  alt: DateFormatAltOptions;
+	/**
+	 * Specify alternate fields.
+	 */
+	alt: DateFormatAltOptions;
 }
 
 /**
@@ -51,6 +58,6 @@ export interface CalendarContext<T extends CalendarDate> {
  * Format with `calendarFormat(formatter, value, ctx, nodes, first)`.
  */
 export interface CalendarFormatter {
-  readonly cal: CalendarSchema;
-  readonly tz: TimeZoneSchema;
+	readonly cal: CalendarSchema;
+	readonly tz: TimeZoneSchema;
 }

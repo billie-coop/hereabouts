@@ -5,7 +5,7 @@
 ```ts
 
 // @public
-export type ApostropheMode = 'double-optional' | 'double-required';
+export type ApostropheMode = "double-optional" | "double-required";
 
 // @public
 export type Argument = string | number;
@@ -21,7 +21,7 @@ export interface CatalogIssue {
     readonly key: string;
     readonly language: string;
     // (undocumented)
-    readonly problem: 'missing' | 'extra' | 'placeholders' | 'unbalanced' | 'no-other' | 'format';
+    readonly problem: "missing" | "extra" | "placeholders" | "unbalanced" | "no-other" | "format";
 }
 
 // @public
@@ -356,7 +356,9 @@ export const substringRegexp: (pattern: string) => RegExp;
 export const translate: <S extends Record<string, string>, K extends keyof S & string>(translator: Translator<S>, locale: string, key: K, ...args: TranslateKeyArgs<S, K>) => string;
 
 // @public
-export type TranslateArgs<P extends string> = [MessageArgNames<P>] extends [never] ? [args?: MessageNamedArgs] : [args: MessageArgTypes<P> & MessageNamedArgs];
+export type TranslateArgs<P extends string> = [MessageArgNames<P>] extends [
+never
+] ? [args?: MessageNamedArgs] : [args: MessageArgTypes<P> & MessageNamedArgs];
 
 // Warning: (ae-forgotten-export) The symbol "IsUnion" needs to be exported by the entry point index.d.ts
 // Warning: (ae-forgotten-export) The symbol "PatternFor" needs to be exported by the entry point index.d.ts

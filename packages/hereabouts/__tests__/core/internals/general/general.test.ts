@@ -1,43 +1,46 @@
-import type { ContextTransformInfo } from '../../../../src/core/common/private';
-import { contextTransform, formatWrapper } from '../../../../src/core/internals/general/internal';
+import type { ContextTransformInfo } from "../../../../src/core/common/private";
+import {
+	contextTransform,
+	formatWrapper,
+} from "../../../../src/core/internals/general/internal";
 
-test('wrapper args', () => {
-  let s = formatWrapper('{0} {1}', ['a', 'b']);
-  expect(s).toEqual('a b');
+test("wrapper args", () => {
+	let s = formatWrapper("{0} {1}", ["a", "b"]);
+	expect(s).toEqual("a b");
 
-  s = formatWrapper('{0} {1}', ['a', 'b', 'c', 'd']);
-  expect(s).toEqual('a b');
+	s = formatWrapper("{0} {1}", ["a", "b", "c", "d"]);
+	expect(s).toEqual("a b");
 
-  s = formatWrapper('{0} {1} {2} {3}', ['a', 'b', 'c', 'd']);
-  expect(s).toEqual('a b c d');
+	s = formatWrapper("{0} {1} {2} {3}", ["a", "b", "c", "d"]);
+	expect(s).toEqual("a b c d");
 
-  s = formatWrapper('{0} {1} {2} {3}', ['a', '', 'c']);
-  expect(s).toEqual('a  c ');
+	s = formatWrapper("{0} {1} {2} {3}", ["a", "", "c"]);
+	expect(s).toEqual("a  c ");
 });
 
-test('context transform', () => {
-  let s: string;
-  const yes = { 'calendar-field': 'TN' } as ContextTransformInfo;
-  const no = {} as ContextTransformInfo;
-  const field = 'calendar-field';
+test("context transform", () => {
+	let s: string;
+	const yes = { "calendar-field": "TN" } as ContextTransformInfo;
+	const no = {} as ContextTransformInfo;
+	const field = "calendar-field";
 
-  s = contextTransform('', yes, 'standalone', field);
-  expect(s).toEqual('');
+	s = contextTransform("", yes, "standalone", field);
+	expect(s).toEqual("");
 
-  s = contextTransform('', yes, 'ui-list-or-menu', field);
-  expect(s).toEqual('');
+	s = contextTransform("", yes, "ui-list-or-menu", field);
+	expect(s).toEqual("");
 
-  s = contextTransform('abc', yes, 'standalone', field);
-  expect(s).toEqual('Abc');
+	s = contextTransform("abc", yes, "standalone", field);
+	expect(s).toEqual("Abc");
 
-  s = contextTransform('abc', yes, 'ui-list-or-menu', field);
-  expect(s).toEqual('abc');
+	s = contextTransform("abc", yes, "ui-list-or-menu", field);
+	expect(s).toEqual("abc");
 
-  s = contextTransform('abc', no, 'standalone', field);
-  expect(s).toEqual('abc');
+	s = contextTransform("abc", no, "standalone", field);
+	expect(s).toEqual("abc");
 
-  s = contextTransform('abc', no, 'ui-list-or-menu', field);
-  expect(s).toEqual('abc');
+	s = contextTransform("abc", no, "ui-list-or-menu", field);
+	expect(s).toEqual("abc");
 });
 
 // Parts formatting is currently done via a Renderer.

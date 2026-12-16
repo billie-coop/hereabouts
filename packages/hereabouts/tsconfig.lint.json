@@ -1,15 +1,15 @@
 {
-  "extends": "../../tsconfig.json",
-  "compilerOptions": {
-    "outDir": ".scratch",
-    "types": ["vitest/globals", "node"]
-  },
-  "include": [
-    "src/**/*",
-    "__tests__/**/*",
-    "__benchmarks__/**/*",
-    "__stress__/**/*",
-    "scripts/**/*.ts",
-    "tztool/**/*"
-  ]
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"outDir": ".scratch",
+		"types": ["vitest/globals", "node"]
+	},
+	"include": [
+		"src/**/*",
+		"__tests__/**/*",
+		"__benchmarks__/**/*",
+		"__stress__/**/*",
+		"scripts/**/*.ts",
+		"tztool/**/*"
+	]
 }

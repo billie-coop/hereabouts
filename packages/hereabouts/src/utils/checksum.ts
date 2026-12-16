@@ -1,4 +1,4 @@
-import { Constants, FNV } from './fnv';
+import { Constants, FNV } from "./fnv";
 
 /**
  * Running FNV-1A checksum (mutable container).
@@ -6,7 +6,7 @@ import { Constants, FNV } from './fnv';
  * @public
  */
 export interface Checksum {
-  v: number;
+	v: number;
 }
 
 /**
@@ -20,8 +20,8 @@ export const createChecksum = (): Checksum => ({ v: Constants.FNV1A_BASIS });
  * @public
  */
 export const checksumUpdate = (c: Checksum, s: string): Checksum => {
-  c.v = FNV(c.v, s);
-  return c;
+	c.v = FNV(c.v, s);
+	return c;
 };
 
 /**

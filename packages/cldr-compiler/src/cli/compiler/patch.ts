@@ -1,18 +1,18 @@
-import { applyOperation, type Operation } from 'fast-json-patch';
-import * as fs from 'fs';
-import { default as minimatch } from 'minimatch';
-import * as filepath from 'path';
-import * as yaml from 'yaml';
+import { applyOperation, type Operation } from "fast-json-patch";
+import * as fs from "fs";
+import { default as minimatch } from "minimatch";
+import * as filepath from "path";
+import * as yaml from "yaml";
 
 export interface Patch {
-  locales: string;
-  operations: Operation[];
+	locales: string;
+	operations: Operation[];
 }
 
 export interface PatchFile {
-  path: string;
-  version: number;
-  patches: Patch[];
+	path: string;
+	version: number;
+	patches: Patch[];
 }
 
 /**
@@ -22,22 +22,24 @@ export interface PatchFile {
  * YAML format, which eases maintenance.
  */
 export const loadPatch = (path: string): PatchFile => {
-  const ext = filepath.extname(path);
-  if (ext !== '.json' && ext !== '.yaml') {
-    throw new Error(`unsupported file type: '${ext}'`);
-  }
+	const ext = filepath.extname(path);
+	if (ext !== ".json" && ext !== ".yaml") {
+		throw new Error(`unsupported file type: '${ext}'`);
+	}
 
-  const raw = fs.readFileSync(path, { encoding: 'utf-8' });
-  const patchfile = (ext === '.yaml' ? yaml.parse(raw) : JSON.parse(raw)) as PatchFile;
-  const { version, patches } = patchfile;
-  if (version !== 1) {
-    throw new Error(`unsupported version ${version} in patch ${path}`);
-  }
-  if (!Array.isArray(patches)) {
-    throw new Error(`missing 'patches' key in patch ${path}`);
-  }
-  patchfile.path = path;
-  return patchfile;
+	const raw = fs.readFileSync(path, { encoding: "utf-8" });
+	const patchfile = (
+		ext === ".yaml" ? yaml.parse(raw) : JSON.parse(raw)
+	) as PatchFile;
+	const { version, patches } = patchfile;
+	if (version !== 1) {
+		throw new Error(`unsupported version ${version} in patch ${path}`);
+	}
+	if (!Array.isArray(patches)) {
+		throw new Error(`missing 'patches' key in patch ${path}`);
+	}
+	patchfile.path = path;
+	return patchfile;
 };
 
 /**
@@ -45,35 +47,35 @@ export const loadPatch = (path: string): PatchFile => {
  * in-place; we do not return a modified copy.
  */
 export const applyPatch = (locale: string, doc: any, patchfile: PatchFile) => {
-  let ok = true;
+	let ok = true;
 
-  for (const patch of patchfile.patches) {
-    if (!matchesLocale(locale, patch.locales)) {
-      continue;
-    }
-    if (patchfile.path !== 'internal') {
-      console.warn(`patching:    ${locale} from ${patchfile.path}`);
-    }
-    for (const op of patch.operations) {
-      try {
-        applyOperation(doc, op, true, true, true);
-      } catch (e: any) {
-        console.warn(`error patching key ${op.path}: ${e.name}`);
-        ok = false;
-      }
-    }
-  }
-  return ok;
+	for (const patch of patchfile.patches) {
+		if (!matchesLocale(locale, patch.locales)) {
+			continue;
+		}
+		if (patchfile.path !== "internal") {
+			console.warn(`patching:    ${locale} from ${patchfile.path}`);
+		}
+		for (const op of patch.operations) {
+			try {
+				applyOperation(doc, op, true, true, true);
+			} catch (e: any) {
+				console.warn(`error patching key ${op.path}: ${e.name}`);
+				ok = false;
+			}
+		}
+	}
+	return ok;
 };
 
 /**
  * Match a locale id against a pattern and return true.
  */
 const matchesLocale = (locale: string, patterns: string): boolean => {
-  for (const p of patterns.split(',')) {
-    if (minimatch(locale, p)) {
-      return true;
-    }
-  }
-  return false;
+	for (const p of patterns.split(",")) {
+		if (minimatch(locale, p)) {
+			return true;
+		}
+	}
+	return false;
 };

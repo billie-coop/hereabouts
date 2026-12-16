@@ -4,7 +4,7 @@
  * @public
  */
 export interface KeyIndexMap {
-  [name: string]: KeyIndex<string>;
+	[name: string]: KeyIndex<string>;
 }
 
 /**
@@ -13,10 +13,10 @@ export interface KeyIndexMap {
  * @public
  */
 export interface KeyIndex<T extends string> {
-  readonly index: { readonly [P in T]: number };
-  readonly keys: T[];
-  readonly size: number;
-  readonly last: number;
+	readonly index: { readonly [P in T]: number };
+	readonly keys: T[];
+	readonly size: number;
+	readonly last: number;
 }
 
 /**
@@ -25,8 +25,8 @@ export interface KeyIndex<T extends string> {
  * @public
  */
 export interface FieldArrow {
-  readonly kind: 'field';
-  readonly offset: number;
+	readonly kind: "field";
+	readonly offset: number;
 }
 
 /**
@@ -35,8 +35,8 @@ export interface FieldArrow {
  * @public
  */
 export interface ScopeArrow<T extends string, R> {
-  readonly kind: 'scope';
-  readonly map: { readonly [P in T]: R };
+	readonly kind: "scope";
+	readonly map: { readonly [P in T]: R };
 }
 
 /**
@@ -45,11 +45,11 @@ export interface ScopeArrow<T extends string, R> {
  * @public
  */
 export interface DigitsArrow<T extends string> {
-  readonly kind: 'digits';
-  readonly offset: number;
-  readonly index: KeyIndex<T>;
-  readonly values: number[];
-  readonly size2: number;
+	readonly kind: "digits";
+	readonly offset: number;
+	readonly index: KeyIndex<T>;
+	readonly values: number[];
+	readonly size2: number;
 }
 
 /**
@@ -58,14 +58,14 @@ export interface DigitsArrow<T extends string> {
  * @public
  */
 export interface VectorArrowBase {
-  readonly kind: 'vector';
-  /** Offset of the first value (the header that marks the vector as present is at offset - 1). */
-  readonly offset: number;
-  readonly len: number;
-  readonly last: number;
-  /** Address factor for each dimension. */
-  readonly factors: readonly number[];
-  readonly keysets: readonly KeyIndex<string>[];
+	readonly kind: "vector";
+	/** Offset of the first value (the header that marks the vector as present is at offset - 1). */
+	readonly offset: number;
+	readonly len: number;
+	readonly last: number;
+	/** Address factor for each dimension. */
+	readonly factors: readonly number[];
+	readonly keysets: readonly KeyIndex<string>[];
 }
 
 /**
@@ -74,7 +74,7 @@ export interface VectorArrowBase {
  * @public
  */
 export interface Vector1Arrow<T extends string> extends VectorArrowBase {
-  readonly keysets: readonly [KeyIndex<T>];
+	readonly keysets: readonly [KeyIndex<T>];
 }
 
 /**
@@ -82,8 +82,11 @@ export interface Vector1Arrow<T extends string> extends VectorArrowBase {
  *
  * @public
  */
-export interface Vector2Arrow<T extends string, S extends string> extends VectorArrowBase {
-  readonly keysets: readonly [KeyIndex<T>, KeyIndex<S>];
+export interface Vector2Arrow<
+	T extends string,
+	S extends string,
+> extends VectorArrowBase {
+	readonly keysets: readonly [KeyIndex<T>, KeyIndex<S>];
 }
 
 /**
@@ -92,9 +95,9 @@ export interface Vector2Arrow<T extends string, S extends string> extends Vector
  * @public
  */
 export interface Vector3Arrow<
-  T extends string,
-  S extends string,
-  U extends string,
+	T extends string,
+	S extends string,
+	U extends string,
 > extends VectorArrowBase {
-  readonly keysets: readonly [KeyIndex<T>, KeyIndex<S>, KeyIndex<U>];
+	readonly keysets: readonly [KeyIndex<T>, KeyIndex<S>, KeyIndex<U>];
 }

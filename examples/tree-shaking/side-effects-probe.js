@@ -1,3 +1,3 @@
-import { cldrVersion } from '@billie-coop/hereabouts';
+import { cldrVersion } from "@billie-coop/hereabouts";
 
 console.log(cldrVersion());

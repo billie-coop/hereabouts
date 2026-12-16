@@ -1,5 +1,5 @@
-import type { Rational } from '../decimal';
-import type { UnitType } from '../types';
+import type { Rational } from "../decimal";
+import type { UnitType } from "../types";
 
 /**
  * Definition of a single conversion factor. The factor converts a value in
@@ -10,4 +10,9 @@ import type { UnitType } from '../types';
  *
  * @public
  */
-export type FactorDef = [UnitType, string | Rational, UnitType, (string | Rational)?];
+export type FactorDef = [
+	UnitType,
+	string | Rational,
+	UnitType,
+	(string | Rational)?,
+];

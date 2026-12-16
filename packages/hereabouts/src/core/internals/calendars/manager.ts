@@ -1,66 +1,76 @@
-import { decimal } from '../../../decimal';
-import { pluralCardinal } from '../../../plurals';
-import { DateTimePatternField, type DateTimePatternFieldType } from '../../../types';
-import type { DateFormatOptions, DateIntervalFormatOptions } from '../../common/calendars';
-import type { NumberParams } from '../../common/private';
-import type { LocaleData } from '../../locale-data';
-import type { DateTimeNode } from '../../parsing/date';
+import { decimal } from "../../../decimal";
+import { pluralCardinal } from "../../../plurals";
 import {
-  dateDayOfMonth,
-  dateEra,
-  dateFieldOfVisualDifference,
-  dateHour,
-  dateHourOfDay,
-  dateIsAM,
-  dateMinute,
-  dateMonth,
-  dateWeekOfMonth,
-  dateWeekOfYear,
-  dateYear,
-} from '../../systems/calendars/calendar';
-import type { CalendarDate } from '../../systems/calendars/types';
-import { Field } from './fields';
-import { flexDayPeriod, parseDatePattern, selectCalendar } from './internal';
+	DateTimePatternField,
+	type DateTimePatternFieldType,
+} from "../../../types";
+import type {
+	DateFormatOptions,
+	DateIntervalFormatOptions,
+} from "../../common/calendars";
+import type { NumberParams } from "../../common/private";
+import type { LocaleData } from "../../locale-data";
+import type { DateTimeNode } from "../../parsing/date";
 import {
-  type CalendarPatterns,
-  calendarPatterns,
-  patternsAdjust,
-  patternsAvailablePattern,
-  patternsDatePattern,
-  patternsGetCachedRequest,
-  patternsIntervalFallback,
-  patternsMatchAvailable,
-  patternsMatchInterval,
-  patternsParseSkeleton,
-  patternsSetCachedRequest,
-  patternsTimePattern,
-  patternsWrapperPattern,
-} from './patterns';
+	dateDayOfMonth,
+	dateEra,
+	dateFieldOfVisualDifference,
+	dateHour,
+	dateHourOfDay,
+	dateIsAM,
+	dateMinute,
+	dateMonth,
+	dateWeekOfMonth,
+	dateWeekOfYear,
+	dateYear,
+} from "../../systems/calendars/calendar";
+import type { CalendarDate } from "../../systems/calendars/types";
+import { Field } from "./fields";
+import { flexDayPeriod, parseDatePattern, selectCalendar } from "./internal";
 import {
-  type DateSkeleton,
-  type SkeletonField,
-  skeletonCompound,
-  skeletonHas,
-  skeletonMonthWidth,
-  skeletonSplit,
-} from './skeleton';
-import type { DateFormatRequest, DateIntervalFormatRequest } from './types';
+	type CalendarPatterns,
+	calendarPatterns,
+	patternsAdjust,
+	patternsAvailablePattern,
+	patternsDatePattern,
+	patternsGetCachedRequest,
+	patternsIntervalFallback,
+	patternsMatchAvailable,
+	patternsMatchInterval,
+	patternsParseSkeleton,
+	patternsSetCachedRequest,
+	patternsTimePattern,
+	patternsWrapperPattern,
+} from "./patterns";
+import {
+	type DateSkeleton,
+	type SkeletonField,
+	skeletonCompound,
+	skeletonHas,
+	skeletonMonthWidth,
+	skeletonSplit,
+} from "./skeleton";
+import type { DateFormatRequest, DateIntervalFormatRequest } from "./types";
 
 const maskedFOVDFields: Field[] = [
-  Field.ERA,
-  Field.YEAR,
-  Field.MONTH,
-  Field.DAY,
-  Field.DAYPERIOD,
-  Field.HOUR,
-  Field.MINUTE,
-  Field.SECOND,
+	Field.ERA,
+	Field.YEAR,
+	Field.MONTH,
+	Field.DAY,
+	Field.DAYPERIOD,
+	Field.HOUR,
+	Field.MINUTE,
+	Field.SECOND,
 ];
 
-const minutes = (d: CalendarDate): number => dateHourOfDay(d) * 60 + dateMinute(d);
+const minutes = (d: CalendarDate): number =>
+	dateHourOfDay(d) * 60 + dateMinute(d);
 
 // Per-locale cache of the patterns for each calendar.
-const PATTERNS = /*#__PURE__*/ new WeakMap<LocaleData, { [calendar: string]: CalendarPatterns }>();
+const PATTERNS = /*#__PURE__*/ new WeakMap<
+	LocaleData,
+	{ [calendar: string]: CalendarPatterns }
+>();
 
 /**
  * Patterns for the calendar, built on first use for each locale data object. Calendars not
@@ -68,168 +78,194 @@ const PATTERNS = /*#__PURE__*/ new WeakMap<LocaleData, { [calendar: string]: Cal
  *
  * @internal
  */
-export const getCalendarPatterns = (data: LocaleData, calendar: string): CalendarPatterns => {
-  let cache = PATTERNS.get(data);
-  if (cache === undefined) {
-    cache = {};
-    PATTERNS.set(data, cache);
-  }
-  let p = cache[calendar];
-  if (p === undefined) {
-    p = buildPatterns(data, calendar);
-    cache[calendar] = p;
-  }
-  return p;
+export const getCalendarPatterns = (
+	data: LocaleData,
+	calendar: string,
+): CalendarPatterns => {
+	let cache = PATTERNS.get(data);
+	if (cache === undefined) {
+		cache = {};
+		PATTERNS.set(data, cache);
+	}
+	let p = cache[calendar];
+	if (p === undefined) {
+		p = buildPatterns(data, calendar);
+		cache[calendar] = p;
+	}
+	return p;
 };
 
-const buildPatterns = (data: LocaleData, calendar: string): CalendarPatterns => {
-  // calendars config array should always be non-empty
-  const schema = data.schema;
-  if ((data.config.calendars || []).indexOf(calendar) !== -1) {
-    switch (calendar) {
-      case 'buddhist':
-        return calendarPatterns(data, schema.Buddhist, false);
-      case 'japanese':
-        return calendarPatterns(data, schema.Japanese, false);
-      case 'persian':
-        return calendarPatterns(data, schema.Persian, false);
-    }
-  }
-  return calendarPatterns(data, schema.Gregorian, true);
+const buildPatterns = (
+	data: LocaleData,
+	calendar: string,
+): CalendarPatterns => {
+	// calendars config array should always be non-empty
+	const schema = data.schema;
+	if ((data.config.calendars || []).indexOf(calendar) !== -1) {
+		switch (calendar) {
+			case "buddhist":
+				return calendarPatterns(data, schema.Buddhist, false);
+			case "japanese":
+				return calendarPatterns(data, schema.Japanese, false);
+			case "persian":
+				return calendarPatterns(data, schema.Persian, false);
+		}
+	}
+	return calendarPatterns(data, schema.Gregorian, true);
 };
 
 export const getDateFormatRequest = (
-  data: LocaleData,
-  date: CalendarDate,
-  options: DateFormatOptions,
-  params: NumberParams,
+	data: LocaleData,
+	date: CalendarDate,
+	options: DateFormatOptions,
+	params: NumberParams,
 ): DateFormatRequest => {
-  const calendar = selectCalendar(data, options.ca);
-  const patterns = getCalendarPatterns(data, calendar);
+	const calendar = selectCalendar(data, options.ca);
+	const patterns = getCalendarPatterns(data, calendar);
 
-  let dateKey = supportedOption(options.datetime || options.date);
-  const timeKey = supportedOption(options.datetime || options.time);
-  const wrapKey = supportedOption(options.wrap);
-  const skelKey = options.skeleton || '';
+	let dateKey = supportedOption(options.datetime || options.date);
+	const timeKey = supportedOption(options.datetime || options.time);
+	const wrapKey = supportedOption(options.wrap);
+	const skelKey = options.skeleton || "";
 
-  if (!dateKey && !timeKey && !skelKey) {
-    dateKey = 'long';
-  }
+	if (!dateKey && !timeKey && !skelKey) {
+		dateKey = "long";
+	}
 
-  const atTime = options.atTime === false ? false : true;
+	const atTime = options.atTime === false ? false : true;
 
-  let wrapper = '';
-  if (wrapKey) {
-    wrapper = patternsWrapperPattern(patterns, wrapKey, atTime);
-  } else if (dateKey && timeKey) {
-    wrapper = patternsWrapperPattern(patterns, dateKey, atTime);
-  }
+	let wrapper = "";
+	if (wrapKey) {
+		wrapper = patternsWrapperPattern(patterns, wrapKey, atTime);
+	} else if (dateKey && timeKey) {
+		wrapper = patternsWrapperPattern(patterns, dateKey, atTime);
+	}
 
-  const req: DateFormatRequest = { wrapper, params };
-  if (dateKey) {
-    req.date = patternsDatePattern(patterns, dateKey);
-  }
-  if (timeKey) {
-    req.time = patternsTimePattern(patterns, timeKey);
-  }
+	const req: DateFormatRequest = { wrapper, params };
+	if (dateKey) {
+		req.date = patternsDatePattern(patterns, dateKey);
+	}
+	if (timeKey) {
+		req.time = patternsTimePattern(patterns, timeKey);
+	}
 
-  // We have both standard formats, we're done
-  if (req.date && req.time) {
-    return req;
-  }
+	// We have both standard formats, we're done
+	if (req.date && req.time) {
+		return req;
+	}
 
-  // We have at least a date/time standard format.
-  if (req.date || req.time) {
-    // If no skeleton specified, we're done
-    if (!skelKey) {
-      return req;
-    }
-  }
+	// We have at least a date/time standard format.
+	if (req.date || req.time) {
+		// If no skeleton specified, we're done
+		if (!skelKey) {
+			return req;
+		}
+	}
 
-  // Cache best-fit results per raw skeleton, plus flags for which
-  // standard date/time formats and wrapper are also in play. Mixing
-  // a standard format with a skeleton changes the result for the
-  // same skeleton, so the flags are part of the key. The original
-  // canonical skeleton key collapsed field widths (e.g. 'SS' to 'S'),
-  // which changed the adjusted output, so the raw skeleton is used.
-  //
-  // The resolved pattern also depends on the date for plural-category-
-  // dependent skeletons (e.g. 'yw'/'MMMMW' pick a per-plural-category
-  // pattern -- see CalendarPatterns.getAvailablePattern) and on the
-  // numbering system, since fractional-second adjustment embeds
-  // params.symbols.decimal in the nodes. Both are included in the
-  // cache key (claude-review.md bugs 1-2).
-  let pluralKey = '';
-  if (!req.date && /[wW]/.test(skelKey)) {
-    const p = data.plurals;
-    const wkM = pluralCardinal(p, decimal(dateWeekOfMonth(date)));
-    const wkY = pluralCardinal(p, decimal(dateWeekOfYear(date)));
-    pluralKey = `${wkM}\u0001${wkY}`;
-  }
-  const cacheKey = `${skelKey}\t${dateKey}\t${timeKey}\t${wrapKey}\t${pluralKey}\t${params.numberSystemName}`;
-  let dateSkel: DateSkeleton | undefined;
-  const entry = patternsGetCachedRequest(patterns, cacheKey);
-  if (entry) {
-    // Reuse the previously matched patterns
-    req.date = entry.date;
-    req.time = entry.time;
-    dateSkel = entry.dateSkel;
-  } else {
-    // No cached entry, so parse the skeleton and perform a best-fit
-    // match against all available formats.
-    let query: DateSkeleton;
+	// Cache best-fit results per raw skeleton, plus flags for which
+	// standard date/time formats and wrapper are also in play. Mixing
+	// a standard format with a skeleton changes the result for the
+	// same skeleton, so the flags are part of the key. The original
+	// canonical skeleton key collapsed field widths (e.g. 'SS' to 'S'),
+	// which changed the adjusted output, so the raw skeleton is used.
+	//
+	// The resolved pattern also depends on the date for plural-category-
+	// dependent skeletons (e.g. 'yw'/'MMMMW' pick a per-plural-category
+	// pattern -- see CalendarPatterns.getAvailablePattern) and on the
+	// numbering system, since fractional-second adjustment embeds
+	// params.symbols.decimal in the nodes. Both are included in the
+	// cache key (claude-review.md bugs 1-2).
+	let pluralKey = "";
+	if (!req.date && /[wW]/.test(skelKey)) {
+		const p = data.plurals;
+		const wkM = pluralCardinal(p, decimal(dateWeekOfMonth(date)));
+		const wkY = pluralCardinal(p, decimal(dateWeekOfYear(date)));
+		pluralKey = `${wkM}\u0001${wkY}`;
+	}
+	const cacheKey = `${skelKey}\t${dateKey}\t${timeKey}\t${wrapKey}\t${pluralKey}\t${params.numberSystemName}`;
+	let dateSkel: DateSkeleton | undefined;
+	const entry = patternsGetCachedRequest(patterns, cacheKey);
+	if (entry) {
+		// Reuse the previously matched patterns
+		req.date = entry.date;
+		req.time = entry.time;
+		dateSkel = entry.dateSkel;
+	} else {
+		// No cached entry, so parse the skeleton and perform a best-fit
+		// match against all available formats.
+		let query: DateSkeleton;
 
-    // We have a standard date or time pattern along with a skeleton.
-    // We split the skeleton into date/time parts, then use the one
-    // that doesn't conflict with the specified standard format.
-    if (req.date || req.time) {
-      query = patternsParseSkeleton(patterns, skelKey);
-      const time = skeletonSplit(query);
-      if (req.date) {
-        query = time;
-      }
-    } else {
-      // No standard format specified, so just parse the skeleton
-      query = patternsParseSkeleton(patterns, skelKey);
-    }
+		// We have a standard date or time pattern along with a skeleton.
+		// We split the skeleton into date/time parts, then use the one
+		// that doesn't conflict with the specified standard format.
+		if (req.date || req.time) {
+			query = patternsParseSkeleton(patterns, skelKey);
+			const time = skeletonSplit(query);
+			if (req.date) {
+				query = time;
+			}
+		} else {
+			// No standard format specified, so just parse the skeleton
+			query = patternsParseSkeleton(patterns, skelKey);
+		}
 
-    let timeQuery: DateSkeleton | undefined;
-    let timeSkel: DateSkeleton | undefined;
+		let timeQuery: DateSkeleton | undefined;
+		let timeSkel: DateSkeleton | undefined;
 
-    // Check if skeleton specifies date or time fields, or both.
-    if (skeletonCompound(query)) {
-      // Separate into a date and a time skeletons.
-      timeQuery = skeletonSplit(query);
-      dateSkel = patternsMatchAvailable(patterns, query);
-      timeSkel = patternsMatchAvailable(patterns, timeQuery);
-    } else if (query.isDate) {
-      dateSkel = patternsMatchAvailable(patterns, query);
-    } else {
-      timeQuery = query;
-      timeSkel = patternsMatchAvailable(patterns, query);
-    }
+		// Check if skeleton specifies date or time fields, or both.
+		if (skeletonCompound(query)) {
+			// Separate into a date and a time skeletons.
+			timeQuery = skeletonSplit(query);
+			dateSkel = patternsMatchAvailable(patterns, query);
+			timeSkel = patternsMatchAvailable(patterns, timeQuery);
+		} else if (query.isDate) {
+			dateSkel = patternsMatchAvailable(patterns, query);
+		} else {
+			timeQuery = query;
+			timeSkel = patternsMatchAvailable(patterns, query);
+		}
 
-    if (dateSkel) {
-      req.date = managerAvailablePattern(patterns, date, query, dateSkel, params);
-    }
-    if (timeQuery && timeSkel) {
-      req.time = managerAvailablePattern(patterns, date, timeQuery, timeSkel, params);
-    }
+		if (dateSkel) {
+			req.date = managerAvailablePattern(
+				patterns,
+				date,
+				query,
+				dateSkel,
+				params,
+			);
+		}
+		if (timeQuery && timeSkel) {
+			req.time = managerAvailablePattern(
+				patterns,
+				date,
+				timeQuery,
+				timeSkel,
+				params,
+			);
+		}
 
-    patternsSetCachedRequest(patterns, cacheKey, { date: req.date, time: req.time, dateSkel });
-  }
+		patternsSetCachedRequest(patterns, cacheKey, {
+			date: req.date,
+			time: req.time,
+			dateSkel,
+		});
+	}
 
-  if (!wrapKey) {
-    if (dateSkel && req.date && req.time) {
-      // Select wrapper based on fields in date skeleton
-      req.wrapper = selectWrapper(patterns, dateSkel, req.date, atTime);
-    } else {
-      // Select wrapper based on width of standard date format
-      req.wrapper = patternsWrapperPattern(patterns, dateKey || 'short', atTime);
-    }
-  }
+	if (!wrapKey) {
+		if (dateSkel && req.date && req.time) {
+			// Select wrapper based on fields in date skeleton
+			req.wrapper = selectWrapper(patterns, dateSkel, req.date, atTime);
+		} else {
+			// Select wrapper based on width of standard date format
+			req.wrapper = patternsWrapperPattern(
+				patterns,
+				dateKey || "short",
+				atTime,
+			);
+		}
+	}
 
-  return req;
+	return req;
 };
 
 /**
@@ -335,283 +371,292 @@ export const getDateFormatRequest = (
  * fields to request.
  */
 export const getDateIntervalFormatRequest = (
-  data: LocaleData,
-  calendar: string,
-  start: CalendarDate,
-  end: CalendarDate,
-  options: DateIntervalFormatOptions,
-  params: NumberParams,
+	data: LocaleData,
+	calendar: string,
+	start: CalendarDate,
+	end: CalendarDate,
+	options: DateIntervalFormatOptions,
+	params: NumberParams,
 ): DateIntervalFormatRequest => {
-  const patterns = getCalendarPatterns(data, calendar);
-  const wrapper = patternsIntervalFallback(patterns);
-  const req: DateIntervalFormatRequest = { params, wrapper };
+	const patterns = getCalendarPatterns(data, calendar);
+	const wrapper = patternsIntervalFallback(patterns);
+	const req: DateIntervalFormatRequest = { params, wrapper };
 
-  // Determine whether the largest field of visual difference (fovd)
-  // is a date or time field, or neither.  Note that interval patterns
-  // in the CLDR data do not include seconds, so we consider dates
-  // that only differ in seconds to be equivalent.
-  const fovd = dateFieldOfVisualDifference(start, end) || 's';
-  const dateDiffers = 'GyMd'.indexOf(fovd) !== -1;
-  const timeDiffers = 'BahHm'.indexOf(fovd) !== -1;
+	// Determine whether the largest field of visual difference (fovd)
+	// is a date or time field, or neither.  Note that interval patterns
+	// in the CLDR data do not include seconds, so we consider dates
+	// that only differ in seconds to be equivalent.
+	const fovd = dateFieldOfVisualDifference(start, end) || "s";
+	const dateDiffers = "GyMd".indexOf(fovd) !== -1;
+	const timeDiffers = "BahHm".indexOf(fovd) !== -1;
 
-  // If main skeleton input is not used, select either date or
-  // time based on whether the date or time differ.
-  let skeleton = options.skeleton;
-  if (!skeleton) {
-    if (dateDiffers && options.date) {
-      skeleton = options.date;
-    } else {
-      skeleton = options.time;
-    }
-  }
+	// If main skeleton input is not used, select either date or
+	// time based on whether the date or time differ.
+	let skeleton = options.skeleton;
+	if (!skeleton) {
+		if (dateDiffers && options.date) {
+			skeleton = options.date;
+		} else {
+			skeleton = options.time;
+		}
+	}
 
-  // If no skeleton is defined, choose a simple default
-  let defaulted = false;
-  if (!skeleton) {
-    skeleton = dateDiffers ? 'yMMMd' : 'jm';
-    defaulted = true;
-  }
+	// If no skeleton is defined, choose a simple default
+	let defaulted = false;
+	if (!skeleton) {
+		skeleton = dateDiffers ? "yMMMd" : "jm";
+		defaulted = true;
+	}
 
-  // At this point the skeleton contains at least one field.
+	// At this point the skeleton contains at least one field.
 
-  // Parse the input skeleton.
-  let query = patternsParseSkeleton(patterns, skeleton);
+	// Parse the input skeleton.
+	let query = patternsParseSkeleton(patterns, skeleton);
 
-  // If we are not using a default pattern, check a few cases and
-  // augment the skeleton accordingly.
-  if (!defaulted) {
-    // In non-strict mode, if the query requested time fields only
-    // and the date fields differ, insert some context.
-    if (!options.strict && dateDiffers && !query.isDate) {
-      skeleton = `yMMMd` + skeleton;
-      query = patternsParseSkeleton(patterns, skeleton);
-    }
+	// If we are not using a default pattern, check a few cases and
+	// augment the skeleton accordingly.
+	if (!defaulted) {
+		// In non-strict mode, if the query requested time fields only
+		// and the date fields differ, insert some context.
+		if (!options.strict && dateDiffers && !query.isDate) {
+			skeleton = `yMMMd` + skeleton;
+			query = patternsParseSkeleton(patterns, skeleton);
+		}
 
-    // Interval skeletons for bare seconds 's' and minutes 'm' do not
-    // exist in the CLDR data. We fill in the gap to ensure we at least
-    // match on the correct hour field for the current locale.
-    const largest = largestSkeletonField(query);
-    if ('sm'.indexOf(largest) !== -1) {
-      skeleton = (largest === 's' ? 'jm' : 'j') + skeleton;
-      query = patternsParseSkeleton(patterns, skeleton);
-    }
-  }
+		// Interval skeletons for bare seconds 's' and minutes 'm' do not
+		// exist in the CLDR data. We fill in the gap to ensure we at least
+		// match on the correct hour field for the current locale.
+		const largest = largestSkeletonField(query);
+		if ("sm".indexOf(largest) !== -1) {
+			skeleton = (largest === "s" ? "jm" : "j") + skeleton;
+			query = patternsParseSkeleton(patterns, skeleton);
+		}
+	}
 
-  // BEGIN formatting rules.
+	// BEGIN formatting rules.
 
-  // RULE 1. Skeleton contains both date and time fields
-  if (skeletonCompound(query)) {
-    if (timeDiffers) {
-      // RULE 1a. IF time_differs, format date followed by time range
-      const timeQuery = skeletonSplit(query);
-      req.date = matchAvailablePattern(patterns, start, query, params);
-      query = timeQuery;
-      // ... (1a) intentional fall through to format date + time range
-    } else if (dateDiffers) {
-      // RULE 1b. ELSE IF date_differs, format generic fallback
-      req.skeleton = skeleton;
-      return req;
-    } else {
-      // RULE 1c. ELSE format the date + time standalone
-      const timeQuery = skeletonSplit(query);
-      req.date = matchAvailablePattern(patterns, start, query, params);
-      req.time = matchAvailablePattern(patterns, start, timeQuery, params);
-      return req;
-    }
-  }
+	// RULE 1. Skeleton contains both date and time fields
+	if (skeletonCompound(query)) {
+		if (timeDiffers) {
+			// RULE 1a. IF time_differs, format date followed by time range
+			const timeQuery = skeletonSplit(query);
+			req.date = matchAvailablePattern(patterns, start, query, params);
+			query = timeQuery;
+			// ... (1a) intentional fall through to format date + time range
+		} else if (dateDiffers) {
+			// RULE 1b. ELSE IF date_differs, format generic fallback
+			req.skeleton = skeleton;
+			return req;
+		} else {
+			// RULE 1c. ELSE format the date + time standalone
+			const timeQuery = skeletonSplit(query);
+			req.date = matchAvailablePattern(patterns, start, query, params);
+			req.time = matchAvailablePattern(patterns, start, timeQuery, params);
+			return req;
+		}
+	}
 
-  // RULE 2: skeleton only contains date fields
-  // RULE 2b ELSE format date standalone (!dateDiffers)
-  if (!dateDiffers && !query.isTime) {
-    req.date = matchAvailablePattern(patterns, start, query, params);
-    return req;
-  }
+	// RULE 2: skeleton only contains date fields
+	// RULE 2b ELSE format date standalone (!dateDiffers)
+	if (!dateDiffers && !query.isTime) {
+		req.date = matchAvailablePattern(patterns, start, query, params);
+		return req;
+	}
 
-  // Something differs in date or time fields
-  if (fovd !== 's') {
-    // RULE 2a IF dateDiffers, format date range
-    // RULE 3a IF timeDiffers, format time range
-    const match = patternsMatchInterval(patterns, query);
-    if (match && match.data) {
-      // Compute masked field of visual difference using the found skeleton.
-      const fovd = maskedFOVD(data, start, end, match.skeleton);
+	// Something differs in date or time fields
+	if (fovd !== "s") {
+		// RULE 2a IF dateDiffers, format date range
+		// RULE 3a IF timeDiffers, format time range
+		const match = patternsMatchInterval(patterns, query);
+		if (match && match.data) {
+			// Compute masked field of visual difference using the found skeleton.
+			const fovd = maskedFOVD(data, start, end, match.skeleton);
 
-      // Use fovd to select final pattern. Since it was masked by the matched
-      // skeleton, the fovd should completely cover the set of patterns in the data.
-      const pattern = match.data.patterns[fovd];
+			// Use fovd to select final pattern. Since it was masked by the matched
+			// skeleton, the fovd should completely cover the set of patterns in the data.
+			const pattern = match.data.patterns[fovd];
 
-      const parsedPattern = parseDatePattern(pattern || '');
-      /* istanbul ignore else -- @preserve */
-      if (parsedPattern.length) {
-        req.range = patternsAdjust(parsedPattern, query, match.skeleton, params.symbols.decimal);
-      }
-    }
-  } else {
-    // RULE 3b ELSE format time standalone
-    req.date = matchAvailablePattern(patterns, start, query, params);
-  }
+			const parsedPattern = parseDatePattern(pattern || "");
+			/* istanbul ignore else -- @preserve */
+			if (parsedPattern.length) {
+				req.range = patternsAdjust(
+					parsedPattern,
+					query,
+					match.skeleton,
+					params.symbols.decimal,
+				);
+			}
+		}
+	} else {
+		// RULE 3b ELSE format time standalone
+		req.date = matchAvailablePattern(patterns, start, query, params);
+	}
 
-  return req;
+	return req;
 };
 
-export const largestSkeletonField = (skeleton: DateSkeleton): DateTimePatternFieldType => {
-  for (const field of maskedFOVDFields) {
-    const info = skeleton.info[field];
-    if (info) {
-      return info.field as DateTimePatternFieldType;
-    }
-  }
-  return DateTimePatternField.SECOND;
+export const largestSkeletonField = (
+	skeleton: DateSkeleton,
+): DateTimePatternFieldType => {
+	for (const field of maskedFOVDFields) {
+		const info = skeleton.info[field];
+		if (info) {
+			return info.field as DateTimePatternFieldType;
+		}
+	}
+	return DateTimePatternField.SECOND;
 };
 
 export const maskedFOVD = (
-  data: LocaleData,
-  start: CalendarDate,
-  end: CalendarDate,
-  skeleton: DateSkeleton,
+	data: LocaleData,
+	start: CalendarDate,
+	end: CalendarDate,
+	skeleton: DateSkeleton,
 ): DateTimePatternFieldType => {
-  let smallest: SkeletonField | undefined;
-  for (const field of maskedFOVDFields) {
-    const info = skeleton.info[field];
-    if (!info) {
-      continue;
-    }
+	let smallest: SkeletonField | undefined;
+	for (const field of maskedFOVDFields) {
+		const info = skeleton.info[field];
+		if (!info) {
+			continue;
+		}
 
-    smallest = info;
-    switch (field) {
-      case Field.ERA:
-        if (dateEra(start) !== dateEra(end)) {
-          return DateTimePatternField.ERA;
-        }
-        break;
+		smallest = info;
+		switch (field) {
+			case Field.ERA:
+				if (dateEra(start) !== dateEra(end)) {
+					return DateTimePatternField.ERA;
+				}
+				break;
 
-      case Field.YEAR:
-        if (dateYear(start) !== dateYear(end)) {
-          return DateTimePatternField.YEAR;
-        }
-        break;
+			case Field.YEAR:
+				if (dateYear(start) !== dateYear(end)) {
+					return DateTimePatternField.YEAR;
+				}
+				break;
 
-      case Field.MONTH:
-        if (dateMonth(start) !== dateMonth(end)) {
-          return DateTimePatternField.MONTH;
-        }
-        break;
+			case Field.MONTH:
+				if (dateMonth(start) !== dateMonth(end)) {
+					return DateTimePatternField.MONTH;
+				}
+				break;
 
-      case Field.DAY:
-        if (dateDayOfMonth(start) !== dateDayOfMonth(end)) {
-          return DateTimePatternField.DAY;
-        }
-        break;
+			case Field.DAY:
+				if (dateDayOfMonth(start) !== dateDayOfMonth(end)) {
+					return DateTimePatternField.DAY;
+				}
+				break;
 
-      case Field.DAYPERIOD:
-        switch (info.field) {
-          case 'a': // dayperiod
-          case 'b': // dayperiod extended (resolve to 'a' for now)
-            if (dateIsAM(start) !== dateIsAM(end)) {
-              return DateTimePatternField.DAYPERIOD;
-            }
-            break;
-          case 'B': // dayperiod flex
-            if (dayperiodFlex(data, start) !== dayperiodFlex(data, end)) {
-              return DateTimePatternField.DAYPERIOD_FLEX;
-            }
-            break;
-        }
-        break;
+			case Field.DAYPERIOD:
+				switch (info.field) {
+					case "a": // dayperiod
+					case "b": // dayperiod extended (resolve to 'a' for now)
+						if (dateIsAM(start) !== dateIsAM(end)) {
+							return DateTimePatternField.DAYPERIOD;
+						}
+						break;
+					case "B": // dayperiod flex
+						if (dayperiodFlex(data, start) !== dayperiodFlex(data, end)) {
+							return DateTimePatternField.DAYPERIOD_FLEX;
+						}
+						break;
+				}
+				break;
 
-      case Field.HOUR:
-        switch (info.field) {
-          case 'h': // hour 1-12
-          case 'K': // hour 0-11
-            if (dateHour(start) !== dateHour(end)) {
-              return DateTimePatternField.HOUR12;
-            }
-            break;
+			case Field.HOUR:
+				switch (info.field) {
+					case "h": // hour 1-12
+					case "K": // hour 0-11
+						if (dateHour(start) !== dateHour(end)) {
+							return DateTimePatternField.HOUR12;
+						}
+						break;
 
-          case 'H': // hour 0-23
-          case 'k': // hour 1-24
-            if (dateHourOfDay(start) !== dateHourOfDay(end)) {
-              return DateTimePatternField.HOUR24;
-            }
-            break;
-        }
-        break;
+					case "H": // hour 0-23
+					case "k": // hour 1-24
+						if (dateHourOfDay(start) !== dateHourOfDay(end)) {
+							return DateTimePatternField.HOUR24;
+						}
+						break;
+				}
+				break;
 
-      case Field.MINUTE:
-      case Field.SECOND:
-        if (dateMinute(start) !== dateMinute(end)) {
-          return DateTimePatternField.MINUTE;
-        }
-        break;
-    }
-  }
+			case Field.MINUTE:
+			case Field.SECOND:
+				if (dateMinute(start) !== dateMinute(end)) {
+					return DateTimePatternField.MINUTE;
+				}
+				break;
+		}
+	}
 
-  // If we exhaust all fields of the skeleton, the two dates are equivalent
-  // with respect to the fields masked by the skeleton. We return the smallest
-  // field by default.
+	// If we exhaust all fields of the skeleton, the two dates are equivalent
+	// with respect to the fields masked by the skeleton. We return the smallest
+	// field by default.
 
-  return smallest ? (smallest.field as DateTimePatternFieldType) : DateTimePatternField.MINUTE;
+	return smallest
+		? (smallest.field as DateTimePatternFieldType)
+		: DateTimePatternField.MINUTE;
 };
 
 const dayperiodFlex = (data: LocaleData, date: CalendarDate): string => {
-  return flexDayPeriod(data, minutes(date)) || '';
+	return flexDayPeriod(data, minutes(date)) || "";
 };
 
 const matchAvailablePattern = (
-  patterns: CalendarPatterns,
-  date: CalendarDate,
-  query: DateSkeleton,
-  params: NumberParams,
+	patterns: CalendarPatterns,
+	date: CalendarDate,
+	query: DateSkeleton,
+	params: NumberParams,
 ): readonly DateTimeNode[] | undefined => {
-  const match = patternsMatchAvailable(patterns, query);
-  return managerAvailablePattern(patterns, date, query, match, params);
+	const match = patternsMatchAvailable(patterns, query);
+	return managerAvailablePattern(patterns, date, query, match, params);
 };
 
 const managerAvailablePattern = (
-  patterns: CalendarPatterns,
-  date: CalendarDate,
-  query: DateSkeleton,
-  match: DateSkeleton,
-  params: NumberParams,
+	patterns: CalendarPatterns,
+	date: CalendarDate,
+	query: DateSkeleton,
+	match: DateSkeleton,
+	params: NumberParams,
 ): readonly DateTimeNode[] | undefined => {
-  const pattern = patternsAvailablePattern(patterns, date, match);
-  /* istanbul ignore else -- @preserve */
-  if (pattern.length) {
-    return patternsAdjust(pattern, query, match, params.symbols.decimal);
-  }
-  // Base standard calendar formats are (currently) always defined.
-  /* istanbul ignore next -- @preserve */
-  return undefined;
+	const pattern = patternsAvailablePattern(patterns, date, match);
+	/* istanbul ignore else -- @preserve */
+	if (pattern.length) {
+		return patternsAdjust(pattern, query, match, params.symbols.decimal);
+	}
+	// Base standard calendar formats are (currently) always defined.
+	/* istanbul ignore next -- @preserve */
+	return undefined;
 };
 
 /**
  * Select appropriate wrapper based on fields in the date skeleton.
  */
 const selectWrapper = (
-  patterns: CalendarPatterns,
-  dateSkel: DateSkeleton,
-  _date: readonly DateTimeNode[],
-  atTime: boolean,
+	patterns: CalendarPatterns,
+	dateSkel: DateSkeleton,
+	_date: readonly DateTimeNode[],
+	atTime: boolean,
 ): string => {
-  let wrapKey = 'short';
-  const monthWidth = skeletonMonthWidth(dateSkel);
-  const hasWeekday = skeletonHas(dateSkel, Field.WEEKDAY);
-  if (monthWidth === 4) {
-    wrapKey = hasWeekday ? 'full' : 'long';
-  } else if (monthWidth === 3) {
-    wrapKey = 'medium';
-  }
-  return patternsWrapperPattern(patterns, wrapKey, atTime);
+	let wrapKey = "short";
+	const monthWidth = skeletonMonthWidth(dateSkel);
+	const hasWeekday = skeletonHas(dateSkel, Field.WEEKDAY);
+	if (monthWidth === 4) {
+		wrapKey = hasWeekday ? "full" : "long";
+	} else if (monthWidth === 3) {
+		wrapKey = "medium";
+	}
+	return patternsWrapperPattern(patterns, wrapKey, atTime);
 };
 
 const supportedOption = (key?: string): string => {
-  switch (key) {
-    case 'full':
-    case 'long':
-    case 'medium':
-    case 'short':
-      return key;
-    default:
-      return '';
-  }
+	switch (key) {
+		case "full":
+		case "long":
+		case "medium":
+		case "short":
+			return key;
+		default:
+			return "";
+	}
 };

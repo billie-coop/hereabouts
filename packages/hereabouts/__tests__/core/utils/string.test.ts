@@ -1,9 +1,9 @@
-import { leftPad } from '../../../src/core/utils/string';
+import { leftPad } from "../../../src/core/utils/string";
 
-test('left pad', () => {
-  expect(leftPad(123, 5)).toEqual('  123');
-  expect(leftPad('123', 5)).toEqual('  123');
+test("left pad", () => {
+	expect(leftPad(123, 5)).toEqual("  123");
+	expect(leftPad("123", 5)).toEqual("  123");
 
-  expect(leftPad(123, 2)).toEqual('123');
-  expect(leftPad('123', 2)).toEqual('123');
+	expect(leftPad(123, 2)).toEqual("123");
+	expect(leftPad("123", 2)).toEqual("123");
 });
