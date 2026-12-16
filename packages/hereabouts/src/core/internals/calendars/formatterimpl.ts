@@ -13,7 +13,6 @@ import {
   dateHour,
   dateHourOfDay,
   dateIsAM,
-  dateIsDaylightSavings,
   dateMetaZoneId,
   dateMilliseconds,
   dateMillisecondsInDay,
@@ -26,11 +25,13 @@ import {
   dateTimeZoneId,
   dateTimeZoneOffset,
   dateTimeZoneStableId,
+  dateUnixEpoch,
   dateWeekOfMonth,
   dateWeekOfYear,
   dateYear,
   dateYearOfWeekOfYear,
 } from '../../systems/calendars/calendar';
+import { zoneNamesAreDaylight } from '../../systems/calendars/timezone';
 import type { CalendarDate } from '../../systems/calendars/types';
 import { numberingFormatString } from '../../systems/numbering/decimal';
 import type { AbstractValue } from '../../utils/render';
@@ -488,7 +489,7 @@ const timezone_z = (
     const name = vectorGet(
       format,
       ctx.bundle,
-      dateIsDaylightSavings(ctx.date) ? 'daylight' : 'standard',
+      zoneNamesAreDaylight(ctx.date.zoneInfo, dateUnixEpoch(ctx.date)) ? 'daylight' : 'standard',
       key2,
     );
     if (name) {

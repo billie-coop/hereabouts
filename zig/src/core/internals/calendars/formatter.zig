@@ -76,7 +76,7 @@ fn zone(a: A, ctx: CalendarContext, ch: u8, w: usize) A.Error![]const u8 {
         'z', 'v' => {
             if ((ch == 'z' and w > 4) or (ch == 'v' and w != 1 and w != 4)) return "";
             const arrow = if (w == 4) tz.metaZones.long else tz.metaZones.short;
-            const key = if (ch == 'v') "generic" else if (cal.CalendarDate.isDaylightSavings(d)) "daylight" else "standard";
+            const key = if (ch == 'v') "generic" else if (cal.CalendarDate.zoneNamesAreDaylight(d)) "daylight" else "standard";
             const v = arrow.get(b, &.{ key, cal.CalendarDate.metaZoneId(d) });
             return if (v.len > 0) v else if (w == 1 or w == 4) zoneGMT(a, ctx, w == 1) else "";
         },
