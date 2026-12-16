@@ -563,6 +563,26 @@ export const cases = (): ConformanceCase[] => {
           api.formatDateRaw(load('en'), date('en', spec), options),
         );
       }
+  // Zone names where CLDR gives a range's standard and daylight offsets: permanent daylight
+  // time in Canada and Chile from 2026, Dublin's winter time, and Windhoek's from 1994 to 2017,
+  // on 2008-01-15, 2008-07-15, 2026-07-15 and 2026-12-15 at 12:00 UTC.
+  for (const zone of [
+    'America/Vancouver',
+    'America/Edmonton',
+    'America/Inuvik',
+    'America/Winnipeg',
+    'America/Coyhaique',
+    'America/Punta_Arenas',
+    'Europe/Dublin',
+    'Africa/Windhoek',
+  ])
+    for (const epoch of [1200398400000, 1216123200000, 1784116800000, 1797336000000])
+      for (const pattern of ['zzzz', 'z']) {
+        const spec = { epoch, zone };
+        add('raw', ['en', spec, { pattern }], () =>
+          api.formatDateRaw(load('en'), date('en', spec), { pattern }),
+        );
+      }
   for (const period of [
     {},
     { year: 1, month: 2, week: -3, day: 4, hour: 5, minute: 6, second: 7, millis: 8 },

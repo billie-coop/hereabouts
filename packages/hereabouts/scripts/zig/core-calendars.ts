@@ -38,12 +38,25 @@ const zonedata = (): string => {
   const index = numarray(raw.index, 36);
   const offsets = numarray(raw.offsets, 36);
   const untils = numarray(raw.untils, 36).map((n) => (n === -1 ? n : n * 1000));
+  // Standard and daylight offsets by index into offsets and untils: 'index:std:dst'
+  const stddst = new Map<number, [number, number]>();
+  for (const e of raw.stddst ? raw.stddst.split(' ') : []) {
+    const [j, std, dst] = e.split(':').map((n: string) => parseInt(n, 36));
+    stddst.set(j, [std, dst]);
+  }
   const records: string[] = [];
   for (let i = 0; i < index.length; i += 2) {
     const s = index[i];
     const e = index[i + 1];
+    const names: string[] = [];
+    for (let j = s; j < e; j++) {
+      const o = stddst.get(j);
+      if (o !== undefined) {
+        names.push(`.{ .range = ${j - s}, .std = ${o[0]}, .dst = ${o[1]} }`);
+      }
+    }
     records.push(
-      `    rec(&.${items(offsets.slice(s, e).map(String))}, &.${items(untils.slice(s, e).map(String))}),`,
+      `    rec(&.${items(offsets.slice(s, e).map(String))}, &.${items(untils.slice(s, e).map(String))}, &.${items(names)}),`,
     );
   }
 
@@ -82,9 +95,18 @@ const zonedata = (): string => {
     'pub const MetazoneRecord = struct {\n' +
     '    offsets: []const u16,\n' +
     '    untils: []const i64,\n' +
+    '    std_dst: []const StdDst,\n' +
     '};\n\n' +
-    'fn rec(offsets: []const u16, untils: []const i64) MetazoneRecord {\n' +
-    '    return .{ .offsets = offsets, .untils = untils };\n' +
+    "/// CLDR's standard and daylight offsets (minutes) of a zone's metazone range, where it gives\n" +
+    "/// them: they take the place of tzdb's isdst for the zone's names.\n" +
+    'pub const StdDst = struct {\n' +
+    '    /// Index of the range in its record.\n' +
+    '    range: u16,\n' +
+    '    std: i32,\n' +
+    '    dst: i32,\n' +
+    '};\n\n' +
+    'fn rec(offsets: []const u16, untils: []const i64, std_dst: []const StdDst) MetazoneRecord {\n' +
+    '    return .{ .offsets = offsets, .untils = untils, .std_dst = std_dst };\n' +
     '}\n\n' +
     '/// Metazone ids.\n' +
     'pub const metazoneids = [_][]const u8{\n' +

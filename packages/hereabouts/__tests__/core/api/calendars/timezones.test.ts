@@ -103,9 +103,7 @@ test('iso8601 X/x offset formats (TR35)', () => {
 
 test('british columbia and alberta permanent time (tzdb 2026b / 2026c)', () => {
   // Both switches take effect in tzdb at 2026-11-01 02:00 local time.
-  // Only offsets are checked here: the zone *names* still come from the CLDR
-  // 48.2 metazones, which call post-switch Vancouver "Pacific Standard Time"
-  // and Edmonton "Mountain Standard Time" despite the new offsets.
+  // Only offsets are checked here; the names are checked in the permanent daylight time test.
   const fmt = (zoneId: string, date: number): string =>
     formatDateRaw(EN, { date, zoneId }, { pattern: 'yyyy-MM-dd HH:mm xxx' });
 
@@ -124,4 +122,29 @@ test('british columbia and alberta permanent time (tzdb 2026b / 2026c)', () => {
   expect(fmt(EDM, Date.UTC(2026, 10, 1, 8, 0))).toEqual('2026-11-01 02:00 -06:00');
   expect(fmt(EDM, Date.UTC(2026, 11, 15, 20))).toEqual('2026-12-15 14:00 -06:00');
   expect(fmt(EDM, Date.UTC(2027, 6, 15, 20))).toEqual('2027-07-15 14:00 -06:00');
+});
+
+test('zones on permanent daylight time take daylight names (CLDR 49 stdOffset / dstOffset)', () => {
+  // Since 2026-11-01 these zones keep their daylight offset all year. tzdb marks it isdst=0;
+  // CLDR's metaZones.json says which offset is standard and which daylight, and names follow it.
+  const date = Date.UTC(2026, 11, 15, 12);
+  const fmt = (zoneId: string, pattern: string): string =>
+    formatDateRaw(EN, { date, zoneId }, { pattern });
+
+  const cases: [string, string, string, string][] = [
+    ['America/Vancouver', 'Pacific Daylight Time', 'PDT', '-07:00'],
+    ['America/Edmonton', 'Mountain Daylight Time', 'MDT', '-06:00'],
+    ['America/Inuvik', 'Mountain Daylight Time', 'MDT', '-06:00'],
+    ['America/Winnipeg', 'Central Daylight Time', 'CDT', '-05:00'],
+    ['America/Coyhaique', 'Chile Summer Time', 'GMT-3', '-03:00'],
+    ['America/Punta_Arenas', 'Chile Summer Time', 'GMT-3', '-03:00'],
+  ];
+  for (const [zoneId, long, short, offset] of cases) {
+    expect([zoneId, fmt(zoneId, 'zzzz'), fmt(zoneId, 'z'), fmt(zoneId, 'xxx')]).toEqual([
+      zoneId,
+      long,
+      short,
+      offset,
+    ]);
+  }
 });

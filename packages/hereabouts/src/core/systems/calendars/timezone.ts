@@ -24,6 +24,11 @@ export interface DateZoneInfo {
 interface MetazoneRecord {
   offsets: number[];
   untils: number[];
+  /**
+   * CLDR's standard and daylight offsets (minutes) of each range, where it gives them. They
+   * take the place of tzdb's isdst for the zone's names.
+   */
+  stddst: ([number, number] | undefined)[];
 }
 
 export const zoneInfoFromUTC = (zoneid: string, utc: number): DateZoneInfo => {
@@ -49,6 +54,31 @@ export const zoneInfoFromUTC = (zoneid: string, utc: number): DateZoneInfo => {
     metazoneid: metazoneid || ('' as MetaZoneType),
     stableid,
   };
+};
+
+/**
+ * Whether the zone's names at this instant are its daylight names. CLDR gives the standard and
+ * daylight offsets of some metazone ranges (TR35 Dates, Metazone Information), for zones such
+ * as America/Vancouver that keep their daylight offset all year from 2026-11-01, which tzdb
+ * marks isdst=0. Elsewhere, and at an offset that is neither of them, it is tzdb's isdst.
+ */
+export const zoneNamesAreDaylight = (info: DateZoneInfo, utc: number): boolean => {
+  const m = getMetazones();
+  const i = byZone(m, m.zoneToMetazone, info.zoneid);
+  if (i !== undefined) {
+    const rec = m.metazones[i]!;
+    const range = rec.stddst[rangeIndex(rec, utc)];
+    if (range !== undefined) {
+      const minutes = info.offset / 60000;
+      if (minutes === range[1]) {
+        return true;
+      }
+      if (minutes === range[0]) {
+        return false;
+      }
+    }
+  }
+  return info.dst === 1;
 };
 
 export const currentMetazone = (id: string): string | undefined =>
@@ -102,12 +132,19 @@ const buildMetazones = (raw: any): Metazones => {
   const offsets = numarray(raw.offsets, 36);
   const untils = numarray(raw.untils, 36).map((n) => (n === -1 ? n : n * 1000));
 
+  // Standard and daylight offsets by index into offsets and untils: 'index:std:dst'
+  const stddst: ([number, number] | undefined)[] = [];
+  for (const e of numarrays(raw.stddst)) {
+    stddst[e[0]] = [e[1], e[2]];
+  }
+
   for (let i = 0; i < index.length; i += 2) {
     const s = index[i];
     const e = index[i + 1];
-    const rec = {
+    const rec: MetazoneRecord = {
       offsets: offsets.slice(s, e),
       untils: untils.slice(s, e),
+      stddst: Array.from({ length: e - s }, (_, j) => stddst[s + j]),
     };
     metazones.push(rec);
   }
@@ -169,27 +206,34 @@ const byZone = <T>(m: Metazones, map: Map<string, T>, zoneid: string): T | undef
   return canonical === undefined ? undefined : map.get(canonical);
 };
 
+/** Index of the record's range that applies at a UTC instant. */
+const rangeIndex = (rec: MetazoneRecord, utc: number): number => {
+  // Note: we don't bother with binary search here since the metazone
+  // until arrays are quite short.
+  const { untils } = rec;
+  for (let j = untils.length - 1; j > 0; j--) {
+    if (untils[j] <= utc) {
+      return j;
+    }
+  }
+  // Hit the end, the initial range
+  return 0;
+};
+
 const getMetazone = (m: Metazones, zoneid: string, utc: number): string | undefined => {
   const i = byZone(m, m.zoneToMetazone, zoneid);
   if (i !== undefined) {
     const rec = m.metazones[i]!;
-    // Note: we don't bother with binary search here since the metazone
-    // until arrays are quite short.
-    const { offsets, untils } = rec;
-    const len = untils.length;
-    for (let j = len - 1; j > 0; j--) {
-      if (untils[j] <= utc) {
-        return m.metazoneids[offsets[j]];
-      }
-    }
-
-    // Hit the end, return the initial metazone id
-    return m.metazoneids[offsets[0]];
+    return m.metazoneids[rec.offsets[rangeIndex(rec, utc)]];
   }
 
   // This zone has no metazoneid, e.g. "Etc/GMT+1"
   return undefined;
 };
+
+/** Parse 'a:b:c d:e:f' (base 36) to [[a, b, c], [d, e, f]]. */
+const numarrays = (s: string): number[][] =>
+  s ? s.split(' ').map((e) => e.split(':').map((n) => parseInt(n, 36))) : [];
 
 const getStableId = (m: Metazones, zoneid: string): string =>
   byZone(m, m.stableids, zoneid) || zoneid;
