@@ -1,7 +1,7 @@
 /* istanbul ignore file -- @preserve */
 
-import { type Decimal, decimalToString } from "../../../hereabouts/src/decimal";
-import type { PluralRules } from "../../../hereabouts/src/plurals";
+import { type Decimal, decimalToString } from "@billie-coop/hereabouts/decimal";
+import type { PluralRules } from "@billie-coop/hereabouts/plurals";
 import {
 	createRBNF,
 	createRBNFSet,

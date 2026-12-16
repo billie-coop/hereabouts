@@ -2,8 +2,8 @@ import {
 	type Decimal,
 	decimal,
 	decimalToString,
-} from "../../../hereabouts/src/decimal";
-import { getPluralRules } from "../../../hereabouts/src/plurals";
+} from "@billie-coop/hereabouts/decimal";
+import { getPluralRules } from "@billie-coop/hereabouts/plurals";
 import {
 	algorithmicFormat,
 	algorithmicRbnf,

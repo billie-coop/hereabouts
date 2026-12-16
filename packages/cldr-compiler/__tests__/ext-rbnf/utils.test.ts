@@ -3,7 +3,7 @@ import {
 	DecimalConstants,
 	decimal,
 	decimalCompare,
-} from "../../../hereabouts/src/decimal";
+} from "@billie-coop/hereabouts/decimal";
 import { binarySearch } from "../../src/ext-rbnf/utils";
 
 const { ONE, ZERO } = DecimalConstants;

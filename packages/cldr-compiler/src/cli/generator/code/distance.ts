@@ -1,7 +1,4 @@
-import {
-	resolveLanguageTag,
-	tagCompact,
-} from "../../../../../hereabouts/src/core";
+import { resolveLanguageTag, tagCompact } from "@billie-coop/hereabouts";
 import { buildPartitions, type MapSet } from "./partition";
 import { Code, HEADER, NOLINT_MAXLINE, pad } from "./util";
 

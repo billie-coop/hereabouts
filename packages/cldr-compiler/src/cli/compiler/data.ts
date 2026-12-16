@@ -2,13 +2,11 @@ import * as fs from "fs";
 import { join } from "path";
 import type * as yargs from "yargs";
 import {
-	buildOrigin,
 	buildSectionMap,
+	createFramework,
+	NumberSystemsIndex,
 	type SectionMap,
-} from "../../../../hereabouts/src/core";
-import { buildSchema } from "../../../../hereabouts/src/core/internals/schema";
-import { NumberSystemsIndex } from "../../../../hereabouts/src/core/schema/schema/numbers";
-import DEFAULT_CONFIG from "./config.json";
+} from "@billie-coop/hereabouts";
 import { buildPacks, type PackArgs } from "./pack";
 import { getProjectInfo } from "./util";
 
@@ -84,8 +82,9 @@ interface Layout {
 }
 
 const layout = (): Layout => {
-	const origin = buildOrigin(JSON.parse(JSON.stringify(DEFAULT_CONFIG)));
-	const schema = buildSchema(origin, false);
+	// The library's schema, built from its config (src/config.ts, which the
+	// generator writes from config.json).
+	const schema = createFramework({}).schema;
 	const map = buildSectionMap(schema);
 	const offsetsOf: number[][] = map.names.map(() => []);
 	for (let i = 0; i < map.ids.length; i++) {

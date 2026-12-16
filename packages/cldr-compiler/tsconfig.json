@@ -5,7 +5,9 @@
 		// CommonJS, as tsx runs it (the package isn't "type": "module").
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
-		"noEmit": true
+		"noEmit": true,
+		"customConditions": ["@billie-coop/source"]
 	},
-	"include": ["src/**/*.ts"]
+	"include": ["src/**/*.ts", "__tests__/**/*.ts"],
+	"references": [{ "path": "../hereabouts" }]
 }

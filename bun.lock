@@ -6,7 +6,7 @@
       "name": "hereabouts-monorepo",
       "devDependencies": {
         "@billie-coop/charlotte": "0.2.1",
-        "@billie-coop/serenity-now": "0.7.2",
+        "@billie-coop/serenity-now": "0.8.0",
         "@microsoft/api-documenter": "^7.30.5",
         "@microsoft/api-extractor": "~7.58.7",
         "@rollup/plugin-commonjs": "^29.0.2",
@@ -62,6 +62,7 @@
       "version": "0.1.0",
       "bin": "./bin/compiler.js",
       "dependencies": {
+        "@billie-coop/hereabouts": "workspace:*",
         "@prettier/sync": "^0.6.1",
         "@types/node-fetch": "^2.6.2",
         "@types/yargs": "^17.0.35",
@@ -88,7 +89,6 @@
         "@js-temporal/polyfill": "0.5.1",
         "@types/node": "^24.10.1",
         "@types/yargs": "^17.0.35",
-        "cldr-compiler": "workspace:*",
         "ts-node": "^10.9.2",
         "yargs": "^17.7.2",
       },
@@ -121,7 +121,7 @@
 
     "@billie-coop/seaq": ["@billie-coop/seaq@2.0.0", "", {}, "sha512-oAQyZm0165c0dYa3/R+kUkny4piWRUExkNYTfVmchjtqpSibwKYKg+C3L3LLjw6+EOrF5VQALZL1g4Bcmk4odg=="],
 
-    "@billie-coop/serenity-now": ["@billie-coop/serenity-now@0.7.2", "", { "dependencies": { "effect": "4.1.6", "jsonc-parser": "3.3.1", "picomatch": "4.0.7", "typescript": "7.0.2" }, "bin": { "serenity-now": "dist/cli.js" } }, "sha512-tFxwaUdR9KuUrPeH9Lc9+NNZuQwTQ8Q81C9ogAZkjVLvtODpXusSALYL3oZHHtKDEfYrD45K8d9tOXNZBeQnwg=="],
+    "@billie-coop/serenity-now": ["@billie-coop/serenity-now@0.8.0", "", { "dependencies": { "effect": "4.1.6", "jsonc-parser": "3.3.1", "picomatch": "4.0.7", "typescript": "7.0.2" }, "bin": { "serenity-now": "dist/cli.js" } }, "sha512-gX0oqGuPt/qDXa0AvQlrsEe/9oLIeoALuMDEtECBbPN8D8OePjgwKSAbAPt75WNk9tmBdeooz0ZDP3LyNGpc5A=="],
 
     "@blazediff/core": ["@blazediff/core@1.10.0", "", {}, "sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ=="],
 

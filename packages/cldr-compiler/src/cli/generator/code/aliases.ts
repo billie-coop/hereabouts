@@ -10,8 +10,8 @@ import {
 	tagRegion,
 	tagScript,
 	tagVariant,
-} from "../../../../../hereabouts/src/core";
-import { tzResolveId, tzZoneIds } from "../../../../../hereabouts/src/timezone";
+} from "@billie-coop/hereabouts";
+import { tzResolveId, tzZoneIds } from "@billie-coop/hereabouts/timezone";
 import { getSupplemental } from "../../../cldr";
 import { Code, HEADER, NOLINT_MAXLINE, objectToString } from "./util";
 

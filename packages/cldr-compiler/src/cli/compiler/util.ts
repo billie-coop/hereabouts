@@ -1,11 +1,11 @@
 import * as fs from "fs";
 import { join } from "path";
 import {
+	cldrVersion,
 	type Locale,
 	resolveLanguageTag,
 	tagLanguage,
-} from "../../../../hereabouts/src/core";
-import { VERSION } from "../../../../hereabouts/src/core/utils/version";
+} from "@billie-coop/hereabouts";
 import { availableLocales } from "../../cldr";
 
 /**
@@ -37,7 +37,7 @@ export const getProjectInfo = (): ProjectInfo => {
 	const path = join(__dirname, "..", "..", "..", "package.json");
 	const raw = fs.readFileSync(path, { encoding: "utf-8" });
 	const pkg = JSON.parse(raw);
-	return { version: VERSION, cldrVersion: pkg.cldrversion };
+	return { version: cldrVersion(), cldrVersion: pkg.cldrversion };
 };
 
 /**

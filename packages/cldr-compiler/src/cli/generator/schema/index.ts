@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import { join } from "path";
 import type * as yargs from "yargs";
-import { tagRegion } from "../../../../../hereabouts/src/core";
+import { tagRegion } from "@billie-coop/hereabouts";
 import { getMain, getSupplemental } from "../../../cldr";
 import { buildLocaleMap, checkLanguages, writeJSON } from "../../compiler/util";
 

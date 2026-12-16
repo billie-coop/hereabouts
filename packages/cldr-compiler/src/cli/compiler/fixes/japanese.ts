@@ -1,4 +1,4 @@
-import type { UnitLength } from "../../../../../hereabouts/src/core";
+import type { UnitLength } from "@billie-coop/hereabouts";
 
 /**
  * Remove spaces in Japanese unit patterns.

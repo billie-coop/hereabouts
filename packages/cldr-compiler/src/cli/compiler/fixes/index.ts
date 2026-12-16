@@ -1,4 +1,4 @@
-import { type Locale, tagLanguage } from "../../../../../hereabouts/src/core";
+import { type Locale, tagLanguage } from "@billie-coop/hereabouts";
 import { fixJapaneseUnits } from "./japanese";
 
 /**

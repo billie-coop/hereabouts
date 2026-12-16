@@ -168,7 +168,7 @@
 		"build": "bun run build:ts && bun run build:cjs && bun run build:data",
 		"build:cjs": "rollup -c ./rollup.config.mjs",
 		"build:lint": "tsc -p ./tsconfig.lint.json",
-		"build:data": "cldr-compiler data -o ./data -j ./locale-json",
+		"build:data": "bun run --cwd ../cldr-compiler download && ../cldr-compiler/bin/compiler.js data -o ./data -j ./locale-json",
 		"build:ts": "rimraf ./dist && tsc -p ./tsconfig.build.json",
 		"build:watch": "tsc -p ./tsconfig.build.json -w --preserveWatchOutput",
 		"clean": "rimraf ./dist ./data ./locale-json ./.scratch ./temp",
@@ -189,7 +189,6 @@
 		"@js-temporal/polyfill": "0.5.1",
 		"@types/node": "^24.10.1",
 		"@types/yargs": "^17.0.35",
-		"cldr-compiler": "workspace:*",
 		"ts-node": "^10.9.2",
 		"yargs": "^17.7.2"
 	}

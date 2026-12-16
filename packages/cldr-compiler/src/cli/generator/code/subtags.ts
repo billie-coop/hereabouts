@@ -7,7 +7,7 @@ import {
 	parseLanguageTag,
 	tagHasLanguage,
 	tagLanguage,
-} from "../../../../../hereabouts/src/core";
+} from "@billie-coop/hereabouts";
 import { availableLocales, getSupplemental } from "../../../cldr";
 import { Code, HEADER, NOLINT_MAXLINE, objectToString } from "./util";
 

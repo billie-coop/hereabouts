@@ -1,5 +1,5 @@
 import type yargs from "yargs";
-import { availableLocales } from "../../../../hereabouts/src/core";
+import { availableLocales } from "@billie-coop/hereabouts";
 import { getProjectInfo } from "./util";
 
 // Empty: the info command takes no arguments.

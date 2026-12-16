@@ -9,7 +9,7 @@ import {
 	tagRegion,
 	tagScript,
 	tagVariant,
-} from "../../../../../hereabouts/src/core";
+} from "@billie-coop/hereabouts";
 import { availableLocales } from "../../../cldr";
 import { Code, HEADER, NOLINT_MAXLINE } from "./util";
 
