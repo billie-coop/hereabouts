@@ -70,10 +70,10 @@ export type RBNFDecimalFormatter = (pattern: string, n: Decimal) => string;
  */
 export interface RBNFEngineHooks {
   /** Called each time the instructions of a rule are evaluated. */
-  // biome-ignore lint/suspicious/noConfusingVoidType: a hook may return a cleanup function or nothing
+  // A hook may return a cleanup function or nothing.
   readonly evalinst?: (n: Decimal, rule: RBNFRule, ri: number, si: number) => (() => void) | void;
   /** Called each time a modulus substitution is performed. */
-  // biome-ignore lint/suspicious/noConfusingVoidType: a hook may return a cleanup function or nothing
+  // A hook may return a cleanup function or nothing.
   readonly modulussub?: (n: Decimal) => (() => void) | void;
 }
 

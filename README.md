@@ -548,7 +548,7 @@ and [NOTICE](https://github.com/billie-coop/hereabouts/blob/main/NOTICE) records
 - **CLDR 49.0.0** (1.16.0 has 48.2.0). Locales that CLDR 49 moved below modern coverage
   (ba, nb, rm, shn, ti) are kept; ht is gone, as CLDR 49 has no data for it.
 - **tzdb 2026f** (1.16.0 has 2025b).
-- **Repo:** Bun workspaces and Biome instead of pnpm, ESLint and Prettier; a live example
+- **Repo:** Bun workspaces and Vite+ instead of pnpm, ESLint and Prettier; a live example
   site in `apps/website` (Vite, React, Tailwind). The UMD bundle is gone.
 
 ### What didn't change
@@ -623,7 +623,7 @@ scripts; the tests and the build run on Node.
 ```sh
 bun install
 bun run build       # the library (dist/esm, dist/types, dist/cjs), then the locale data
-bun run check       # Biome
+bun run check       # vp check (Oxlint and Oxfmt)
 bun run typecheck   # TypeScript
 bun run test        # vp test (Vitest)
 bun run test:zig    # the Zig package's tests (zig build test)

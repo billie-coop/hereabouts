@@ -3,5 +3,5 @@
  *
  * @internal
  */
-// biome-ignore lint/suspicious/noEmptyInterface: extension point, filled in by declaration merging
+// Empty: an extension point, filled in by declaration merging.
 export interface Extension {}
