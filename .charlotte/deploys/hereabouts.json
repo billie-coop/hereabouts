@@ -15,12 +15,12 @@
     },
     "npm": {
       "production": {
-        "version": "0.2.0",
-        "tag": "v0.2.0",
-        "commit": "7f6cbe0d6082f8419dd262492d09869d60a8969c",
-        "deployedAt": "2026-12-12T10:44:07.336Z",
+        "version": "0.2.1",
+        "tag": "v0.2.1",
+        "commit": "31e8c52edfc0c814e51f1f994e06ab0989b4c618",
+        "deployedAt": "2026-12-16T07:50:36.721Z",
         "by": "stephenlaughton",
-        "run": "https://github.com/billie-coop/hereabouts/actions/runs/48964324316",
+        "run": "https://github.com/billie-coop/hereabouts/actions/runs/49746434409",
         "rollback": false
       }
     }
