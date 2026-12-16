@@ -1,3 +1,3 @@
-import sharedConfig from '../../vitest.shared';
+import sharedConfig from "../../vitest.shared";
 
 export default sharedConfig;

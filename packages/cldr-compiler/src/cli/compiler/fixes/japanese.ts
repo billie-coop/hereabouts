@@ -1,4 +1,4 @@
-import type { UnitLength } from '../../../../../hereabouts/src/core';
+import type { UnitLength } from "../../../../../hereabouts/src/core";
 
 /**
  * Remove spaces in Japanese unit patterns.
@@ -11,17 +11,17 @@ import type { UnitLength } from '../../../../../hereabouts/src/core';
  *  - https://unicode-org.atlassian.net/browse/CLDR-10715
  */
 export const fixJapaneseUnits = (data: any) => {
-  fix(data, 'long');
-  fix(data, 'short');
-  fix(data, 'narrow');
+	fix(data, "long");
+	fix(data, "short");
+	fix(data, "narrow");
 };
 
 const fix = (data: any, length: UnitLength) => {
-  const units = data.Units[length].unitPattern.other;
-  for (const key of Object.keys(units)) {
-    const value = units[key];
-    const i = value.indexOf('{0}');
-    // Ensure no space separates the unit from the quantity "{0}" in the pattern
-    units[key] = value.slice(0, i).trim() + '{0}' + value.slice(i + 3).trim();
-  }
+	const units = data.Units[length].unitPattern.other;
+	for (const key of Object.keys(units)) {
+		const value = units[key];
+		const i = value.indexOf("{0}");
+		// Ensure no space separates the unit from the quantity "{0}" in the pattern
+		units[key] = value.slice(0, i).trim() + "{0}" + value.slice(i + 3).trim();
+	}
 };

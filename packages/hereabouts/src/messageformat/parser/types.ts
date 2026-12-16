@@ -11,14 +11,14 @@ export type Argument = string | number;
  * @public
  */
 export const enum MessageOpType {
-  TEXT = 0,
-  ARG = 1,
-  PLURAL = 2,
-  SELECT = 3,
-  BLOCK = 4,
-  NOOP = 5,
-  SIMPLE = 6,
-  ARGSUB = 7,
+	TEXT = 0,
+	ARG = 1,
+	PLURAL = 2,
+	SELECT = 3,
+	BLOCK = 4,
+	NOOP = 5,
+	SIMPLE = 6,
+	ARGSUB = 7,
 }
 
 /**
@@ -27,7 +27,7 @@ export const enum MessageOpType {
  * @public
  */
 export interface MessageNoopCode {
-  [0]: MessageOpType.NOOP;
+	[0]: MessageOpType.NOOP;
 }
 
 /**
@@ -36,8 +36,8 @@ export interface MessageNoopCode {
  * @public
  */
 export interface MessageArgCode {
-  [0]: MessageOpType.ARG;
-  [1]: Argument;
+	[0]: MessageOpType.ARG;
+	[1]: Argument;
 }
 
 /**
@@ -46,7 +46,7 @@ export interface MessageArgCode {
  * @public
  */
 export interface MessageArgSubCode {
-  [0]: MessageOpType.ARGSUB;
+	[0]: MessageOpType.ARGSUB;
 }
 
 /**
@@ -55,8 +55,8 @@ export interface MessageArgSubCode {
  * @public
  */
 export interface MessageTextCode {
-  [0]: MessageOpType.TEXT;
-  [1]: string;
+	[0]: MessageOpType.TEXT;
+	[1]: string;
 }
 
 /**
@@ -65,8 +65,8 @@ export interface MessageTextCode {
  * @public
  */
 export interface MessageBlockCode {
-  [0]: MessageOpType.BLOCK;
-  [1]: MessageCode[];
+	[0]: MessageOpType.BLOCK;
+	[1]: MessageCode[];
 }
 
 // PLURALS
@@ -77,8 +77,8 @@ export interface MessageBlockCode {
  * @public
  */
 export const enum PluralNumberType {
-  CARDINAL = 0,
-  ORDINAL = 1,
+	CARDINAL = 0,
+	ORDINAL = 1,
 }
 
 /**
@@ -87,11 +87,11 @@ export const enum PluralNumberType {
  * @public
  */
 export interface MessagePluralCode {
-  [0]: MessageOpType.PLURAL;
-  [1]: Argument[];
-  [2]: number; // offset
-  [3]: PluralNumberType; // cardinal | ordinal
-  [4]: PluralChoice[];
+	[0]: MessageOpType.PLURAL;
+	[1]: Argument[];
+	[2]: number; // offset
+	[3]: PluralNumberType; // cardinal | ordinal
+	[4]: PluralChoice[];
 }
 
 /**
@@ -100,8 +100,8 @@ export interface MessagePluralCode {
  * @public
  */
 export const enum PluralChoiceType {
-  EXACT = 0,
-  CATEGORY = 1,
+	EXACT = 0,
+	CATEGORY = 1,
 }
 
 /**
@@ -110,9 +110,9 @@ export const enum PluralChoiceType {
  * @public
  */
 export interface PluralExactChoice {
-  [0]: PluralChoiceType.EXACT;
-  [1]: string;
-  [2]: MessageCode;
+	[0]: PluralChoiceType.EXACT;
+	[1]: string;
+	[2]: MessageCode;
 }
 
 /**
@@ -121,9 +121,9 @@ export interface PluralExactChoice {
  * @public
  */
 export interface PluralCategoryChoice {
-  [0]: PluralChoiceType.CATEGORY;
-  [1]: string;
-  [2]: MessageCode;
+	[0]: PluralChoiceType.CATEGORY;
+	[1]: string;
+	[2]: MessageCode;
 }
 
 /**
@@ -141,9 +141,9 @@ export type PluralChoice = PluralExactChoice | PluralCategoryChoice;
  * @public
  */
 export interface MessageSelectCode {
-  [0]: MessageOpType.SELECT;
-  [1]: Argument[]; // argument to compare
-  [2]: SelectChoice[];
+	[0]: MessageOpType.SELECT;
+	[1]: Argument[]; // argument to compare
+	[2]: SelectChoice[];
 }
 
 /**
@@ -152,8 +152,8 @@ export interface MessageSelectCode {
  * @public
  */
 export interface SelectChoice {
-  [0]: string; // match value
-  [1]: MessageCode; // body
+	[0]: string; // match value
+	[1]: MessageCode; // body
 }
 
 // SIMPLE
@@ -167,10 +167,10 @@ export interface SelectChoice {
  * @public
  */
 export interface MessageSimpleCode {
-  [0]: MessageOpType.SIMPLE;
-  [1]: string; // name
-  [2]: Argument[];
-  [3]: string[]; // style / options
+	[0]: MessageOpType.SIMPLE;
+	[1]: string; // name
+	[2]: Argument[];
+	[3]: string[]; // style / options
 }
 
 /**
@@ -179,11 +179,11 @@ export interface MessageSimpleCode {
  * @public
  */
 export type MessageCode =
-  | MessageArgCode
-  | MessageTextCode
-  | MessagePluralCode
-  | MessageBlockCode
-  | MessageSelectCode
-  | MessageSimpleCode
-  | MessageArgSubCode
-  | MessageNoopCode;
+	| MessageArgCode
+	| MessageTextCode
+	| MessagePluralCode
+	| MessageBlockCode
+	| MessageSelectCode
+	| MessageSimpleCode
+	| MessageArgSubCode
+	| MessageNoopCode;

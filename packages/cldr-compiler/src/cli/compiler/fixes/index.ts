@@ -1,5 +1,5 @@
-import { type Locale, tagLanguage } from '../../../../../hereabouts/src/core';
-import { fixJapaneseUnits } from './japanese';
+import { type Locale, tagLanguage } from "../../../../../hereabouts/src/core";
+import { fixJapaneseUnits } from "./japanese";
 
 /**
  * Occasionally there are issues with the upstream data that
@@ -8,7 +8,7 @@ import { fixJapaneseUnits } from './japanese';
  * unnecessary.
  */
 export const applyFixes = (locale: Locale, data: any) => {
-  if (tagLanguage(locale.tag) === 'ja') {
-    fixJapaneseUnits(data);
-  }
+	if (tagLanguage(locale.tag) === "ja") {
+		fixJapaneseUnits(data);
+	}
 };

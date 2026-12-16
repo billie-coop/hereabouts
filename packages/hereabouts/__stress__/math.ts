@@ -1,17 +1,17 @@
 import {
-  type Decimal,
-  DecimalConstants,
-  decimal,
-  decimalAdd,
-  decimalDivide,
-  decimalMultiply,
-  decimalNegate,
-  decimalSubtract,
-  decimalToString,
-  type MathContext,
-  type RoundingModeType,
-} from '../src';
-import { Timer } from './timer';
+	type Decimal,
+	DecimalConstants,
+	decimal,
+	decimalAdd,
+	decimalDivide,
+	decimalMultiply,
+	decimalNegate,
+	decimalSubtract,
+	decimalToString,
+	type MathContext,
+	type RoundingModeType,
+} from "../src";
+import { Timer } from "./timer";
 
 const { PI, E } = DecimalConstants;
 
@@ -36,74 +36,78 @@ const RAW_NUMBERS: string = `
 const NUMBERS: Decimal[] = [];
 
 RAW_NUMBERS.split(/\n/)
-  .map((s) => s.trim())
-  .filter((s) => s[0] !== '#')
-  .map((s) => s.split(/\s+/))
-  .forEach((r) => r.filter((s) => s.length).forEach((s) => NUMBERS.push(decimal(s))));
+	.map((s) => s.trim())
+	.filter((s) => s[0] !== "#")
+	.map((s) => s.split(/\s+/))
+	.forEach((r) =>
+		r.filter((s) => s.length).forEach((s) => NUMBERS.push(decimal(s))),
+	);
 
 const ROUNDING: RoundingModeType[] = [
-  'ceiling',
-  'up',
-  'down',
-  'floor',
-  'half-down',
-  'half-up',
-  'half-even',
+	"ceiling",
+	"up",
+	"down",
+	"floor",
+	"half-down",
+	"half-up",
+	"half-even",
 ];
 
 const CONTEXTS: MathContext[] = [{}];
 for (const round of ROUNDING) {
-  for (let i = 0; i < 40; i++) {
-    CONTEXTS.push({ precision: i, round });
-  }
-  for (let i = -10; i < 11; i++) {
-    CONTEXTS.push({ scale: i, round });
-  }
+	for (let i = 0; i < 40; i++) {
+		CONTEXTS.push({ precision: i, round });
+	}
+	for (let i = -10; i < 11; i++) {
+		CONTEXTS.push({ scale: i, round });
+	}
 }
 
 const VERBOSE = false;
 
 export const mathStress = (): void => {
-  let add: Decimal;
-  let sub: Decimal;
-  let mul: Decimal;
-  let div: Decimal;
-  let total = 0;
+	let add: Decimal;
+	let sub: Decimal;
+	let mul: Decimal;
+	let div: Decimal;
+	let total = 0;
 
-  const numbers: Decimal[] = NUMBERS.concat(NUMBERS.map((n) => decimalNegate(n)));
-  const timer = new Timer();
-  timer.start();
+	const numbers: Decimal[] = NUMBERS.concat(
+		NUMBERS.map((n) => decimalNegate(n)),
+	);
+	const timer = new Timer();
+	timer.start();
 
-  const cases = numbers.length * numbers.length * CONTEXTS.length;
-  const operations = cases * 4;
-  console.log(`[math] total cases: ${cases}`);
-  console.log(`[math] total operations: ${operations}`);
+	const cases = numbers.length * numbers.length * CONTEXTS.length;
+	const operations = cases * 4;
+	console.log(`[math] total cases: ${cases}`);
+	console.log(`[math] total operations: ${operations}`);
 
-  for (const n of numbers) {
-    for (const m of numbers) {
-      for (const c of CONTEXTS) {
-        add = decimalAdd(n, m);
-        sub = decimalSubtract(n, m);
-        mul = decimalMultiply(n, m, c);
-        div = decimalDivide(n, m, c);
+	for (const n of numbers) {
+		for (const m of numbers) {
+			for (const c of CONTEXTS) {
+				add = decimalAdd(n, m);
+				sub = decimalSubtract(n, m);
+				mul = decimalMultiply(n, m, c);
+				div = decimalDivide(n, m, c);
 
-        if (VERBOSE) {
-          let s = `${total}: n=${decimalToString(n)} m=${decimalToString(m)}\n`;
-          s += `  CONTEXT ${JSON.stringify(c)}\n`;
-          s += `      ADD ${decimalToString(add)}\n`;
-          s += ` SUBTRACT ${decimalToString(sub)}\n`;
-          s += ` MULTIPLY ${decimalToString(mul)}\n`;
-          s += `   DIVIDE ${decimalToString(div)}\n`;
-          console.log(s);
-        } else if (total % 10000 === 0) {
-          const pct = Math.round((total / cases) * 100);
-          console.log(`[math] processed ${total} cases.. (${pct}%)`);
-        }
-        total++;
-      }
-    }
-  }
-  const elapsed = timer.micros();
-  console.log(`[math] ${total} cases evaluated`);
-  console.log(`[math] elapsed ${elapsed}`);
+				if (VERBOSE) {
+					let s = `${total}: n=${decimalToString(n)} m=${decimalToString(m)}\n`;
+					s += `  CONTEXT ${JSON.stringify(c)}\n`;
+					s += `      ADD ${decimalToString(add)}\n`;
+					s += ` SUBTRACT ${decimalToString(sub)}\n`;
+					s += ` MULTIPLY ${decimalToString(mul)}\n`;
+					s += `   DIVIDE ${decimalToString(div)}\n`;
+					console.log(s);
+				} else if (total % 10000 === 0) {
+					const pct = Math.round((total / cases) * 100);
+					console.log(`[math] processed ${total} cases.. (${pct}%)`);
+				}
+				total++;
+			}
+		}
+	}
+	const elapsed = timer.micros();
+	console.log(`[math] ${total} cases evaluated`);
+	console.log(`[math] elapsed ${elapsed}`);
 };

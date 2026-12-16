@@ -1,12 +1,12 @@
 // REFERENCE TIMEZONES
 
-export const UTC = 'UTC';
-export const LONDON = 'Europe/London';
-export const LOS_ANGELES = 'America/Los_Angeles';
-export const NEW_YORK = 'America/New_York';
-export const PARIS = 'Europe/Paris';
-export const TOKYO = 'Asia/Tokyo';
-export const VANCOUVER = 'America/Vancouver';
+export const UTC = "UTC";
+export const LONDON = "Europe/London";
+export const LOS_ANGELES = "America/Los_Angeles";
+export const NEW_YORK = "America/New_York";
+export const PARIS = "Europe/Paris";
+export const TOKYO = "Asia/Tokyo";
+export const VANCOUVER = "America/Vancouver";
 
 // REFERENCE TIMESTAMPS
 

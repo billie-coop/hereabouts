@@ -1,13 +1,17 @@
 import {
-  type Decimal,
-  decimalAdd,
-  decimalMultiply,
-  type MathContext,
-  RationalConstants,
-  rationalMultiply,
-  rationalToDecimal,
-} from '../decimal';
-import { type UnitConversion, type UnitFactors, unitFactorsGet } from './factormap';
+	type Decimal,
+	decimalAdd,
+	decimalMultiply,
+	type MathContext,
+	RationalConstants,
+	rationalMultiply,
+	rationalToDecimal,
+} from "../decimal";
+import {
+	type UnitConversion,
+	type UnitFactors,
+	unitFactorsGet,
+} from "./factormap";
 
 /**
  * Converts between units. Holds a set of unit factors per category name.
@@ -15,7 +19,7 @@ import { type UnitConversion, type UnitFactors, unitFactorsGet } from './factorm
  * @public
  */
 export interface UnitConverter {
-  readonly storage: { readonly [category: string]: UnitFactors };
+	readonly storage: { readonly [category: string]: UnitFactors };
 }
 
 /**
@@ -24,15 +28,15 @@ export interface UnitConverter {
  * @public
  */
 export const createUnitConverter = (categories?: {
-  readonly [category: string]: UnitFactors;
+	readonly [category: string]: UnitFactors;
 }): UnitConverter => {
-  let c: UnitConverter = { storage: {} };
-  if (categories) {
-    for (const category of Object.keys(categories)) {
-      c = unitConverterAdd(c, category, categories[category]);
-    }
-  }
-  return c;
+	let c: UnitConverter = { storage: {} };
+	if (categories) {
+		for (const category of Object.keys(categories)) {
+			c = unitConverterAdd(c, category, categories[category]);
+		}
+	}
+	return c;
 };
 
 /**
@@ -40,8 +44,10 @@ export const createUnitConverter = (categories?: {
  *
  * @public
  */
-export const unitConverterHas = (converter: UnitConverter, category: string): boolean =>
-  !!converter.storage[category];
+export const unitConverterHas = (
+	converter: UnitConverter,
+	category: string,
+): boolean => !!converter.storage[category];
 
 /**
  * Return a new converter with the set of conversion factors added under the
@@ -50,14 +56,16 @@ export const unitConverterHas = (converter: UnitConverter, category: string): bo
  * @public
  */
 export const unitConverterAdd = (
-  converter: UnitConverter,
-  category: string,
-  map: UnitFactors,
+	converter: UnitConverter,
+	category: string,
+	map: UnitFactors,
 ): UnitConverter => {
-  if (converter.storage[category]) {
-    throw new Error(`this converter has registered factors for category ${category}`);
-  }
-  return { storage: { ...converter.storage, [category]: map } };
+	if (converter.storage[category]) {
+		throw new Error(
+			`this converter has registered factors for category ${category}`,
+		);
+	}
+	return { storage: { ...converter.storage, [category]: map } };
 };
 
 /**
@@ -66,8 +74,8 @@ export const unitConverterAdd = (
  * @public
  */
 export const unitConverterFactors = (
-  converter: UnitConverter,
-  category: string,
+	converter: UnitConverter,
+	category: string,
 ): UnitFactors | undefined => converter.storage[category];
 
 /**
@@ -76,7 +84,7 @@ export const unitConverterFactors = (
  * @public
  */
 export const unitConverterCategories = (converter: UnitConverter): string[] =>
-  Object.keys(converter.storage).sort();
+	Object.keys(converter.storage).sort();
 
 /**
  * Get the unit conversion factor that converts `src` to `dst` for the given category.
@@ -84,16 +92,16 @@ export const unitConverterCategories = (converter: UnitConverter): string[] =>
  * @public
  */
 export const unitConverterGet = (
-  converter: UnitConverter,
-  category: string,
-  src: string,
-  dst: string,
+	converter: UnitConverter,
+	category: string,
+	src: string,
+	dst: string,
 ): UnitConversion | undefined => {
-  const factors = converter.storage[category];
-  if (factors) {
-    return unitFactorsGet(factors, src, dst);
-  }
-  return undefined;
+	const factors = converter.storage[category];
+	if (factors) {
+		return unitFactorsGet(factors, src, dst);
+	}
+	return undefined;
 };
 
 /**
@@ -104,18 +112,23 @@ export const unitConverterGet = (
  * @public
  */
 export const convertUnits = (
-  converter: UnitConverter,
-  category: string,
-  n: Decimal,
-  src: string,
-  dst: string,
-  ctx?: MathContext,
+	converter: UnitConverter,
+	category: string,
+	n: Decimal,
+	src: string,
+	dst: string,
+	ctx?: MathContext,
 ): Decimal | undefined => {
-  const conv = unitConverterGet(converter, category, src, dst);
-  if (conv) {
-    const fac = conv.factors.reduce((p, c) => rationalMultiply(p, c, ctx), RationalConstants.ONE);
-    const res = decimalMultiply(n, rationalToDecimal(fac, ctx), ctx);
-    return conv.offset ? decimalAdd(res, rationalToDecimal(conv.offset, ctx)) : res;
-  }
-  return undefined;
+	const conv = unitConverterGet(converter, category, src, dst);
+	if (conv) {
+		const fac = conv.factors.reduce(
+			(p, c) => rationalMultiply(p, c, ctx),
+			RationalConstants.ONE,
+		);
+		const res = decimalMultiply(n, rationalToDecimal(fac, ctx), ctx);
+		return conv.offset
+			? decimalAdd(res, rationalToDecimal(conv.offset, ctx))
+			: res;
+	}
+	return undefined;
 };

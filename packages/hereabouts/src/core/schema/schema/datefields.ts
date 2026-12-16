@@ -1,56 +1,64 @@
-import type { DateFieldType, DateFieldWidthType, RelativeTimeFieldType } from '../../../types';
-import { keyIndex } from '../instructions';
+import type {
+	DateFieldType,
+	DateFieldWidthType,
+	RelativeTimeFieldType,
+} from "../../../types";
+import { keyIndex } from "../instructions";
 
 /**
  * @public
  */
 export const DateFieldValues: DateFieldType[] = [
-  'era',
-  'year',
-  'quarter',
-  'month',
-  'week',
-  'weekday',
-  'weekdayOfMonth',
-  'sun',
-  'mon',
-  'tue',
-  'wed',
-  'thu',
-  'fri',
-  'sat',
-  'day',
-  'dayperiod',
-  'hour',
-  'minute',
-  'second',
-  'zone',
+	"era",
+	"year",
+	"quarter",
+	"month",
+	"week",
+	"weekday",
+	"weekdayOfMonth",
+	"sun",
+	"mon",
+	"tue",
+	"wed",
+	"thu",
+	"fri",
+	"sat",
+	"day",
+	"dayperiod",
+	"hour",
+	"minute",
+	"second",
+	"zone",
 ];
 
 /**
  * @public
  */
-export const DateFieldWidthValues: DateFieldWidthType[] = ['short', 'narrow', 'wide'];
+export const DateFieldWidthValues: DateFieldWidthType[] = [
+	"short",
+	"narrow",
+	"wide",
+];
 
 /**
  * @public
  */
 export const RelativeTimeFieldValues: RelativeTimeFieldType[] = [
-  'year',
-  'quarter',
-  'month',
-  'week',
-  'day',
-  'sun',
-  'mon',
-  'tue',
-  'wed',
-  'thu',
-  'fri',
-  'sat',
-  'hour',
-  'minute',
-  'second',
+	"year",
+	"quarter",
+	"month",
+	"week",
+	"day",
+	"sun",
+	"mon",
+	"tue",
+	"wed",
+	"thu",
+	"fri",
+	"sat",
+	"hour",
+	"minute",
+	"second",
 ];
 
 /**
@@ -66,4 +74,6 @@ export const DateFieldWidthIndex = /*#__PURE__*/ keyIndex(DateFieldWidthValues);
 /**
  * @public
  */
-export const RelativeTimeFieldIndex = /*#__PURE__*/ keyIndex(RelativeTimeFieldValues);
+export const RelativeTimeFieldIndex = /*#__PURE__*/ keyIndex(
+	RelativeTimeFieldValues,
+);

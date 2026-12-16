@@ -1,6 +1,6 @@
-import type { LocaleData } from '../../../src/core';
-import { VERSION as _VERSION } from '../../../src/core/utils/version';
-import { languageBundle } from './bundle';
+import type { LocaleData } from "../../../src/core";
+import { VERSION as _VERSION } from "../../../src/core/utils/version";
+import { languageBundle } from "./bundle";
 
 export const VERSION = _VERSION;
 

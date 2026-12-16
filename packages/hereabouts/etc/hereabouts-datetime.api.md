@@ -107,13 +107,13 @@ export const dayToEpochDay: (d: Day) => number;
 export const dayToString: (d: Day) => string;
 
 // @public
-export type DayUnit = 'days' | 'weeks' | 'months' | 'years';
+export type DayUnit = "days" | "weeks" | "months" | "years";
 
 // @public
 export const dayUntil: (from: Day, to: Day, unit?: DayUnit) => number;
 
 // @public
-export type Disambiguation = 'compatible' | 'earlier' | 'later' | 'reject';
+export type Disambiguation = "compatible" | "earlier" | "later" | "reject";
 
 // @public
 export type Instant = number;

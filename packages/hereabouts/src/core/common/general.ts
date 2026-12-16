@@ -1,38 +1,38 @@
-import type { AltType, ContextType } from '../../types';
+import type { AltType, ContextType } from "../../types";
 
 /**
  * @public
  */
 export type ListPatternType =
-  | 'and'
-  | 'and-short'
-  | 'or'
-  | 'unit-long'
-  | 'unit-narrow'
-  | 'unit-short';
+	| "and"
+	| "and-short"
+	| "or"
+	| "unit-long"
+	| "unit-narrow"
+	| "unit-short";
 
 /**
  * @public
  */
-export type MeasurementSystem = 'us' | 'uk' | 'metric';
+export type MeasurementSystem = "us" | "uk" | "metric";
 
 /**
  * @public
  */
-export type MeasurementCategory = 'temperature';
+export type MeasurementCategory = "temperature";
 
 /**
  * @public
  */
 export interface DisplayNameOptions {
-  type?: AltType;
+	type?: AltType;
 
-  context?: ContextType;
+	context?: ContextType;
 }
 
 /**
  * @public
  */
 export interface CurrencyDisplayNameOptions {
-  context?: ContextType;
+	context?: ContextType;
 }

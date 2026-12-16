@@ -1,7 +1,7 @@
-import { tzFromUTC, tzResolveId } from '../timezone';
-import { dayFromEpochDay, dayToEpochDay } from './day';
-import { timeOfDayFromMillis, timeOfDayToMillis } from './time-of-day';
-import type { Day, Disambiguation, Instant, TimeOfDay } from './types';
+import { tzFromUTC, tzResolveId } from "../timezone";
+import { dayFromEpochDay, dayToEpochDay } from "./day";
+import { timeOfDayFromMillis, timeOfDayToMillis } from "./time-of-day";
+import type { Day, Disambiguation, Instant, TimeOfDay } from "./types";
 
 /**
  * The only functions that take a time zone. Everything else in this package is plain integer
@@ -29,9 +29,13 @@ export const MAX_INSTANT = 8.64e15;
  * @internal
  */
 export const checkInstant = (instant: Instant): void => {
-  if (typeof instant !== 'number' || !isFinite(instant) || Math.abs(instant) > MAX_INSTANT) {
-    throw new RangeError(`Invalid instant: ${instant}`);
-  }
+	if (
+		typeof instant !== "number" ||
+		!isFinite(instant) ||
+		Math.abs(instant) > MAX_INSTANT
+	) {
+		throw new RangeError(`Invalid instant: ${instant}`);
+	}
 };
 
 /**
@@ -41,23 +45,25 @@ export const checkInstant = (instant: Instant): void => {
  * @public
  */
 export const timeZoneId = (zone: string): string => {
-  // The tz data indexes canonical spellings, aliases and their lower case forms.
-  const id =
-    typeof zone === 'string' ? tzResolveId(zone) || tzResolveId(zone.toLowerCase()) : undefined;
-  if (!id) {
-    throw new RangeError(`Unknown time zone: ${JSON.stringify(zone)}`);
-  }
-  return id;
+	// The tz data indexes canonical spellings, aliases and their lower case forms.
+	const id =
+		typeof zone === "string"
+			? tzResolveId(zone) || tzResolveId(zone.toLowerCase())
+			: undefined;
+	if (!id) {
+		throw new RangeError(`Unknown time zone: ${JSON.stringify(zone)}`);
+	}
+	return id;
 };
 
 // Offset lookup without the instant check, for the probes in dayAtTime that may step just
 // outside the supported range.
 const offsetAt = (zone: string, t: number): number => {
-  const info = tzFromUTC(timeZoneId(zone), t);
-  if (!info) {
-    throw new RangeError(`Unknown time zone: ${JSON.stringify(zone)}`);
-  }
-  return info.offset;
+	const info = tzFromUTC(timeZoneId(zone), t);
+	if (!info) {
+		throw new RangeError(`Unknown time zone: ${JSON.stringify(zone)}`);
+	}
+	return info.offset;
 };
 
 /**
@@ -67,8 +73,8 @@ const offsetAt = (zone: string, t: number): number => {
  * @public
  */
 export const timeZoneOffset = (zone: string, instant: Instant): number => {
-  checkInstant(instant);
-  return offsetAt(zone, instant);
+	checkInstant(instant);
+	return offsetAt(zone, instant);
 };
 
 /**
@@ -79,21 +85,21 @@ export const timeZoneOffset = (zone: string, instant: Instant): number => {
  * @public
  */
 export const systemTimeZone = (): string | undefined => {
-  let id: string | undefined;
-  try {
-    id = new Intl.DateTimeFormat().resolvedOptions().timeZone;
-  } catch {
-    return undefined;
-  }
-  return id ? tzResolveId(id) : undefined;
+	let id: string | undefined;
+	try {
+		id = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+	} catch {
+		return undefined;
+	}
+	return id ? tzResolveId(id) : undefined;
 };
 
 /**
  * Wall clock milliseconds (as if the zone were UTC) for an instant.
  */
 const toWall = (instant: Instant, zone: string): number => {
-  checkInstant(instant);
-  return instant + timeZoneOffset(zone, instant);
+	checkInstant(instant);
+	return instant + timeZoneOffset(zone, instant);
 };
 
 /**
@@ -102,16 +108,19 @@ const toWall = (instant: Instant, zone: string): number => {
  * @public
  */
 export const dayFromInstant = (instant: Instant, zone: string): Day =>
-  dayFromEpochDay(Math.floor(toWall(instant, zone) / MS_PER_DAY));
+	dayFromEpochDay(Math.floor(toWall(instant, zone) / MS_PER_DAY));
 
 /**
  * The wall clock time in `zone` at `instant`.
  *
  * @public
  */
-export const timeOfDayFromInstant = (instant: Instant, zone: string): TimeOfDay => {
-  const wall = Math.floor(toWall(instant, zone));
-  return timeOfDayFromMillis(wall - Math.floor(wall / MS_PER_DAY) * MS_PER_DAY);
+export const timeOfDayFromInstant = (
+	instant: Instant,
+	zone: string,
+): TimeOfDay => {
+	const wall = Math.floor(toWall(instant, zone));
+	return timeOfDayFromMillis(wall - Math.floor(wall / MS_PER_DAY) * MS_PER_DAY);
 };
 
 /**
@@ -123,7 +132,8 @@ export const timeOfDayFromInstant = (instant: Instant, zone: string): TimeOfDay 
  *
  * @public
  */
-export const dayToday = (zone: string, now: Instant = Date.now()): Day => dayFromInstant(now, zone);
+export const dayToday = (zone: string, now: Instant = Date.now()): Day =>
+	dayFromInstant(now, zone);
 
 /**
  * Options for {@link dayAtTime}.
@@ -131,38 +141,41 @@ export const dayToday = (zone: string, now: Instant = Date.now()): Day => dayFro
  * @public
  */
 export interface DayAtTimeOptions {
-  /**
-   * What to do when the time is skipped or repeated because the clocks change that day.
-   * Default 'compatible'.
-   */
-  disambiguation?: Disambiguation;
+	/**
+	 * What to do when the time is skipped or repeated because the clocks change that day.
+	 * Default 'compatible'.
+	 */
+	disambiguation?: Disambiguation;
 }
 
 // The instants at which the wall clock in `zone` reads `wall` (wall clock milliseconds, as if
 // the zone were UTC), sorted: one normally, two when the clocks went back over it, none when
 // they went forward over it. Offsets are probed a day before and a day after, so one of them
 // applies unless the zone changed its offset more than once within two days (no zone does).
-const resolveWall = (wall: number, zone: string): [number[], number, number] => {
-  const before = offsetAt(zone, wall - MS_PER_DAY);
-  const after = offsetAt(zone, wall + MS_PER_DAY);
-  const candidates: number[] = [];
-  const consider = (offset: number) => {
-    const t = wall - offset;
-    if (offsetAt(zone, t) === offset && candidates.indexOf(t) === -1) {
-      candidates.push(t);
-    }
-  };
-  consider(before);
-  consider(after);
-  candidates.sort((a, b) => a - b);
-  return [candidates, before, after];
+const resolveWall = (
+	wall: number,
+	zone: string,
+): [number[], number, number] => {
+	const before = offsetAt(zone, wall - MS_PER_DAY);
+	const after = offsetAt(zone, wall + MS_PER_DAY);
+	const candidates: number[] = [];
+	const consider = (offset: number) => {
+		const t = wall - offset;
+		if (offsetAt(zone, t) === offset && candidates.indexOf(t) === -1) {
+			candidates.push(t);
+		}
+	};
+	consider(before);
+	consider(after);
+	candidates.sort((a, b) => a - b);
+	return [candidates, before, after];
 };
 
 const result = (t: number): Instant => {
-  if (Math.abs(t) > MAX_INSTANT) {
-    throw new RangeError(`Instant out of range: ${t}`);
-  }
-  return t;
+	if (Math.abs(t) > MAX_INSTANT) {
+		throw new RangeError(`Instant out of range: ${t}`);
+	}
+	return t;
 };
 
 /**
@@ -178,18 +191,18 @@ const result = (t: number): Instant => {
  * @public
  */
 export const dayAtTime = (
-  d: Day,
-  time: TimeOfDay,
-  zone: string,
-  options?: DayAtTimeOptions,
+	d: Day,
+	time: TimeOfDay,
+	zone: string,
+	options?: DayAtTimeOptions,
 ): Instant =>
-  result(
-    wallToInstant(
-      dayToEpochDay(d) * MS_PER_DAY + timeOfDayToMillis(time),
-      zone,
-      (options && options.disambiguation) || 'compatible',
-    ),
-  );
+	result(
+		wallToInstant(
+			dayToEpochDay(d) * MS_PER_DAY + timeOfDayToMillis(time),
+			zone,
+			(options && options.disambiguation) || "compatible",
+		),
+	);
 
 /**
  * The instant for wall clock milliseconds in `zone` (see {@link dayAtTime}), without the final
@@ -197,34 +210,38 @@ export const dayAtTime = (
  *
  * @internal
  */
-export const wallToInstant = (wall: number, zone: string, mode: Disambiguation): number => {
-  const [candidates, before, after] = resolveWall(wall, zone);
+export const wallToInstant = (
+	wall: number,
+	zone: string,
+	mode: Disambiguation,
+): number => {
+	const [candidates, before, after] = resolveWall(wall, zone);
 
-  if (candidates.length === 1) {
-    return candidates[0];
-  }
-  if (candidates.length > 1) {
-    // Repeated: the clocks went back, so this wall time happens twice.
-    switch (mode) {
-      case 'reject':
-        throw new RangeError(`Time happens twice in ${zone} that day`);
-      case 'later':
-        return candidates[candidates.length - 1];
-      default:
-        return candidates[0];
-    }
-  }
+	if (candidates.length === 1) {
+		return candidates[0];
+	}
+	if (candidates.length > 1) {
+		// Repeated: the clocks went back, so this wall time happens twice.
+		switch (mode) {
+			case "reject":
+				throw new RangeError(`Time happens twice in ${zone} that day`);
+			case "later":
+				return candidates[candidates.length - 1];
+			default:
+				return candidates[0];
+		}
+	}
 
-  // Skipped: the clocks went forward over this wall time. Read with the offset from before
-  // the change it lands after the gap (02:30 -> 03:30); with the offset from after, before it.
-  switch (mode) {
-    case 'reject':
-      throw new RangeError(`Time doesn't exist in ${zone} that day`);
-    case 'earlier':
-      return wall - after;
-    default:
-      return wall - before;
-  }
+	// Skipped: the clocks went forward over this wall time. Read with the offset from before
+	// the change it lands after the gap (02:30 -> 03:30); with the offset from after, before it.
+	switch (mode) {
+		case "reject":
+			throw new RangeError(`Time doesn't exist in ${zone} that day`);
+		case "earlier":
+			return wall - after;
+		default:
+			return wall - before;
+	}
 };
 
 /**
@@ -234,24 +251,25 @@ export const wallToInstant = (wall: number, zone: string, mode: Disambiguation):
  * @public
  */
 export const dayStartInstant = (d: Day, zone: string): Instant => {
-  const n = dayToEpochDay(d);
-  const wall = n * MS_PER_DAY;
-  const [candidates, before, after] = resolveWall(wall, zone);
-  if (candidates.length) {
-    return result(candidates[0]);
-  }
-  // Midnight was skipped. Find the first instant whose local day is `d`: at `wall - after` the
-  // clock still reads the previous day, at `wall - before` it already reads `d`.
-  const localDay = (t: number) => Math.floor((t + offsetAt(zone, t)) / MS_PER_DAY);
-  let lo = wall - after;
-  let hi = wall - before;
-  while (hi - lo > 1) {
-    const mid = lo + Math.floor((hi - lo) / 2);
-    if (localDay(mid) >= n) {
-      hi = mid;
-    } else {
-      lo = mid;
-    }
-  }
-  return result(hi);
+	const n = dayToEpochDay(d);
+	const wall = n * MS_PER_DAY;
+	const [candidates, before, after] = resolveWall(wall, zone);
+	if (candidates.length) {
+		return result(candidates[0]);
+	}
+	// Midnight was skipped. Find the first instant whose local day is `d`: at `wall - after` the
+	// clock still reads the previous day, at `wall - before` it already reads `d`.
+	const localDay = (t: number) =>
+		Math.floor((t + offsetAt(zone, t)) / MS_PER_DAY);
+	let lo = wall - after;
+	let hi = wall - before;
+	while (hi - lo > 1) {
+		const mid = lo + Math.floor((hi - lo) / 2);
+		if (localDay(mid) >= n) {
+			hi = mid;
+		} else {
+			lo = mid;
+		}
+	}
+	return result(hi);
 };

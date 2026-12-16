@@ -13,8 +13,8 @@ export type MessageArg = any;
  * @public
  */
 export type MessageNamedArgs = {
-  [s: string]: MessageArg;
-  [n: number]: MessageArg;
+	[s: string]: MessageArg;
+	[n: number]: MessageArg;
 };
 
 /**
@@ -23,6 +23,6 @@ export type MessageNamedArgs = {
  * @public
  */
 export type MessageArgs = {
-  positional: MessageArg[];
-  named: MessageNamedArgs;
+	positional: MessageArg[];
+	named: MessageNamedArgs;
 };

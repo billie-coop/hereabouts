@@ -1,12 +1,12 @@
-import { getFieldType } from '../../../../src/core/internals/calendars/fields';
+import { getFieldType } from "../../../../src/core/internals/calendars/fields";
 
-test('field type', () => {
-  let r = getFieldType('c', 1);
-  expect(r![0]).toEqual('c');
+test("field type", () => {
+	let r = getFieldType("c", 1);
+	expect(r![0]).toEqual("c");
 
-  r = getFieldType('g', 21);
-  expect(r![0]).toEqual('g');
+	r = getFieldType("g", 21);
+	expect(r![0]).toEqual("g");
 
-  r = getFieldType('1', 2);
-  expect(r).toEqual(undefined);
+	r = getFieldType("1", 2);
+	expect(r).toEqual(undefined);
 });

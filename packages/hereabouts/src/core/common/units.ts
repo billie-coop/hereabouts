@@ -1,16 +1,16 @@
-import type { Decimal, MathContext } from '../../decimal';
-import type { UnitType } from '../../types';
+import type { Decimal, MathContext } from "../../decimal";
+import type { UnitType } from "../../types";
 
-import type { NumberFormatOptions, NumberFormatStyleType } from './numbers';
+import type { NumberFormatOptions, NumberFormatStyleType } from "./numbers";
 
 /**
  * @public
  */
 export interface Quantity {
-  value: number | string | Decimal;
-  unit?: UnitType;
-  per?: UnitType;
-  times?: UnitType;
+	value: number | string | Decimal;
+	unit?: UnitType;
+	per?: UnitType;
+	times?: UnitType;
 }
 
 /**
@@ -21,20 +21,20 @@ export type UnitFormatStyleType = NumberFormatStyleType;
 /**
  * @public
  */
-export type UnitLength = 'short' | 'narrow' | 'long';
+export type UnitLength = "short" | "narrow" | "long";
 
 /**
  * @public
  */
 export interface UnitFormatOptions extends NumberFormatOptions {
-  divisor?: number;
-  style?: UnitFormatStyleType;
-  length?: UnitLength;
+	divisor?: number;
+	style?: UnitFormatStyleType;
+	length?: UnitLength;
 }
 
 /**
  * @public
  */
 export interface UnitConvertOptions {
-  ctx?: MathContext;
+	ctx?: MathContext;
 }

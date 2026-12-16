@@ -1,11 +1,11 @@
-import { formatDateSuite, gregorianSuite } from './calendars';
-import { messageSuite } from './messages';
+import { formatDateSuite, gregorianSuite } from "./calendars";
+import { messageSuite } from "./messages";
 import {
-  numberEngineSuite,
-  numberFormatBaselineSuite,
-  numberFormatSuite,
-  numberParseSuite,
-} from './numbers';
+	numberEngineSuite,
+	numberFormatBaselineSuite,
+	numberFormatSuite,
+	numberParseSuite,
+} from "./numbers";
 
 const options = { async: false, delay: 0.5 };
 

@@ -49,7 +49,12 @@ export const ELECTRIC: FactorDef[];
 export const ENERGY: FactorDef[];
 
 // @public
-export type FactorDef = [UnitType, string | Rational, UnitType, (string | Rational)?];
+export type FactorDef = [
+UnitType,
+string | Rational,
+UnitType,
+(string | Rational)?
+];
 
 // @public
 export const FORCE: FactorDef[];

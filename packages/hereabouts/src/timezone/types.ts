@@ -4,25 +4,25 @@
  * @public
  */
 export interface RawData {
-  /**
-   * Compressed index of until deltas.
-   */
-  index: string;
+	/**
+	 * Compressed index of until deltas.
+	 */
+	index: string;
 
-  /**
-   * Time zone ids.
-   */
-  zoneids: string;
+	/**
+	 * Time zone ids.
+	 */
+	zoneids: string;
 
-  /**
-   * Time zone links.
-   */
-  links: string;
+	/**
+	 * Time zone links.
+	 */
+	links: string;
 
-  /**
-   * Array of packed zone infos sorted to match zone ids.
-   */
-  zoneinfo: string[];
+	/**
+	 * Array of packed zone infos sorted to match zone ids.
+	 */
+	zoneinfo: string[];
 }
 
 /**
@@ -32,25 +32,25 @@ export interface RawData {
  * @public
  */
 export interface ZoneInfo {
-  /**
-   * Time zone identifier.
-   */
-  zoneid: string;
+	/**
+	 * Time zone identifier.
+	 */
+	zoneid: string;
 
-  /**
-   * Time zone 3-character abbreviation.
-   */
-  abbr: string;
+	/**
+	 * Time zone 3-character abbreviation.
+	 */
+	abbr: string;
 
-  /**
-   * Flag indicating the zone is currently in daylight savings time.
-   */
-  dst: number;
+	/**
+	 * Flag indicating the zone is currently in daylight savings time.
+	 */
+	dst: number;
 
-  /**
-   * Time zone offset from UTC.
-   */
-  offset: number;
+	/**
+	 * Time zone offset from UTC.
+	 */
+	offset: number;
 }
 
 /**
@@ -59,29 +59,29 @@ export interface ZoneInfo {
  * @public
  */
 export interface ZoneMeta {
-  /**
-   * Time zone identifier. Corrected if the metadata was looked up using an alias.
-   */
-  zoneid: string;
+	/**
+	 * Time zone identifier. Corrected if the metadata was looked up using an alias.
+	 */
+	zoneid: string;
 
-  /**
-   * Current standard offset from UTC, in milliseconds.
-   */
-  stdoffset: number;
+	/**
+	 * Current standard offset from UTC, in milliseconds.
+	 */
+	stdoffset: number;
 
-  /**
-   * Latitude of the zone's "principal location".
-   */
-  latitude: number;
+	/**
+	 * Latitude of the zone's "principal location".
+	 */
+	latitude: number;
 
-  /**
-   * Longitude of the zone's "principal location".
-   */
-  longitude: number;
+	/**
+	 * Longitude of the zone's "principal location".
+	 */
+	longitude: number;
 
-  /**
-   * ISO 3166 2-character country code for all countries which
-   * overlap the timezone.
-   */
-  countries: string[];
+	/**
+	 * ISO 3166 2-character country code for all countries which
+	 * overlap the timezone.
+	 */
+	countries: string[];
 }

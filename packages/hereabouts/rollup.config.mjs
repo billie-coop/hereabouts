@@ -12,58 +12,60 @@
 // a getter, which made cross-module calls slower). Our exports are never reassigned, so
 // copies behave the same as live bindings.
 
-import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute } from 'node:path';
-import json from '@rollup/plugin-json';
-import resolve from '@rollup/plugin-node-resolve';
+import { existsSync, readFileSync } from "node:fs";
+import { isAbsolute } from "node:path";
+import json from "@rollup/plugin-json";
+import resolve from "@rollup/plugin-node-resolve";
 
-const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const pkg = JSON.parse(
+	readFileSync(new URL("./package.json", import.meta.url), "utf8"),
+);
 
 // { index: 'dist/esm/index.js', decimal: 'dist/esm/decimal/index.js', ... } from the export map
 const input = {};
 for (const [key, value] of Object.entries(pkg.exports)) {
-  if (typeof value === 'object' && value.module) {
-    const name = key === '.' ? 'index' : key.slice(2);
-    input[name] = value.module;
-  }
+	if (typeof value === "object" && value.module) {
+		const name = key === "." ? "index" : key.slice(2);
+		input[name] = value.module;
+	}
 }
 
 // Load each module together with its tsc source map, so the bundles' source maps point
 // back to the TypeScript sources.
 const loadSourceMaps = {
-  name: 'load-source-maps',
-  load(id) {
-    if (!id.endsWith('.js')) {
-      return null;
-    }
-    const code = readFileSync(id, 'utf8');
-    const map = id + '.map';
-    return existsSync(map) ? { code, map: readFileSync(map, 'utf8') } : code;
-  },
+	name: "load-source-maps",
+	load(id) {
+		if (!id.endsWith(".js")) {
+			return null;
+		}
+		const code = readFileSync(id, "utf8");
+		const map = id + ".map";
+		return existsSync(map) ? { code, map: readFileSync(map, "utf8") } : code;
+	},
 };
 
 export default {
-  input,
-  // tslib stays a dependency
-  external: (id) => !id.startsWith('.') && !isAbsolute(id),
-  plugins: [loadSourceMaps, resolve(), json({ preferConst: true })],
-  onwarn(warning, warn) {
-    // The sources have harmless import cycles (barrels importing each other's modules).
-    if (warning.code === 'CIRCULAR_DEPENDENCY') {
-      return;
-    }
-    warn(warning);
-  },
-  output: {
-    dir: 'dist/cjs',
-    format: 'cjs',
-    entryFileNames: '[name].js',
-    chunkFileNames: 'chunks/[name].js',
-    exports: 'named',
-    esModule: true,
-    externalLiveBindings: false,
-    freeze: false,
-    generatedCode: 'es5',
-    sourcemap: true,
-  },
+	input,
+	// tslib stays a dependency
+	external: (id) => !id.startsWith(".") && !isAbsolute(id),
+	plugins: [loadSourceMaps, resolve(), json({ preferConst: true })],
+	onwarn(warning, warn) {
+		// The sources have harmless import cycles (barrels importing each other's modules).
+		if (warning.code === "CIRCULAR_DEPENDENCY") {
+			return;
+		}
+		warn(warning);
+	},
+	output: {
+		dir: "dist/cjs",
+		format: "cjs",
+		entryFileNames: "[name].js",
+		chunkFileNames: "chunks/[name].js",
+		exports: "named",
+		esModule: true,
+		externalLiveBindings: false,
+		freeze: false,
+		generatedCode: "es5",
+		sourcemap: true,
+	},
 };

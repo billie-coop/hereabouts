@@ -1,62 +1,65 @@
-import type { DateTimePatternFieldType, MetaZoneType } from '../../../types';
-import { getTZC } from '../../internals/calendars/zoneutil';
-import { INTERNAL_NUMBERING, numberingFormatString } from '../numbering/decimal';
-import { CalendarConstants } from './constants';
-import { newDate } from './core';
-import { DateField } from './fields';
-import { gregorianCalendar } from './gregorian';
-import type { TimePeriodField } from './interval';
-import type { CalendarDate, CalendarDateFields, CalendarType } from './types';
+import type { DateTimePatternFieldType, MetaZoneType } from "../../../types";
+import { getTZC } from "../../internals/calendars/zoneutil";
+import {
+	INTERNAL_NUMBERING,
+	numberingFormatString,
+} from "../numbering/decimal";
+import { CalendarConstants } from "./constants";
+import { newDate } from "./core";
+import { DateField } from "./fields";
+import { gregorianCalendar } from "./gregorian";
+import type { TimePeriodField } from "./interval";
+import type { CalendarDate, CalendarDateFields, CalendarType } from "./types";
 
 const zeropad = (n: number, w: number): string =>
-  numberingFormatString(INTERNAL_NUMBERING, n, false, w);
+	numberingFormatString(INTERNAL_NUMBERING, n, false, w);
 
 /**
  * @public
  */
 export type CalendarDateModFields = keyof Pick<
-  CalendarDateFields,
-  'year' | 'month' | 'day' | 'hour' | 'minute' | 'second'
+	CalendarDateFields,
+	"year" | "month" | "day" | "hour" | "minute" | "second"
 >;
 
 /**
  * @public
  */
 export interface TimeStringOptions {
-  /**
-   * Include timezone identifier.
-   */
-  includeZoneId?: boolean;
+	/**
+	 * Include timezone identifier.
+	 */
+	includeZoneId?: boolean;
 
-  /**
-   * Include timezone offset.
-   */
-  includeZoneOffset?: boolean;
+	/**
+	 * Include timezone offset.
+	 */
+	includeZoneOffset?: boolean;
 
-  /**
-   * Only output milliseconds if non-zero.
-   */
-  optionalMilliseconds?: boolean;
+	/**
+	 * Only output milliseconds if non-zero.
+	 */
+	optionalMilliseconds?: boolean;
 }
 
 /**
  * @public
  */
 export interface DateDiffOptions {
-  /**
-   * Calculate weeks.
-   */
-  includeWeeks?: boolean;
+	/**
+	 * Calculate weeks.
+	 */
+	includeWeeks?: boolean;
 
-  /**
-   * Rollup result into the given fields.
-   */
-  fields?: TimePeriodField[];
+	/**
+	 * Rollup result into the given fields.
+	 */
+	fields?: TimePeriodField[];
 
-  /**
-   * Rollup fractional fields.
-   */
-  rollupFractional?: boolean;
+	/**
+	 * Rollup fractional fields.
+	 */
+	rollupFractional?: boolean;
 }
 
 /**
@@ -87,23 +90,23 @@ const { floor } = Math;
  * @internal
  */
 export type CalendarFromUnixEpoch<T> = (
-  epoch: number,
-  zoneId: string,
-  firstDay: number,
-  minDays: number,
+	epoch: number,
+	zoneId: string,
+	firstDay: number,
+	minDays: number,
 ) => T;
 
 // The pattern fields as literals: reading the DateTimePatternField enum at the top level would
 // keep it, and this module, in bundles that never use them.
 const differenceFields: [number, DateTimePatternFieldType][] = [
-  [DateField.ERA, 'G'],
-  [DateField.YEAR, 'y'],
-  [DateField.MONTH, 'M'],
-  [DateField.DAY_OF_MONTH, 'd'],
-  [DateField.AM_PM, 'a'],
-  [DateField.HOUR, 'H'],
-  [DateField.MINUTE, 'm'],
-  [DateField.SECOND, 's'],
+	[DateField.ERA, "G"],
+	[DateField.YEAR, "y"],
+	[DateField.MONTH, "M"],
+	[DateField.DAY_OF_MONTH, "d"],
+	[DateField.AM_PM, "a"],
+	[DateField.HOUR, "H"],
+	[DateField.MINUTE, "m"],
+	[DateField.SECOND, "s"],
 ];
 
 /**
@@ -119,7 +122,8 @@ export const dateType = (d: CalendarDate): CalendarType => d.calendar.type;
  *
  * @public
  */
-export const dateToISOString = (d: CalendarDate): string => toISOString(d, true);
+export const dateToISOString = (d: CalendarDate): string =>
+	toISOString(d, true);
 
 /**
  * Returns a formatted ISO 8601 string of the date with local timezone offset.
@@ -127,7 +131,8 @@ export const dateToISOString = (d: CalendarDate): string => toISOString(d, true)
  *
  * @public
  */
-export const dateToLocalISOString = (d: CalendarDate): string => toISOString(d, false);
+export const dateToLocalISOString = (d: CalendarDate): string =>
+	toISOString(d, false);
 
 /**
  * Unix epoch with no timezone offset.
@@ -135,7 +140,7 @@ export const dateToLocalISOString = (d: CalendarDate): string => toISOString(d, 
  * @public
  */
 export const dateUnixEpoch = (d: CalendarDate): number =>
-  d.fields[DateField.LOCAL_MILLIS] - d.zoneInfo.offset;
+	d.fields[DateField.LOCAL_MILLIS] - d.zoneInfo.offset;
 
 /**
  * First day of week.
@@ -157,8 +162,10 @@ export const dateMinDaysInFirstWeek = (d: CalendarDate): number => d.minDays;
  * @public
  */
 export const dateJulianDay = (d: CalendarDate): number => {
-  const ms = (d.fields[DateField.MILLIS_IN_DAY] - d.zoneInfo.offset) / CalendarConstants.ONE_DAY_MS;
-  return d.fields[DateField.JULIAN_DAY] - 0.5 + ms;
+	const ms =
+		(d.fields[DateField.MILLIS_IN_DAY] - d.zoneInfo.offset) /
+		CalendarConstants.ONE_DAY_MS;
+	return d.fields[DateField.JULIAN_DAY] - 0.5 + ms;
 };
 
 /**
@@ -166,7 +173,8 @@ export const dateJulianDay = (d: CalendarDate): number => {
  *
  * @public
  */
-export const dateModifiedJulianDay = (d: CalendarDate): number => d.fields[DateField.JULIAN_DAY];
+export const dateModifiedJulianDay = (d: CalendarDate): number =>
+	d.fields[DateField.JULIAN_DAY];
 
 /**
  * Era
@@ -180,7 +188,8 @@ export const dateEra = (d: CalendarDate): number => d.fields[DateField.ERA];
  *
  * @public
  */
-export const dateExtendedYear = (d: CalendarDate): number => d.fields[DateField.EXTENDED_YEAR];
+export const dateExtendedYear = (d: CalendarDate): number =>
+	d.fields[DateField.EXTENDED_YEAR];
 
 /**
  * Year.
@@ -195,7 +204,7 @@ export const dateYear = (d: CalendarDate): number => d.fields[DateField.YEAR];
  * @public
  */
 export const dateRelatedYear = (d: CalendarDate): number =>
-  d.fields[DateField.EXTENDED_YEAR] + d.calendar.relatedYearOffset;
+	d.fields[DateField.EXTENDED_YEAR] + d.calendar.relatedYearOffset;
 
 /**
  * Year of week of year.
@@ -203,28 +212,31 @@ export const dateRelatedYear = (d: CalendarDate): number =>
  * @public
  */
 export const dateYearOfWeekOfYear = (d: CalendarDate): number =>
-  weekOfYear(d, d.firstDay, d.minDays)[1];
+	weekOfYear(d, d.firstDay, d.minDays)[1];
 
 /**
  * Week of year.
  *
  * @public
  */
-export const dateWeekOfYear = (d: CalendarDate): number => weekOfYear(d, d.firstDay, d.minDays)[0];
+export const dateWeekOfYear = (d: CalendarDate): number =>
+	weekOfYear(d, d.firstDay, d.minDays)[0];
 
 /**
  * Year of week of year ISO.
  *
  * @public
  */
-export const dateYearOfWeekOfYearISO = (d: CalendarDate): number => weekOfYear(d, 2, 4)[1];
+export const dateYearOfWeekOfYearISO = (d: CalendarDate): number =>
+	weekOfYear(d, 2, 4)[1];
 
 /**
  * Week of year ISO.
  *
  * @public
  */
-export const dateWeekOfYearISO = (d: CalendarDate): number => weekOfYear(d, 2, 4)[0];
+export const dateWeekOfYearISO = (d: CalendarDate): number =>
+	weekOfYear(d, 2, 4)[0];
 
 /**
  * Ordinal month, one-based, e.g. Gregorian JANUARY = 1.
@@ -253,8 +265,14 @@ export const dateMonth = (d: CalendarDate): number => d.fields[DateField.MONTH];
  * @public
  */
 export const dateWeekOfMonth = (d: CalendarDate): number => {
-  const dom = d.fields[DateField.DAY_OF_MONTH];
-  return weekNumber(d.firstDay, d.minDays, dom, dom, d.fields[DateField.DAY_OF_WEEK]);
+	const dom = d.fields[DateField.DAY_OF_MONTH];
+	return weekNumber(
+		d.firstDay,
+		d.minDays,
+		dom,
+		dom,
+		d.fields[DateField.DAY_OF_WEEK],
+	);
 };
 
 /**
@@ -262,14 +280,16 @@ export const dateWeekOfMonth = (d: CalendarDate): number => {
  *
  * @public
  */
-export const dateDayOfYear = (d: CalendarDate): number => d.fields[DateField.DAY_OF_YEAR];
+export const dateDayOfYear = (d: CalendarDate): number =>
+	d.fields[DateField.DAY_OF_YEAR];
 
 /**
  * Day of the week. 1 = SUNDAY, 2 = MONDAY, ..., 7 = SATURDAY
  *
  * @public
  */
-export const dateDayOfWeek = (d: CalendarDate): number => d.fields[DateField.DAY_OF_WEEK];
+export const dateDayOfWeek = (d: CalendarDate): number =>
+	d.fields[DateField.DAY_OF_WEEK];
 
 /**
  * Ordinal day of the week. 1 if this is the 1st day of the week,
@@ -278,8 +298,8 @@ export const dateDayOfWeek = (d: CalendarDate): number => d.fields[DateField.DAY
  * @public
  */
 export const dateOrdinalDayOfWeek = (d: CalendarDate): number => {
-  const weekday = d.fields[DateField.DAY_OF_WEEK];
-  return ((7 - d.firstDay + weekday) % 7) + 1;
+	const weekday = d.fields[DateField.DAY_OF_WEEK];
+	return ((7 - d.firstDay + weekday) % 7) + 1;
 };
 
 /**
@@ -290,21 +310,23 @@ export const dateOrdinalDayOfWeek = (d: CalendarDate): number => {
  * @public
  */
 export const dateDayOfWeekInMonth = (d: CalendarDate): number =>
-  (((d.fields[DateField.DAY_OF_MONTH] - 1) / 7) | 0) + 1;
+	(((d.fields[DateField.DAY_OF_MONTH] - 1) / 7) | 0) + 1;
 
 /**
  * Day of month.
  *
  * @public
  */
-export const dateDayOfMonth = (d: CalendarDate): number => d.fields[DateField.DAY_OF_MONTH];
+export const dateDayOfMonth = (d: CalendarDate): number =>
+	d.fields[DateField.DAY_OF_MONTH];
 
 /**
  * Is AM.
  *
  * @public
  */
-export const dateIsAM = (d: CalendarDate): boolean => d.fields[DateField.AM_PM] === 0;
+export const dateIsAM = (d: CalendarDate): boolean =>
+	d.fields[DateField.AM_PM] === 0;
 
 /**
  * Indicates the hour of the morning or afternoon, used for the 12-hour
@@ -320,35 +342,40 @@ export const dateHour = (d: CalendarDate): number => d.fields[DateField.HOUR];
  *
  * @public
  */
-export const dateHourOfDay = (d: CalendarDate): number => d.fields[DateField.HOUR_OF_DAY];
+export const dateHourOfDay = (d: CalendarDate): number =>
+	d.fields[DateField.HOUR_OF_DAY];
 
 /**
  * Indicates the minute of the hour (0 - 59).
  *
  * @public
  */
-export const dateMinute = (d: CalendarDate): number => d.fields[DateField.MINUTE];
+export const dateMinute = (d: CalendarDate): number =>
+	d.fields[DateField.MINUTE];
 
 /**
  * Indicates the second of the minute (0 - 59).
  *
  * @public
  */
-export const dateSecond = (d: CalendarDate): number => d.fields[DateField.SECOND];
+export const dateSecond = (d: CalendarDate): number =>
+	d.fields[DateField.SECOND];
 
 /**
  * Milliseconds.
  *
  * @public
  */
-export const dateMilliseconds = (d: CalendarDate): number => d.fields[DateField.MILLIS];
+export const dateMilliseconds = (d: CalendarDate): number =>
+	d.fields[DateField.MILLIS];
 
 /**
  * Milliseconds in day.
  *
  * @public
  */
-export const dateMillisecondsInDay = (d: CalendarDate): number => d.fields[DateField.MILLIS_IN_DAY];
+export const dateMillisecondsInDay = (d: CalendarDate): number =>
+	d.fields[DateField.MILLIS_IN_DAY];
 
 /**
  * Metazone (CLDR) identifier.
@@ -356,7 +383,7 @@ export const dateMillisecondsInDay = (d: CalendarDate): number => d.fields[DateF
  * @public
  */
 export const dateMetaZoneId = (d: CalendarDate): MetaZoneType =>
-  d.zoneInfo.metazoneid as MetaZoneType;
+	d.zoneInfo.metazoneid as MetaZoneType;
 
 /**
  * Timezone identifier.
@@ -370,28 +397,32 @@ export const dateTimeZoneId = (d: CalendarDate): string => d.zoneInfo.zoneid;
  *
  * @public
  */
-export const dateTimeZoneStableId = (d: CalendarDate): string => d.zoneInfo.stableid;
+export const dateTimeZoneStableId = (d: CalendarDate): string =>
+	d.zoneInfo.stableid;
 
 /**
  * Timezone offset
  *
  * @public
  */
-export const dateTimeZoneOffset = (d: CalendarDate): number => d.zoneInfo.offset;
+export const dateTimeZoneOffset = (d: CalendarDate): number =>
+	d.zoneInfo.offset;
 
 /**
  * Is leap year.
  *
  * @public
  */
-export const dateIsLeapYear = (d: CalendarDate): boolean => d.fields[DateField.IS_LEAP] === 1;
+export const dateIsLeapYear = (d: CalendarDate): boolean =>
+	d.fields[DateField.IS_LEAP] === 1;
 
 /**
  * Is daylight savings time.
  *
  * @public
  */
-export const dateIsDaylightSavings = (d: CalendarDate): boolean => d.zoneInfo.dst === 1;
+export const dateIsDaylightSavings = (d: CalendarDate): boolean =>
+	d.zoneInfo.dst === 1;
 
 /**
  * Computes the field of visual difference between the two dates.
@@ -401,17 +432,17 @@ export const dateIsDaylightSavings = (d: CalendarDate): boolean => d.zoneInfo.ds
  * @public
  */
 export const dateFieldOfVisualDifference = (
-  d: CalendarDate,
-  other: CalendarDate,
+	d: CalendarDate,
+	other: CalendarDate,
 ): DateTimePatternFieldType | undefined => {
-  const a = d.fields;
-  const b = other.fields;
-  for (const [key, field] of differenceFields) {
-    if (a[key] !== b[key]) {
-      return field;
-    }
-  }
-  return undefined;
+	const a = d.fields;
+	const b = other.fields;
+	for (const [key, field] of differenceFields) {
+		if (a[key] !== b[key]) {
+			return field;
+		}
+	}
+	return undefined;
 };
 
 /**
@@ -426,9 +457,9 @@ export const dateFieldOfVisualDifference = (
  * @public
  */
 export const dateCompare = (a: CalendarDate, b: CalendarDate): number => {
-  const _a = dateUnixEpoch(a);
-  const _b = dateUnixEpoch(b);
-  return _a < _b ? -1 : _a > _b ? 1 : 0;
+	const _a = dateUnixEpoch(a);
+	const _b = dateUnixEpoch(b);
+	return _a < _b ? -1 : _a > _b ? 1 : 0;
 };
 
 /**
@@ -437,17 +468,17 @@ export const dateCompare = (a: CalendarDate, b: CalendarDate): number => {
  * @public
  */
 export const dateFields = (d: CalendarDate): CalendarDateFields => {
-  const f = d.fields;
-  return {
-    year: f[DateField.EXTENDED_YEAR],
-    month: f[DateField.MONTH],
-    day: f[DateField.DAY_OF_MONTH],
-    hour: f[DateField.HOUR_OF_DAY],
-    minute: f[DateField.MINUTE],
-    second: f[DateField.SECOND],
-    millis: f[DateField.MILLIS],
-    zoneId: d.zoneInfo.zoneid,
-  };
+	const f = d.fields;
+	return {
+		year: f[DateField.EXTENDED_YEAR],
+		month: f[DateField.MONTH],
+		day: f[DateField.DAY_OF_MONTH],
+		hour: f[DateField.HOUR_OF_DAY],
+		minute: f[DateField.MINUTE],
+		second: f[DateField.SECOND],
+		millis: f[DateField.MILLIS],
+		zoneId: d.zoneInfo.zoneid,
+	};
 };
 
 /**
@@ -455,7 +486,8 @@ export const dateFields = (d: CalendarDate): CalendarDateFields => {
  *
  * @public
  */
-export const dateAsJSDate = (d: CalendarDate): Date => new Date(dateToLocalISOString(d));
+export const dateAsJSDate = (d: CalendarDate): Date =>
+	new Date(dateToLocalISOString(d));
 
 /**
  * Return a string containing the date.
@@ -463,12 +495,12 @@ export const dateAsJSDate = (d: CalendarDate): Date => new Date(dateToLocalISOSt
  * @public
  */
 export const dateToDateString = (d: CalendarDate): string => {
-  const y = d.fields[DateField.EXTENDED_YEAR];
-  const neg = y < 0;
-  return (
-    `${neg ? '-' : ''}${zeropad(Math.abs(y), 4)}` +
-    `-${zeropad(d.fields[DateField.MONTH], 2)}-${zeropad(d.fields[DateField.DAY_OF_MONTH], 2)}`
-  );
+	const y = d.fields[DateField.EXTENDED_YEAR];
+	const neg = y < 0;
+	return (
+		`${neg ? "-" : ""}${zeropad(Math.abs(y), 4)}` +
+		`-${zeropad(d.fields[DateField.MONTH], 2)}-${zeropad(d.fields[DateField.DAY_OF_MONTH], 2)}`
+	);
 };
 
 /**
@@ -476,27 +508,34 @@ export const dateToDateString = (d: CalendarDate): string => {
  *
  * @public
  */
-export const dateToTimeString = (d: CalendarDate, options?: TimeStringOptions): string => {
-  const f = d.fields;
-  let s =
-    `${zeropad(f[DateField.HOUR_OF_DAY], 2)}:${zeropad(f[DateField.MINUTE], 2)}` +
-    `:${zeropad(f[DateField.SECOND], 2)}`;
-  const ms = f[DateField.MILLIS];
+export const dateToTimeString = (
+	d: CalendarDate,
+	options?: TimeStringOptions,
+): string => {
+	const f = d.fields;
+	let s =
+		`${zeropad(f[DateField.HOUR_OF_DAY], 2)}:${zeropad(f[DateField.MINUTE], 2)}` +
+		`:${zeropad(f[DateField.SECOND], 2)}`;
+	const ms = f[DateField.MILLIS];
 
-  // Check if user disabled display of milliseconds when zero
-  const showMilliseconds = !(options && options.optionalMilliseconds && ms === 0);
-  if (showMilliseconds) {
-    s += `.${zeropad(ms, 3)}`;
-  }
-  if (options) {
-    if (options.includeZoneOffset) {
-      s += `${formatZoneOffset(d)}`;
-    }
-    if (options.includeZoneId) {
-      s += ` ${d.zoneInfo.zoneid}`;
-    }
-  }
-  return s;
+	// Check if user disabled display of milliseconds when zero
+	const showMilliseconds = !(
+		options &&
+		options.optionalMilliseconds &&
+		ms === 0
+	);
+	if (showMilliseconds) {
+		s += `.${zeropad(ms, 3)}`;
+	}
+	if (options) {
+		if (options.includeZoneOffset) {
+			s += `${formatZoneOffset(d)}`;
+		}
+		if (options.includeZoneId) {
+			s += ` ${d.zoneInfo.zoneid}`;
+		}
+	}
+	return s;
 };
 
 /**
@@ -504,8 +543,10 @@ export const dateToTimeString = (d: CalendarDate, options?: TimeStringOptions): 
  *
  * @public
  */
-export const dateToDateTimeString = (d: CalendarDate, options?: TimeStringOptions): string =>
-  `${dateToDateString(d)} ${dateToTimeString(d, options)}`;
+export const dateToDateTimeString = (
+	d: CalendarDate,
+	options?: TimeStringOptions,
+): string => `${dateToDateString(d)} ${dateToTimeString(d, options)}`;
 
 /**
  * String representation of the date and time, e.g. "Gregorian 2024-03-01 12:00:00.000 Etc/UTC".
@@ -513,7 +554,7 @@ export const dateToDateTimeString = (d: CalendarDate, options?: TimeStringOption
  * @public
  */
 export const dateToString = (d: CalendarDate): string =>
-  `${d.calendar.name} ${dateToDateString(d)} ${dateToTimeString(d, { includeZoneId: true })}`;
+	`${d.calendar.name} ${dateToDateString(d)} ${dateToTimeString(d, { includeZoneId: true })}`;
 
 /**
  * Set one or more fields on this date explicitly, and return a new date.
@@ -523,13 +564,16 @@ export const dateToString = (d: CalendarDate): string =>
  *
  * @public
  */
-export const dateSet = (d: CalendarDate, fields: Partial<CalendarDateFields>): CalendarDate => {
-  const [epoch, zoneId] = d.calendar.resolveFields(
-    { ...dateFields(d), ...fields },
-    d.zoneInfo.zoneid,
-    d.zoneInfo.offset,
-  );
-  return newDate(d.calendar, epoch, zoneId, d.firstDay, d.minDays);
+export const dateSet = (
+	d: CalendarDate,
+	fields: Partial<CalendarDateFields>,
+): CalendarDate => {
+	const [epoch, zoneId] = d.calendar.resolveFields(
+		{ ...dateFields(d), ...fields },
+		d.zoneInfo.zoneid,
+		d.zoneInfo.offset,
+	);
+	return newDate(d.calendar, epoch, zoneId, d.firstDay, d.minDays);
 };
 
 /**
@@ -538,35 +582,38 @@ export const dateSet = (d: CalendarDate, fields: Partial<CalendarDateFields>): C
  * @public
  */
 export const dateWithZone = (d: CalendarDate, zoneId: string): CalendarDate =>
-  newDate(d.calendar, dateUnixEpoch(d), zoneId, d.firstDay, d.minDays);
+	newDate(d.calendar, dateUnixEpoch(d), zoneId, d.firstDay, d.minDays);
 
 /**
  * Start of date, e.g. `dateStartOf(date, 'day')`
  *
  * @public
  */
-export const dateStartOf = (d: CalendarDate, field: CalendarDateModFields): CalendarDate => {
-  switch (field) {
-    case 'year':
-      return dateSet(d, {
-        month: 0,
-        day: 0,
-        hour: 0,
-        minute: 0,
-        second: 0,
-        millis: 0,
-      });
-    case 'month':
-      return dateSet(d, { day: 0, hour: 0, minute: 0, second: 0, millis: 0 });
-    case 'day':
-      return dateSet(d, { hour: 0, minute: 0, second: 0, millis: 0 });
-    case 'hour':
-      return dateSet(d, { minute: 0, second: 0, millis: 0 });
-    case 'minute':
-      return dateSet(d, { second: 0, millis: 0 });
-    case 'second':
-      return dateSet(d, { millis: 0 });
-  }
+export const dateStartOf = (
+	d: CalendarDate,
+	field: CalendarDateModFields,
+): CalendarDate => {
+	switch (field) {
+		case "year":
+			return dateSet(d, {
+				month: 0,
+				day: 0,
+				hour: 0,
+				minute: 0,
+				second: 0,
+				millis: 0,
+			});
+		case "month":
+			return dateSet(d, { day: 0, hour: 0, minute: 0, second: 0, millis: 0 });
+		case "day":
+			return dateSet(d, { hour: 0, minute: 0, second: 0, millis: 0 });
+		case "hour":
+			return dateSet(d, { minute: 0, second: 0, millis: 0 });
+		case "minute":
+			return dateSet(d, { second: 0, millis: 0 });
+		case "second":
+			return dateSet(d, { millis: 0 });
+	}
 };
 
 /**
@@ -574,124 +621,131 @@ export const dateStartOf = (d: CalendarDate, field: CalendarDateModFields): Cale
  *
  * @public
  */
-export const dateEndOf = (d: CalendarDate, field: CalendarDateModFields): CalendarDate => {
-  switch (field) {
-    case 'year':
-      return dateSet(d, {
-        month: 13,
-        day: 32,
-        hour: 23,
-        minute: 59,
-        second: 59,
-        millis: 999,
-      });
-    case 'month':
-      return dateSet(d, {
-        day: 32,
-        hour: 23,
-        minute: 59,
-        second: 59,
-        millis: 999,
-      });
-    case 'day':
-      return dateSet(d, { hour: 23, minute: 59, second: 59, millis: 999 });
-    case 'hour':
-      return dateSet(d, { minute: 59, second: 59, millis: 999 });
-    case 'minute':
-      return dateSet(d, { second: 59, millis: 999 });
-    case 'second':
-      return dateSet(d, { millis: 999 });
-  }
+export const dateEndOf = (
+	d: CalendarDate,
+	field: CalendarDateModFields,
+): CalendarDate => {
+	switch (field) {
+		case "year":
+			return dateSet(d, {
+				month: 13,
+				day: 32,
+				hour: 23,
+				minute: 59,
+				second: 59,
+				millis: 999,
+			});
+		case "month":
+			return dateSet(d, {
+				day: 32,
+				hour: 23,
+				minute: 59,
+				second: 59,
+				millis: 999,
+			});
+		case "day":
+			return dateSet(d, { hour: 23, minute: 59, second: 59, millis: 999 });
+		case "hour":
+			return dateSet(d, { minute: 59, second: 59, millis: 999 });
+		case "minute":
+			return dateSet(d, { second: 59, millis: 999 });
+		case "second":
+			return dateSet(d, { millis: 999 });
+	}
 };
 
 const toISOString = (d: CalendarDate, utc: boolean): string => {
-  const g = newDate(
-    gregorianCalendar,
-    dateUnixEpoch(d),
-    utc ? 'Etc/UTC' : d.zoneInfo.zoneid,
-    d.firstDay,
-    d.minDays,
-  );
-  let z = 'Z';
-  if (!utc) {
-    const o = (d.zoneInfo.offset / CalendarConstants.ONE_MINUTE_MS) | 0;
-    z = `${o < 0 ? '-' : '+'}${zeropad((o / 60) | 0, 2)}:${zeropad((o % 60) | 0, 2)}`;
-  }
-  const f = g.fields;
-  const y = f[DateField.EXTENDED_YEAR];
-  const neg = y < 0;
-  return (
-    `${neg ? '-' : ''}${zeropad(Math.abs(y), 4)}` +
-    `-${zeropad(f[DateField.MONTH], 2)}-${zeropad(f[DateField.DAY_OF_MONTH], 2)}` +
-    `T${zeropad(f[DateField.HOUR_OF_DAY], 2)}:${zeropad(f[DateField.MINUTE], 2)}:${zeropad(f[DateField.SECOND], 2)}` +
-    `.${zeropad(f[DateField.MILLIS], 3)}${z}`
-  );
+	const g = newDate(
+		gregorianCalendar,
+		dateUnixEpoch(d),
+		utc ? "Etc/UTC" : d.zoneInfo.zoneid,
+		d.firstDay,
+		d.minDays,
+	);
+	let z = "Z";
+	if (!utc) {
+		const o = (d.zoneInfo.offset / CalendarConstants.ONE_MINUTE_MS) | 0;
+		z = `${o < 0 ? "-" : "+"}${zeropad((o / 60) | 0, 2)}:${zeropad((o % 60) | 0, 2)}`;
+	}
+	const f = g.fields;
+	const y = f[DateField.EXTENDED_YEAR];
+	const neg = y < 0;
+	return (
+		`${neg ? "-" : ""}${zeropad(Math.abs(y), 4)}` +
+		`-${zeropad(f[DateField.MONTH], 2)}-${zeropad(f[DateField.DAY_OF_MONTH], 2)}` +
+		`T${zeropad(f[DateField.HOUR_OF_DAY], 2)}:${zeropad(f[DateField.MINUTE], 2)}:${zeropad(f[DateField.SECOND], 2)}` +
+		`.${zeropad(f[DateField.MILLIS], 3)}${z}`
+	);
 };
 
 /**
  * Compute the week of year and the year of the week of year using the given week rules.
  * Computed on demand; dates do not cache them.
  */
-const weekOfYear = (d: CalendarDate, firstDay: number, minDays: number): [number, number] => {
-  const f = d.fields;
-  const dow = f[DateField.DAY_OF_WEEK];
-  const doy = f[DateField.DAY_OF_YEAR];
-  const eyear = f[DateField.EXTENDED_YEAR];
+const weekOfYear = (
+	d: CalendarDate,
+	firstDay: number,
+	minDays: number,
+): [number, number] => {
+	const f = d.fields;
+	const dow = f[DateField.DAY_OF_WEEK];
+	const doy = f[DateField.DAY_OF_YEAR];
+	const eyear = f[DateField.EXTENDED_YEAR];
 
-  let ywoy = eyear;
-  const rdow = (dow + 7 - firstDay) % 7;
-  const rdowJan1 = (dow - doy + 7001 - firstDay) % 7;
-  let woy = floor((doy - 1 + rdowJan1) / 7);
-  if (7 - rdowJan1 >= minDays) {
-    woy++;
-  }
+	let ywoy = eyear;
+	const rdow = (dow + 7 - firstDay) % 7;
+	const rdowJan1 = (dow - doy + 7001 - firstDay) % 7;
+	let woy = floor((doy - 1 + rdowJan1) / 7);
+	if (7 - rdowJan1 >= minDays) {
+		woy++;
+	}
 
-  if (woy === 0) {
-    const prevDay = doy + yearLength(d, eyear - 1);
-    woy = weekNumber(firstDay, minDays, prevDay, prevDay, dow);
-    ywoy--;
-  } else {
-    const lastDoy = yearLength(d, eyear);
-    if (doy >= lastDoy - 5) {
-      let lastRdow = (rdow + lastDoy - doy) % 7;
-      if (lastRdow < 0) {
-        lastRdow += 7;
-      }
-      if (6 - lastRdow >= minDays && doy + 7 - rdow > lastDoy) {
-        woy = 1;
-        ywoy++;
-      }
-    }
-  }
+	if (woy === 0) {
+		const prevDay = doy + yearLength(d, eyear - 1);
+		woy = weekNumber(firstDay, minDays, prevDay, prevDay, dow);
+		ywoy--;
+	} else {
+		const lastDoy = yearLength(d, eyear);
+		if (doy >= lastDoy - 5) {
+			let lastRdow = (rdow + lastDoy - doy) % 7;
+			if (lastRdow < 0) {
+				lastRdow += 7;
+			}
+			if (6 - lastRdow >= minDays && doy + 7 - rdow > lastDoy) {
+				woy = 1;
+				ywoy++;
+			}
+		}
+	}
 
-  return [woy, ywoy];
+	return [woy, ywoy];
 };
 
 const yearLength = (d: CalendarDate, y: number): number =>
-  d.calendar.monthStart(y + 1, 0, false) - d.calendar.monthStart(y, 0, false);
+	d.calendar.monthStart(y + 1, 0, false) - d.calendar.monthStart(y, 0, false);
 
 const weekNumber = (
-  firstDay: number,
-  minDays: number,
-  desiredDay: number,
-  dayOfPeriod: number,
-  dayOfWeek: number,
+	firstDay: number,
+	minDays: number,
+	desiredDay: number,
+	dayOfPeriod: number,
+	dayOfWeek: number,
 ): number => {
-  let psow = (dayOfWeek - firstDay - dayOfPeriod + 1) % 7;
-  if (psow < 0) {
-    psow += 7;
-  }
-  const weekNo = floor((desiredDay + psow - 1) / 7);
-  return 7 - psow >= minDays ? weekNo + 1 : weekNo;
+	let psow = (dayOfWeek - firstDay - dayOfPeriod + 1) % 7;
+	if (psow < 0) {
+		psow += 7;
+	}
+	const weekNo = floor((desiredDay + psow - 1) / 7);
+	return 7 - psow >= minDays ? weekNo + 1 : weekNo;
 };
 
 const formatZoneOffset = (d: CalendarDate): string => {
-  const [_, negative, hours, minutes] = getTZC(d.zoneInfo.offset);
-  let s = '';
-  const zero = hours === 0 && minutes === 0;
-  s += zero ? '+' : negative ? '-' : '+';
-  s += zeropad(hours, 2);
-  s += ':';
-  s += zeropad(minutes, 2);
-  return s;
+	const [_, negative, hours, minutes] = getTZC(d.zoneInfo.offset);
+	let s = "";
+	const zero = hours === 0 && minutes === 0;
+	s += zero ? "+" : negative ? "-" : "+";
+	s += zeropad(hours, 2);
+	s += ":";
+	s += zeropad(minutes, 2);
+	return s;
 };

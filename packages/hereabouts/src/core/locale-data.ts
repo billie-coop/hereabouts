@@ -1,7 +1,7 @@
-import type { Locale } from '../locale';
-import type { KeyIndexMap, Schema } from '../types';
-import type { Bundle } from './resource/bundle';
-import type { SchemaConfig } from './schema/code/index';
+import type { Locale } from "../locale";
+import type { KeyIndexMap, Schema } from "../types";
+import type { Bundle } from "./resource/bundle";
+import type { SchemaConfig } from "./schema/code/index";
 
 /**
  * Everything the locale functions need for one locale, as one plain object: the strings of the
@@ -14,14 +14,14 @@ import type { SchemaConfig } from './schema/code/index';
  * @public
  */
 export interface LocaleData extends Bundle {
-  /** The locale as requested: the application's id and the resolved language tag. */
-  readonly locale: Locale;
-  /** Schema accessor tree for the active schema config. */
-  readonly schema: Schema;
-  /** Key indices (currency ids, unit ids, ...) for the active schema config. */
-  readonly indices: KeyIndexMap;
-  /** The active schema config. */
-  readonly config: SchemaConfig;
+	/** The locale as requested: the application's id and the resolved language tag. */
+	readonly locale: Locale;
+	/** Schema accessor tree for the active schema config. */
+	readonly schema: Schema;
+	/** Key indices (currency ids, unit ids, ...) for the active schema config. */
+	readonly indices: KeyIndexMap;
+	/** The active schema config. */
+	readonly config: SchemaConfig;
 }
 
 /**
@@ -30,15 +30,15 @@ export interface LocaleData extends Bundle {
  * @public
  */
 export const localeData = (
-  locale: Locale,
-  bundle: Bundle,
-  schema: Schema,
-  indices: KeyIndexMap,
-  config: SchemaConfig,
+	locale: Locale,
+	bundle: Bundle,
+	schema: Schema,
+	indices: KeyIndexMap,
+	config: SchemaConfig,
 ): LocaleData => ({
-  ...bundle,
-  locale,
-  schema,
-  indices,
-  config,
+	...bundle,
+	locale,
+	schema,
+	indices,
+	config,
 });

@@ -1,47 +1,47 @@
-import type { Decimal } from '../decimal';
+import type { Decimal } from "../decimal";
 
 /**
  * Returns the number of digits in w, where w < RADIX.
  */
 export const digitCount = (w: number): number => {
-  if (w < Constants.P4) {
-    if (w < Constants.P2) {
-      return w < Constants.P1 ? 1 : 2;
-    }
-    return w < Constants.P3 ? 3 : 4;
-  }
-  if (w < Constants.P6) {
-    return w < Constants.P5 ? 5 : 6;
-  }
-  return w < Constants.P7 ? 7 : 8;
+	if (w < Constants.P4) {
+		if (w < Constants.P2) {
+			return w < Constants.P1 ? 1 : 2;
+		}
+		return w < Constants.P3 ? 3 : 4;
+	}
+	if (w < Constants.P6) {
+		return w < Constants.P5 ? 5 : 6;
+	}
+	return w < Constants.P7 ? 7 : 8;
 };
 
 const enum Constants {
-  // 10^7 < sqrt(Number.MAX_SAFE_INTEGER)
-  RADIX = 1e7,
-  RDIGITS = 7,
+	// 10^7 < sqrt(Number.MAX_SAFE_INTEGER)
+	RADIX = 1e7,
+	RDIGITS = 7,
 
-  P0 = 1,
-  P1 = 10,
-  P2 = 100,
-  P3 = 1000,
-  P4 = 10000,
-  P5 = 100000,
-  P6 = 1000000,
-  P7 = 10000000,
-  P8 = 100000000,
+	P0 = 1,
+	P1 = 10,
+	P2 = 100,
+	P3 = 1000,
+	P4 = 10000,
+	P5 = 100000,
+	P6 = 1000000,
+	P7 = 10000000,
+	P8 = 100000000,
 }
 
 const POWERS10 = [
-  Constants.P0,
-  Constants.P1,
-  Constants.P2,
-  Constants.P3,
-  Constants.P4,
-  Constants.P5,
-  Constants.P6,
-  Constants.P7,
-  Constants.P8,
+	Constants.P0,
+	Constants.P1,
+	Constants.P2,
+	Constants.P3,
+	Constants.P4,
+	Constants.P5,
+	Constants.P6,
+	Constants.P7,
+	Constants.P8,
 ];
 
 // When a number crosses this limit we reduce it to avoid overflow.
@@ -49,9 +49,9 @@ const POWERS10 = [
 // by 10 will still be < MAX_SAFE_INTEGER.
 const LIMIT = 10000000000000;
 
-const FIELDS: (keyof NumberOperands)[] = ['n', 'i', 'v', 'w', 'f', 't', 'c'];
+const FIELDS: (keyof NumberOperands)[] = ["n", "i", "v", "w", "f", "t", "c"];
 
-export type Operand = 'n' | 'i' | 'v' | 'w' | 'f' | 't' | 'c';
+export type Operand = "n" | "i" | "v" | "w" | "f" | "t" | "c";
 
 /**
  * Operands for use in evaluating localized plural rules:
@@ -71,16 +71,24 @@ export type Operand = 'n' | 'i' | 'v' | 'w' | 'f' | 't' | 'c';
  * @public
  */
 export interface NumberOperands {
-  readonly n: number;
-  readonly i: number;
-  readonly v: number;
-  readonly w: number;
-  readonly f: number;
-  readonly t: number;
-  readonly c: number;
+	readonly n: number;
+	readonly i: number;
+	readonly v: number;
+	readonly w: number;
+	readonly f: number;
+	readonly t: number;
+	readonly c: number;
 }
 
-const ZERO_OPERANDS: NumberOperands = { n: 0, i: 0, v: 0, w: 0, f: 0, t: 0, c: 0 };
+const ZERO_OPERANDS: NumberOperands = {
+	n: 0,
+	i: 0,
+	v: 0,
+	w: 0,
+	f: 0,
+	t: 0,
+	c: 0,
+};
 
 /**
  * Compute the plural operands for the Decimal `d` with optional compact
@@ -89,114 +97,114 @@ const ZERO_OPERANDS: NumberOperands = { n: 0, i: 0, v: 0, w: 0, f: 0, t: 0, c: 0
  * @public
  */
 export const numberOperands = (d: Decimal, c: number = 0): NumberOperands => {
-  if (d.flag) {
-    return ZERO_OPERANDS;
-  }
+	if (d.flag) {
+		return ZERO_OPERANDS;
+	}
 
-  const data = d.data;
-  let exp = d.exp;
+	const data = d.data;
+	let exp = d.exp;
 
-  const len = data.length;
-  const last = len - 1;
-  const precision = last * Constants.RDIGITS + digitCount(data[last]);
+	const len = data.length;
+	const last = len - 1;
+	const precision = last * Constants.RDIGITS + digitCount(data[last]);
 
-  // Local operands
-  let n = 0;
-  const v = exp < 0 ? -exp : 0;
-  let w = 0;
-  let f = 0;
-  let t = 0;
+	// Local operands
+	let n = 0;
+	const v = exp < 0 ? -exp : 0;
+	let w = 0;
+	let f = 0;
+	let t = 0;
 
-  // Compact decimal exponent value
-  // See https://www.unicode.org/reports/tr35/tr35-numbers.html#Operands
-  if (c < 0) {
-    c = 0;
-  }
+	// Compact decimal exponent value
+	// See https://www.unicode.org/reports/tr35/tr35-numbers.html#Operands
+	if (c < 0) {
+		c = 0;
+	}
 
-  // Count trailing zeros
-  let trail = 0;
+	// Count trailing zeros
+	let trail = 0;
 
-  // Index of radix digit
-  let x = last;
+	// Index of radix digit
+	let x = last;
 
-  // Index of decimal digit in radix digit
-  let y = 0;
+	// Index of decimal digit in radix digit
+	let y = 0;
 
-  let intdigits = precision + exp;
+	let intdigits = precision + exp;
 
-  // Leading decimal zeros aren't part of the operands.
-  if (intdigits < 0) {
-    intdigits = 0;
-  }
+	// Leading decimal zeros aren't part of the operands.
+	if (intdigits < 0) {
+		intdigits = 0;
+	}
 
-  // Start at most-significant digit to least
-  outer: while (x >= 0) {
-    let r = data[x];
-    const count = x !== last ? Constants.RDIGITS : digitCount(r);
-    y = count - 1;
+	// Start at most-significant digit to least
+	outer: while (x >= 0) {
+		let r = data[x];
+		const count = x !== last ? Constants.RDIGITS : digitCount(r);
+		y = count - 1;
 
-    // Scan each decimal digit of the radix number from
-    // most- to least- significant.
-    while (y >= 0) {
-      const p = POWERS10[y];
-      const q = (r / POWERS10[y]) | 0;
+		// Scan each decimal digit of the radix number from
+		// most- to least- significant.
+		while (y >= 0) {
+			const p = POWERS10[y];
+			const q = (r / POWERS10[y]) | 0;
 
-      if (intdigits > 0) {
-        // Integer part
-        n = n * 10 + q;
+			if (intdigits > 0) {
+				// Integer part
+				n = n * 10 + q;
 
-        // If the integer digits exceed the limit we apply modulus.
-        if (n > LIMIT) {
-          // Stay below the limit but preserve (a) the magnitude and (b) as
-          // many of the least-significant digits as possible
-          n = (n % LIMIT) + LIMIT;
-        }
-        intdigits--;
-      } else {
-        // Decimal part
-        if (q === 0) {
-          trail++;
-        } else {
-          trail = 0;
-        }
-        f = f * 10 + q;
-      }
+				// If the integer digits exceed the limit we apply modulus.
+				if (n > LIMIT) {
+					// Stay below the limit but preserve (a) the magnitude and (b) as
+					// many of the least-significant digits as possible
+					n = (n % LIMIT) + LIMIT;
+				}
+				intdigits--;
+			} else {
+				// Decimal part
+				if (q === 0) {
+					trail++;
+				} else {
+					trail = 0;
+				}
+				f = f * 10 + q;
+			}
 
-      // If the decimal digits exceed our limit we bail out early.
-      if (f > LIMIT) {
-        break outer;
-      }
+			// If the decimal digits exceed our limit we bail out early.
+			if (f > LIMIT) {
+				break outer;
+			}
 
-      r %= p;
-      y--;
-    }
-    x--;
-  }
+			r %= p;
+			y--;
+		}
+		x--;
+	}
 
-  // Trailing integer zeros
-  while (exp > 0) {
-    n *= 10;
-    if (n > LIMIT) {
-      // Stay below the limit but preserve (a) the magnitude and (b) as
-      // many of the least-significant digits as possible
-      n = (n % LIMIT) + LIMIT;
-    }
-    exp--;
-  }
+	// Trailing integer zeros
+	while (exp > 0) {
+		n *= 10;
+		if (n > LIMIT) {
+			// Stay below the limit but preserve (a) the magnitude and (b) as
+			// many of the least-significant digits as possible
+			n = (n % LIMIT) + LIMIT;
+		}
+		exp--;
+	}
 
-  // Special case for zero with exponent, e.g. '0.00'.
-  if (len === 1 && data[0] === 0 && exp < 0) {
-    w = 0;
-  } else {
-    w = v - trail;
-    t = f;
-    while (trail > 0) {
-      t /= 10;
-      trail--;
-    }
-  }
+	// Special case for zero with exponent, e.g. '0.00'.
+	if (len === 1 && data[0] === 0 && exp < 0) {
+		w = 0;
+	} else {
+		w = v - trail;
+		t = f;
+		while (trail > 0) {
+			t /= 10;
+			trail--;
+		}
+	}
 
-  return { n, i: n, v, w, f, t, c };
+	return { n, i: n, v, w, f, t, c };
 };
 
 /**
@@ -205,4 +213,4 @@ export const numberOperands = (d: Decimal, c: number = 0): NumberOperands => {
  * @public
  */
 export const numberOperandsToString = (o: NumberOperands): string =>
-  FIELDS.map((f) => `${f}: ${o[f]}`).join(', ');
+	FIELDS.map((f) => `${f}: ${o[f]}`).join(", ");
