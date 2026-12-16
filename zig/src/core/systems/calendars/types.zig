@@ -327,6 +327,12 @@ pub const CalendarDate = struct {
         return @import("calendar.zig").dateIsDaylightSavings(d);
     }
 
+    /// Whether the date's zone names are its daylight names: TypeScript `zoneNamesAreDaylight`
+    /// (core/systems/calendars/timezone.ts) at the date's UTC instant.
+    pub fn zoneNamesAreDaylight(d: *const CalendarDate) bool {
+        return @import("timezone.zig").zoneNamesAreDaylight(&d.zone_info, @import("calendar.zig").unixEpoch(d));
+    }
+
     /// TypeScript `dateFieldOfVisualDifference` (core/systems/calendars/calendar.ts).
     pub fn fieldOfVisualDifference(d: *const CalendarDate, other: *const CalendarDate) ?u8 {
         return @import("calendar.zig").dateFieldOfVisualDifference(d, other);

@@ -55,6 +55,7 @@ interface Metazones {
   index: string;
   offsets: string;
   untils: string;
+  stddst: string;
 }
 
 // These zones have no metazone mapping intentionally.
@@ -95,6 +96,7 @@ const buildMetaZones2 = (data: any): Metazones => {
   const offsets: number[] = [];
   const untils: number[] = [];
   const index: number[] = [];
+  const stddst: string[] = [];
 
   const zonemap = new Map<number, number>();
 
@@ -136,8 +138,11 @@ const buildMetaZones2 = (data: any): Metazones => {
   Object.keys(data).forEach((id) => {
     const start = offsets.length;
     const ranges = data[id].reverse();
-    ranges.forEach((range: [string, number, number]) => {
-      const [mzid, from] = range;
+    ranges.forEach((range: [string, number, number, number?, number?]) => {
+      const [mzid, from, , std, dst] = range;
+      if (std !== undefined && dst !== undefined) {
+        stddst.push([offsets.length, std, dst].map(base36).join(':'));
+      }
       const offset = metazoneIndex.add(mzid);
       offsets.push(offset);
       untils.push(from === -1 ? from : from / 1000);
@@ -154,6 +159,7 @@ const buildMetaZones2 = (data: any): Metazones => {
     index: index.map(base36).join(' '),
     offsets: offsets.map(base36).join(' '),
     untils: untils.map(base36).join(' '),
+    stddst: stddst.join(' '),
   };
 };
 
@@ -201,6 +207,10 @@ export const getZones = (data: any): Code[] => {
 
   code += `  // until timestamps\n`;
   code += `  untils: '${metazonedata.untils}',\n`;
+
+  code += `  // standard and daylight offsets in minutes, where CLDR gives them, of the range at an\n`;
+  code += `  // index into offsets and untils: 'index:std:dst'\n`;
+  code += `  stddst: '${metazonedata.stddst}',\n\n`;
 
   code += `  // mapping of tzdb id back to cldr stable id used for schema lookups\n`;
   code += `  stableids: '${stableidmap}'\n`;
