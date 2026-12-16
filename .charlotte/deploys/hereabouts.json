@@ -4,12 +4,12 @@
   "targets": {
     "docs": {
       "production": {
-        "version": "0.2.1",
-        "tag": "v0.2.1",
-        "commit": "31e8c52edfc0c814e51f1f994e06ab0989b4c618",
-        "deployedAt": "2026-12-16T07:51:06.800Z",
+        "version": "0.3.0",
+        "tag": "v0.3.0",
+        "commit": "ba52f2489a36ad6c7f83fb5b8bda09dfe0c9e885",
+        "deployedAt": "2026-12-16T18:05:29.468Z",
         "by": "stephenlaughton",
-        "run": "https://github.com/billie-coop/hereabouts/actions/runs/49746434409",
+        "run": "https://github.com/billie-coop/hereabouts/actions/runs/49865812478",
         "rollback": false
       }
     },
