@@ -1,6 +1,6 @@
 .{
     .name = .hereabouts,
-    .version = "0.3.0",
+    .version = "0.3.1",
     .minimum_zig_version = "0.17.1",
     .fingerprint = 0x93cf34fee7ee1a81,
     // Only the Zig sources and the shipped English data: the conformance cases and the TypeScript stay out.
