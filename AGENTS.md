@@ -16,10 +16,12 @@ port to Zig. The README's Development section describes the layout.
 ## Rules
 
 - `@billie-coop/hereabouts` is published from `packages/hereabouts` by the Release workflow.
-  Its export map, the `dist/` layout (ESM, CommonJS, types) and the packs are its public
-  surface: change them only on purpose, with a change file that says so.
-- The resource packs' checksum covers the library's `major.minor`, so packs and library are
-  released together.
+  Its export map, the `dist/` layout (ESM, CommonJS, types) and the locale data (`data/`,
+  `locale-json/`) are its public surface: change them only on purpose, with a change file that
+  says so.
+- The locale data ships in the same package as the library it's built for. The Zig package
+  checks its `locale-json/` checksum, which covers the library's `major.minor`, so the data
+  and both libraries are released together.
 - The API reports in `packages/hereabouts/etc` are checked in; `bun run api:local` updates them.
 - Generated files say what generates them (`bun run zig-data`, `bun run conformance`, the
   `generate-*` scripts). Regenerate, don't edit by hand.

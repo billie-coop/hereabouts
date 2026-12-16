@@ -1,5 +1,4 @@
 import * as fs from 'fs';
-import { join } from 'path';
 import type * as yargs from 'yargs';
 import {
   buildOrigin,
@@ -14,11 +13,6 @@ import { checksumIndices } from '../../../../hereabouts/src/core/resource/checks
 import { VERSION } from '../../../../hereabouts/src/core/utils/version';
 import type { Schema } from '../../../../hereabouts/src/types';
 import * as CONFIG from './config.json';
-
-export const loader = (lang: string) => {
-  const path = join(__dirname, `../../../../hereabouts/packs/${lang}.json`);
-  return fs.readFileSync(path).toString('utf-8');
-};
 
 export const buildSchema = (origin: Origin, debug: boolean = false): Schema =>
   buildSchemaTree(origin, debug);
@@ -82,22 +76,11 @@ const display = (entries: Entry[], strings: string[], indices?: boolean) => {
 interface DumpArgs {
   pack: string;
   indices?: boolean;
-  config?: string;
 }
 
 export const runDump = (argv: yargs.ArgumentsCamelCase<DumpArgs>) => {
-  let raw: string;
-  let config: any = CONFIG;
-
-  if (argv.config) {
-    raw = fs.readFileSync(argv.config).toString('utf-8');
-    config = JSON.parse(raw);
-  }
-
-  raw = fs.readFileSync(argv.pack).toString('utf-8');
-  const data = JSON.parse(raw);
-
-  const origin = buildOrigin(config);
+  const data = JSON.parse(fs.readFileSync(argv.pack).toString('utf-8'));
+  const origin = buildOrigin(JSON.parse(JSON.stringify(CONFIG)));
   const ck = checksumIndices(VERSION, origin.indices);
   console.log(`Checksum ${ck}`);
 
@@ -105,7 +88,7 @@ export const runDump = (argv: yargs.ArgumentsCamelCase<DumpArgs>) => {
 
   const opts = { verbose: false, indices: argv.indices };
   Object.keys(data.scripts).forEach((name) => {
-    const strings = data.scripts[name].strings.split('_');
+    const strings: string[] = data.scripts[name].strings;
     const entries = scan(schema, 1, opts);
     display(entries, strings, opts.indices);
   });

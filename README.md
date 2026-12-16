@@ -47,9 +47,10 @@ import {
   dayFromString, dayAdd, formatDay, formatInstant,
   decimal, decimalAdd, decimalToString, localeFlag,
 } from '@billie-coop/hereabouts';
+import deData from '@billie-coop/hereabouts/data/de';
 
-// Locale data comes from resource packs, one per language, loaded however you like.
-const framework = createFramework({ loader: (language) => readPack(language) });
+// Locale data is imported like code: a language's core data, plus any sections it needs.
+const framework = createFramework({ data: [deData] });
 const de = loadLocale(framework, 'de-DE');
 
 formatDecimal(de, '1234.567', { maximumFractionDigits: 2 }); // '1.234,57'
@@ -84,7 +85,7 @@ subpath is the same function.
 | `@billie-coop/hereabouts/locale` | locale resolution and emoji flags |
 | `@billie-coop/hereabouts/locale-matcher` | locale matching |
 | `@billie-coop/hereabouts/unit-converter` | unit conversion |
-| `@billie-coop/hereabouts/packs/<language>.json` | the resource packs |
+| `@billie-coop/hereabouts/data/...` | [locale data](#locale-data), one module per language and section |
 
 Node gets CommonJS (`require` and `import` both work). Bundlers that read the `module`
 condition (Vite, webpack, esbuild, Rollup) get ES modules and drop what you don't use; the
@@ -93,41 +94,73 @@ package has no side effects on import. TypeScript finds the types with any
 
 ## Locale data
 
-Each language's CLDR data is one resource pack, a JSON file that covers all its scripts and
-regions (English: 260 KB, 47 KB gzipped). The packs ship in the package under `packs/`. You
-give the framework a loader and it asks for packs by language:
+Locale data is imported like code, so a bundler includes only what an app imports, and a
+missing piece fails with an error that names its import. Each language has a core module, with
+what formatting numbers, currencies (symbols), dates, plurals, lists and messages needs, for its
+default region:
 
 ```typescript
-// Node: read the pack from the package.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { createFramework, loadLocale } from '@billie-coop/hereabouts';
+import { createFramework, formatCurrency, loadLocale } from '@billie-coop/hereabouts';
+import en from '@billie-coop/hereabouts/data/en';
+import enGB from '@billie-coop/hereabouts/data/en/regions/GB';
+import enCurrencyNames from '@billie-coop/hereabouts/data/en/currency-names';
 
-const readPack = (language: string) =>
-  readFileSync(
-    fileURLToPath(import.meta.resolve(`@billie-coop/hereabouts/packs/${language}.json`)),
-    'utf8',
-  );
-const framework = createFramework({ loader: readPack });
-const en = loadLocale(framework, 'en-US');
+const framework = createFramework({ data: [en, enGB, enCurrencyNames] });
+formatCurrency(loadLocale(framework, 'en-GB'), '1234.5', 'GBP'); // '£1,234.50'
 ```
 
-In a browser, use `asyncLoader` and `loadLocaleAsync`, and fetch the packs from wherever you
-serve them (copy them to your static files), or let your bundler split them into chunks; the
-example site does that with Vite's `import.meta.glob`
-([apps/website/src/locale.ts](https://github.com/billie-coop/hereabouts/blob/main/apps/website/src/locale.ts)).
+| import | contents | English, gzipped |
+|---|---|---|
+| `data/<language>` | core data, for the default region (`data/en`: en-US) | 2.6 KB |
+| `data/<language>/regions/<region>` | a region's differences from its CLDR parent (it imports the parent) | 0.1-1.9 KB |
+| `data/<language>/regions` | every region | 1.0 KB |
+| `data/<language>/currency-names` | `getCurrencyDisplayName` | 2.6 KB |
+| `data/<language>/currency-plural-names` | `formatCurrency` with `style: 'name'` (with `currency-names`) | 3.5 KB |
+| `data/<language>/language-names` | `getLanguageDisplayName` for the 165 languages that CLDR's modern coverage names or that have locale data | 1.2 KB |
+| `data/<language>/language-names-rare` | the other language names | 2.7 KB |
+| `data/<language>/region-names` | `getRegionDisplayName` | 2.0 KB |
+| `data/<language>/script-names` | `getScriptDisplayName` | 1.4 KB |
+| `data/<language>/time-zone-names` | zone names in dates (long and full times, `z`, `v`, `V`), `timeZoneInfo` | 4.0 KB |
+| `data/<language>/date-fields` | relative times (`formatRelativeTime`, `formatRelativeTimeField`) and `dateField` | 0.9 KB |
+| `data/<language>/units-<category>` | `formatQuantity` and unit names for one CLDR category: `units-duration`, `units-length`, `units-mass`, ... (22) | 0.2-1.0 KB each |
+| `data/<language>/numbers-<system>` | a numbering system other than the language's own (`-u-nu-thai`) | 0.1 KB |
+| `data/<language>/calendar-<calendar>` | the `buddhist`, `japanese` and `persian` calendars | 0.9-1.0 KB |
+| `data/<language>/all` | all of the above | |
+
+A language's other scripts are `data/<language>-<Script>` (`data/zh-Hant`, `data/sr-Latn`), with
+the same sections. A locale whose language isn't imported throws. One whose region or script
+isn't imported uses the language's default region or locale (en-AU without `regions/AU` formats
+like en-US), and the `localeFallback` option says how loudly:
+
+| `localeFallback` | when CLDR has the region or script but it wasn't imported |
+|---|---|
+| `'warn'` (default) | use the default, and `console.warn` the import to add, once per locale |
+| `'throw'` | throw an error that names the import |
+| `'silent'` | use the default without a word |
 
 ```typescript
-const framework = createFramework({
-  asyncLoader: (language) => fetch(`/packs/${language}.json`).then((r) => r.text()),
-});
-const fr = await loadLocaleAsync(framework, 'fr-CA');
+createFramework({ data: [en, enGB], localeFallback: 'throw' });
+loadLocale(framework, 'en-AU');
+// Error: Locale data for en-Latn-AU is not loaded, so en-Latn-US is used:
+//   import '@billie-coop/hereabouts/data/en/regions/AU'
 ```
 
-A loaded locale is cached per framework (64 by default, `localeCacheSize`). Packs must come
-from the same `major.minor` version of the library: the framework checks a checksum and
-throws on a mismatch. `availableLocales()` lists the 429 locales; `resolveLocale` and
-`createLocaleMatcher` pick one for a user.
+A region or script that CLDR doesn't have for the language (fr-US, en-ZZ) always uses the default,
+quietly, as it always has. `'throw'` suits tests and development; an app that lets people pick
+any locale but imports only some regions may prefer `'silent'`.
+
+Add data later, for example after a dynamic `import()`:
+
+```typescript
+import { addLocaleData } from '@billie-coop/hereabouts';
+
+addLocaleData(framework, (await import('@billie-coop/hereabouts/data/fr')).default);
+```
+
+The modules are ES modules (Node 22.12 and later can also `require` them). Each is built for this
+version of the library, so use the data from the same installed package. A loaded locale is
+cached per framework (64 by default, `localeCacheSize`). `availableLocales()` lists the 429
+locales; `resolveLocale` and `createLocaleMatcher` pick one for a user.
 
 ## Numbers and currencies
 
@@ -452,7 +485,7 @@ everything, so it doesn't tree-shake:
 ```typescript
 import { cldrFramework } from '@billie-coop/hereabouts';
 
-const cldr = cldrFramework({ loader: readPack }).get('en-US');
+const cldr = cldrFramework({ data: [en] }).get('en-US');
 cldr.Numbers.formatDecimal('1234.567'); // '1,234.567'
 cldr.Calendars.formatDate({ date: Date.now(), zoneId: 'America/New_York' }, { date: 'long' });
 ```
@@ -520,8 +553,9 @@ and [NOTICE](https://github.com/billie-coop/hereabouts/blob/main/NOTICE) records
 
 ### What didn't change
 
-- The resource pack format. Built from the same CLDR 48.2.0 data, packs held the same data as
-  1.16.0's; only their `version` and `checksum` fields differed.
+- The locale data. Built from the same CLDR 48.2.0 data, the resource packs held the same data
+  as 1.16.0's; only their `version` and `checksum` fields differed. The compiler still builds
+  them, then splits each into the [`data/` modules](#locale-data).
 - Formatting results: on CLDR 48.2.0, differential runs against 1.16.0 over all 429 locales
   (2.2 million locale API calls, plus the value types and engines) found no differences, and the
   1.x test suite ran with its assertions unchanged. Since the move to CLDR 49, results differ
@@ -537,7 +571,7 @@ argument:
 
 | 1.x | hereabouts |
 |---|---|
-| `new CLDRFramework({ loader }).get('en')` | `cldrFramework({ loader }).get('en')`; for the functions, `loadLocale(createFramework({ loader }), 'en')` |
+| `new CLDRFramework({ loader }).get('en')` | `cldrFramework({ data: [en] }).get('en')`; for the functions, `loadLocale(createFramework({ data: [en] }), 'en')`, with `en` imported from `@billie-coop/hereabouts/data/en` |
 | `cldr.Numbers.formatDecimal(n, options)` | the same on the object, or `formatDecimal(locale, n, options)` |
 | `date.add({ day: 1 })`, `date.subtract(...)` | `dateAdd(date, { day: 1 })`, `dateSubtract(date, ...)` |
 | `date.toISOString()` | `dateToISOString(date)` |
@@ -558,7 +592,8 @@ What's gone:
 - **Classes.** Values and engines are plain immutable records, with no methods and no
   `instanceof`.
 - **The UMD bundle.** Use the ES module or CommonJS build.
-- **The custom pack compiler** (`@phensley/cldr-compiler`). The packs ship built, in `packs/`.
+- **Resource packs, loaders and the custom pack compiler** (`@phensley/cldr-compiler`). Locale
+  data ships built, as modules under `data/` that apps import.
 - **The small standalone packages** (`@phensley/decimal`, `@phensley/plurals`,
   `@phensley/timezone`, ...). Their code is in `@billie-coop/hereabouts`, under
   [subpath exports](#entry-points) such as `@billie-coop/hereabouts/decimal`.
@@ -574,8 +609,9 @@ scripts; the tests and the build run on Node.
 
 - `packages/hereabouts`: the library. Sources in `src/<entry>` (`src/core` is the root's
   locale functions; `src/types` and `src/utils` are internal), tests in `__tests__/<entry>`.
-- `packages/cldr-compiler`: private build tool that downloads CLDR and writes the resource
-  packs and generated code. It runs from its TypeScript sources with tsx.
+- `packages/cldr-compiler`: private build tool that downloads CLDR and writes the locale data
+  (`data/`, and `locale-json/` for the Zig package) and generated code. It runs from its
+  TypeScript sources with tsx.
 - `apps/website`: the live examples.
 - `zig/`: a port of the library to Zig ([zig/README.md](zig/README.md)), kept in step with the
   TypeScript by the shared cases in `conformance/` (`bun run conformance`, `bun run zig-data`).
@@ -586,7 +622,7 @@ scripts; the tests and the build run on Node.
 
 ```sh
 bun install
-bun run build       # the library (dist/esm, dist/types, dist/cjs), then the resource packs
+bun run build       # the library (dist/esm, dist/types, dist/cjs), then the locale data
 bun run check       # Biome
 bun run typecheck   # TypeScript
 bun run test        # vp test (Vitest)

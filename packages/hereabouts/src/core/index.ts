@@ -5,7 +5,7 @@ export * from './exports';
 export * from './framework';
 // Referenced by the public decimalNumberingSystem.
 export type { NumberSymbols } from './internals/numbers/types';
-// No dependency on resource packs so safe to export globally.
+// No dependency on locale data, so safe to export globally.
 export { getCurrencyForRegion, getCurrencyFractions } from './internals/numbers/util';
 export * from './locale';
 export * from './locale-data';

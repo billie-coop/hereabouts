@@ -5,14 +5,14 @@ lists and messages, and locale matching. Every example shows the call next to it
 any of the 429 locales and any time zone. Vite + React + Tailwind.
 
 ```sh
-bun run build           # from the repo root: builds the packages and the locale packs
+bun run build           # from the repo root: builds the packages and the locale data
 bun run dev             # dev server
 bun run website:build   # static site in apps/website/dist (relative paths, works under any base URL)
 ```
 
-Locale packs are loaded on demand, one chunk per language, straight from
-`packages/hereabouts/packs`. The app imports the built package (`dist/esm`), so rebuild the library
-after changing it.
+Locale data is loaded on demand, one chunk per language (`data/<language>/all`, every section
+and region), straight from `packages/hereabouts/data`. The app imports the built package
+(`dist/esm`), so rebuild the library after changing it.
 
 The page's own text is translated with the library's translator (`src/i18n`): an English source
 catalog keyed by its text, one catalog per language (de, fr, es, pt, ja, zh, zh-Hant, ar), and

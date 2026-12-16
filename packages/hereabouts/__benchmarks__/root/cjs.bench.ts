@@ -7,19 +7,17 @@
  * Requires `bun run build` first. The module is loaded with Node's own `require`, so Vite
  * does not transform it.
  */
-import { readFileSync } from 'fs';
 import { createRequire } from 'module';
 import { join } from 'path';
 import { describe } from 'vitest';
+import { dataParts } from '../../scripts/locale-data';
 import type * as CLDR from '../../src';
 import { bench } from '../_bench';
 
 const LIB = join(__dirname, '..', '..', 'dist', 'cjs', 'index.js');
 const c: typeof CLDR = createRequire(__filename)(LIB);
 
-const loader = (id: string): string =>
-  readFileSync(join(__dirname, '..', '..', 'packs', `${id}.json`), 'utf-8');
-const EN = c.loadLocale(c.createFramework({ loader }), 'en');
+const EN = c.loadLocale(c.createFramework({ data: dataParts('en') }), 'en');
 
 const N = 1024;
 const NY = 'America/New_York';

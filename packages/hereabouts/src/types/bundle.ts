@@ -1,7 +1,7 @@
 /**
- * Very low-level access to the strings of one locale in a resource pack: the string table for the
- * language + script, and an optional per-region exception index that overrides some offsets.
- * Plain data; read it with `bundleGet(bundle, offset)`.
+ * Very low-level access to the strings of one locale: its string table, one string per schema
+ * offset, assembled from the imported locale data. Plain data; read it with
+ * `bundleGet(bundle, offset)`.
  *
  * @public
  */
@@ -9,7 +9,8 @@ export interface PrimitiveBundle {
   readonly id: string;
   readonly language: string;
   readonly region: string;
-  readonly strings: readonly string[];
-  readonly exceptions: readonly string[];
-  readonly index?: { readonly [offset: number]: number };
+  /** One string per offset; undefined where the offset's section was not imported. */
+  readonly strings: readonly (string | undefined)[];
+  /** Called for an offset whose section was not imported: throws, naming the import. */
+  readonly missing?: (offset: number) => string;
 }

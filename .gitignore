@@ -7,7 +7,9 @@ lib/
 lib-es/
 node_modules/
 off/
-packs/
+# Built locale data (cldr-compiler data).
+/packages/hereabouts/data/
+/packages/hereabouts/locale-json/
 # The built packs that ship with the Zig package (yarn zig-packs).
 !/zig/packs/
 scratch/

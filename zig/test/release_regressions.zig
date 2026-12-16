@@ -116,7 +116,7 @@ test "decimal exponent and context limits" {
     try std.testing.expectError(error.ExponentOutOfRange, D.multiply(a, edge, edge, .{}));
 }
 
-const tiny_pack = "{\"version\":\"1\",\"language\":\"en\",\"defaultTag\":\"en-Latn-US\",\"scripts\":{\"Latn\":{\"strings\":\"marker\",\"exceptions\":\"\",\"regions\":{\"US\":\"\"},\"defaultRegion\":\"US\"}}}";
+const tiny_pack = "{\"version\":\"1\",\"language\":\"en\",\"defaultTag\":\"en-Latn-US\",\"scripts\":{\"Latn\":{\"strings\":[\"marker\"],\"regions\":{},\"defaultRegion\":\"US\"}}}";
 fn tinyLoad(_: ?*anyopaque, _: []const u8) ?[]const u8 {
     return tiny_pack;
 }

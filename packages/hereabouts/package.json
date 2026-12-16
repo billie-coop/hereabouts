@@ -88,7 +88,17 @@
       "module": "./dist/esm/unit-converter/index.js",
       "default": "./dist/cjs/unit-converter.js"
     },
-    "./packs/*": "./packs/*",
+    "./data/*": {
+      "import": {
+        "types": "./data/data.d.ts",
+        "default": "./data/*.js"
+      },
+      "require": {
+        "types": "./data/data.d.cts",
+        "default": "./data/*.js"
+      }
+    },
+    "./locale-json/*": "./locale-json/*",
     "./package.json": "./package.json"
   },
   "typesVersions": {
@@ -119,14 +129,16 @@
       ],
       "unit-converter": [
         "./dist/types/unit-converter/index.d.ts"
+      ],
+      "data/*": [
+        "./data/data.d.ts"
       ]
     }
   },
   "files": [
     "dist/",
-    "packs/*.json",
-    "packs/sha*.txt",
-    "packs/resource.json",
+    "data/",
+    "locale-json/*.json",
     "NOTICE"
   ],
   "publishConfig": {
@@ -136,13 +148,13 @@
     "api": "node ./scripts/api.mjs",
     "api:local": "node ./scripts/api.mjs --local",
     "bench": "ts-node -P tsconfig.lint.json __benchmarks__/core/ && ts-node -P tsconfig.lint.json __benchmarks__/utils/ && ts-node -P tsconfig.lint.json __benchmarks__/timezone/",
-    "build": "bun run build:ts && bun run build:cjs && bun run build:packs",
+    "build": "bun run build:ts && bun run build:cjs && bun run build:data",
     "build:cjs": "rollup -c ./rollup.config.mjs",
     "build:lint": "tsc -p ./tsconfig.lint.json",
-    "build:packs": "cldr-compiler pack -o ./packs",
+    "build:data": "cldr-compiler data -o ./data -j ./locale-json",
     "build:ts": "rimraf ./dist && tsc -p ./tsconfig.json",
     "build:watch": "tsc -p ./tsconfig.json -w --preserveWatchOutput",
-    "clean": "rimraf ./dist ./packs ./.scratch ./.custom-packs ./temp",
+    "clean": "rimraf ./dist ./data ./locale-json ./.scratch ./temp",
     "clean:full": "bun run clean && rimraf ./node_modules ./.tztemp",
     "coverage": "vp test --coverage",
     "generate-factors": "jiti ./scripts/unit-converter-factors.ts",

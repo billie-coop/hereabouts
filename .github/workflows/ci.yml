@@ -36,7 +36,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       # The build comes first: tests and the API reports read the built output
-      # and the resource packs.
+      # and the locale data.
       - name: Build
         run: bun run build
 
@@ -66,9 +66,9 @@ jobs:
       - name: Check formatting
         run: zig fmt --check build.zig zig
 
-      # The Zig tests load the resource packs that the TypeScript build writes,
-      # and check that zig/packs/en.json matches the built one.
-      - name: Build the resource packs
+      # The Zig tests load the locale data (locale-json/) that the TypeScript
+      # build writes, and check that zig/packs/en.json matches the built one.
+      - name: Build the locale data
         run: |
           bun install --frozen-lockfile
           bun run build

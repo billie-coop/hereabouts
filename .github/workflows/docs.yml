@@ -47,9 +47,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # Builds the library and the resource packs the site loads, then the site
+      # Builds the library and the locale data the site loads, then the site
       # itself (relative base by default; pinned to the Pages path here).
-      - name: Build library and packs
+      - name: Build library and locale data
         run: bun run build
 
       - name: Build site

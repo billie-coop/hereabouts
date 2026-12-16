@@ -34,7 +34,6 @@ const DummyBundle = (exists: boolean, header: boolean = true): PrimitiveBundle =
   strings: Array.from({ length: SIZE }, (_, offset) =>
     header && offset === 0 ? (exists ? 'E' : '') : exists ? offset.toString() : '',
   ),
-  exceptions: [],
 });
 
 const EmptyBundle = (): PrimitiveBundle => ({
@@ -42,7 +41,6 @@ const EmptyBundle = (): PrimitiveBundle => ({
   language: 'und',
   region: 'ZZ',
   strings: Array.from({ length: SIZE }, (_, offset) => (offset === 0 ? 'E' : '')),
-  exceptions: [],
 });
 
 test('field arrow', () => {

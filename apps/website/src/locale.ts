@@ -1,39 +1,50 @@
 import {
+  addLocaleData,
   availableLocales,
   createFramework,
   createLocaleMatcher,
+  type DataPart,
+  hasLanguage,
   type LocaleData,
-  loadLocaleAsync,
+  loadLocale as load,
   matchLocale,
+  resolveLocale,
 } from '@billie-coop/hereabouts';
+import compiler from '../../../packages/cldr-compiler/package.json';
 
-// Each language's resource pack is its own chunk, fetched the first time a locale of that
-// language is chosen. The packs come from the @billie-coop/hereabouts build (`bun run build`).
-const PACKS = '../../../packages/hereabouts/packs/';
-const packs = import.meta.glob<string>('../../../packages/hereabouts/packs/*.json', {
-  query: '?raw',
+// Each language's locale data (`data/<language>/all`, every section and region) is its own
+// chunk, fetched the first time a locale of that language is chosen. The data comes from the
+// @billie-coop/hereabouts build (`bun run build`).
+const DATA = '../../../packages/hereabouts/data/';
+const data = import.meta.glob<DataPart>('../../../packages/hereabouts/data/*/all.js', {
   import: 'default',
 });
 
-/** The CLDR release the packs were built from, read from the first pack loaded. */
-export let cldrDataVersion = '';
+/** The CLDR release the locale data is built from. */
+export const cldrDataVersion: string = compiler.cldrversion;
 
-const loadPack = async (language: string): Promise<string> => {
-  const load = packs[`${PACKS}${language}.json`] ?? packs[`${PACKS}en.json`];
-  if (!load) {
-    throw new Error('No resource packs found. Run `bun run build` first.');
+const framework = createFramework({});
+
+const addLanguage = async (language: string): Promise<void> => {
+  // The language's default script is data/<language>, its others data/<language>-<Script>.
+  const keys = Object.keys(data).filter(
+    (k) => k.startsWith(`${DATA}${language}/`) || k.startsWith(`${DATA}${language}-`),
+  );
+  if (!keys.length) {
+    throw new Error('No locale data found. Run `bun run build` first.');
   }
-  const raw = await load();
-  cldrDataVersion ||= /"cldr":"([^"]+)"/.exec(raw.slice(0, 200))?.[1] ?? '';
-  return raw;
+  addLocaleData(framework, ...(await Promise.all(keys.map((k) => data[k]()))));
 };
 
-const framework = createFramework({ asyncLoader: loadPack });
-
-/** Locale data for a locale id; each language's pack is downloaded once. */
-export const loadLocale = (id: string): Promise<LocaleData> => loadLocaleAsync(framework, id);
-
-/** Every locale the packs cover, e.g. 'en-US', 'sr-Latn', 'zh-Hant-TW'. */
+/** Locale data for a locale id; each language's data is downloaded once. */
+export const loadLocale = async (id: string): Promise<LocaleData> => {
+  const language = resolveLocale(id).tag.language ?? 'en';
+  if (!hasLanguage(framework.store, language)) {
+    await addLanguage(language);
+  }
+  return load(framework, id);
+};
+/** Every locale the data covers, e.g. 'en-US', 'sr-Latn', 'zh-Hant-TW'. */
 export const LOCALES: string[] = availableLocales().map((l) => l.id);
 
 /** The supported locale closest to the browser's languages. */

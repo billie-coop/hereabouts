@@ -265,11 +265,18 @@ const foundation = (add: (fn: string, args: unknown[], f: () => unknown) => void
 
   add('availableLocales', [], () => availableLocales().map((l) => [l.id, tagCompact(l.tag)]));
 
-  // Raw string table reads, including the region exception offsets.
+  // Raw string table reads, including offsets where the locale differs from its language's
+  // default locale (the region's changes).
   for (const id of LOCALES) {
     const d = load(id);
+    const base = load(d.language).strings;
     const offsets: number[] = [];
-    const idx = d.index ? Object.keys(d.index).map(Number) : [];
+    const idx: number[] = [];
+    for (let i = 0; i < d.strings.length; i++) {
+      if (d.strings[i] !== base[i]) {
+        idx.push(i);
+      }
+    }
     for (let i = 0; i < 12; i++) {
       offsets.push(r.int(0, d.strings.length - 1));
     }
@@ -277,11 +284,7 @@ const foundation = (add: (fn: string, args: unknown[], f: () => unknown) => void
       offsets.push(r.pick(idx));
     }
     offsets.push(d.strings.length, d.strings.length + 1000);
-    add('bundleGet', [id, offsets], () =>
-      offsets.map((o) =>
-        d.index && d.index[o] !== undefined ? d.exceptions[d.index[o]] || '' : d.strings[o] || '',
-      ),
-    );
+    add('bundleGet', [id, offsets], () => offsets.map((o) => d.strings[o] || ''));
   }
 
   // Fields: all of them for a few locales.

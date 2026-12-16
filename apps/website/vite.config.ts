@@ -7,7 +7,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
   // The app chunk holds React, the formatters it uses and the time zone data (~190 KB gzipped);
-  // locale packs are separate chunks loaded on demand.
+  // each language's locale data is a separate chunk loaded on demand.
   build: { chunkSizeWarningLimit: 800 },
   test: {
     include: ['src/**/*.test.ts'],

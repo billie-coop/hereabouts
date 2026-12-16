@@ -19,9 +19,9 @@ const suites = [_][]const u8{
     "core-general",
 };
 
-/// Resource packs the core suites can load, via `@import("packs").get("de")`. They come from
-/// `packages/hereabouts/packs` (run `yarn build` there first). A spread of scripts, number
-/// systems, plural rules and calendars.
+/// Locale data the core suites can load, via `@import("packs").get("de")`: one JSON file per
+/// language from `packages/hereabouts/locale-json` (run `bun run build` first). A spread of
+/// scripts, number systems, plural rules and calendars.
 const test_packs = [_][]const u8{
     "en", "de", "fr", "es", "pt", "ar", "fa", "he", "hi", "bn",
     "ja", "zh", "ko", "th", "ru", "pl", "sr", "tr", "sw", "my",
@@ -52,7 +52,7 @@ pub fn build(b: *std.Build) void {
     packs_src.appendSlice(b.allocator, "//! Resource packs for tests.\n\n" ++
         "pub fn get(language: []const u8) ?[]const u8 {\n") catch @panic("OOM");
     for (test_packs) |lang| {
-        _ = pack_files.addCopyFile(b.path(b.fmt("../packages/hereabouts/packs/{s}.json", .{lang})), b.fmt("{s}.json", .{lang}));
+        _ = pack_files.addCopyFile(b.path(b.fmt("../packages/hereabouts/locale-json/{s}.json", .{lang})), b.fmt("{s}.json", .{lang}));
         packs_src.appendSlice(b.allocator, b.fmt(
             "    if (@import(\"std\").mem.eql(u8, language, \"{s}\")) return @embedFile(\"{s}.json\");\n",
             .{ lang, lang },
@@ -63,20 +63,20 @@ pub fn build(b: *std.Build) void {
     packs_src.appendSlice(b.allocator, " };\n") catch @panic("OOM");
     const packs_mod = b.createModule(.{ .root_source_file = pack_files.add("packs.zig", packs_src.items) });
 
-    // The en pack shipped in packs/ (for the package's users) must be the built one.
+    // The English data shipped in packs/ (for the package's users) must be the built one.
     const shipped = b.addWriteFiles();
-    _ = shipped.addCopyFile(b.path("../packages/hereabouts/packs/en.json"), "built.json");
+    _ = shipped.addCopyFile(b.path("../packages/hereabouts/locale-json/en.json"), "built.json");
     _ = shipped.addCopyFile(b.path("packs/en.json"), "shipped.json");
     const shipped_src = shipped.add("shipped.zig",
         \\const std = @import("std");
-        \\test "the shipped en pack is the built one (else yarn zig-packs)" {
+        \\test "the shipped en data is the built one (else bun run zig-packs)" {
         \\    try std.testing.expect(std.mem.eql(u8, @embedFile("built.json"), @embedFile("shipped.json")));
         \\}
         \\
     );
     const shipped_test = b.addTest(.{ .name = "shipped_packs", .root_module = b.createModule(.{ .root_source_file = shipped_src, .target = target, .optimize = optimize }) });
     const run_shipped = b.addRunArtifact(shipped_test);
-    b.step("test-shipped-packs", "Check the shipped en pack against the built one").dependOn(&run_shipped.step);
+    b.step("test-shipped-packs", "Check the shipped en data against the built one").dependOn(&run_shipped.step);
     test_all.dependOn(&run_shipped.step);
 
     // Regression tests that need the package and the packs but no conformance cases.

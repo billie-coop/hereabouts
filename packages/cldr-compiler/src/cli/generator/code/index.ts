@@ -14,6 +14,7 @@ import { getPartition } from './partition';
 import { getPluralRanges } from './pluralranges';
 import { getPlurals } from './plurals';
 import { getRBNF } from './rbnf';
+import { getSections } from './sections';
 import { getSubtags } from './subtags';
 import { getSystems } from './systems';
 import { getTimeData } from './timedata';
@@ -36,6 +37,7 @@ const OUTPUTS: { [x: string]: (data: any) => Code[] } = {
   plurals: getPlurals,
   pluralranges: getPluralRanges,
   rbnf: getRBNF,
+  sections: getSections,
   subtags: getSubtags,
   systems: getSystems,
   timedata: getTimeData,

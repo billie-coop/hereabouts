@@ -1,9 +1,5 @@
-import { createHash } from 'crypto';
-import * as fs from 'fs';
-import { join } from 'path';
 import type * as yargs from 'yargs';
-import * as zlib from 'zlib';
-import { buildOrigin, checksumIndices, tagRegion } from '../../../../hereabouts/src/core';
+import { buildOrigin, checksumIndices } from '../../../../hereabouts/src/core';
 import { getMain } from '../../cldr';
 import { RBNFCollector } from '../../rbnf';
 import { type Encoder, EncoderMachine } from '../../resource/machine';
@@ -14,7 +10,6 @@ import DEFAULT_CONFIG from './config.json';
 import { applyFixes } from './fixes';
 import { applyPatch, loadPatch, type PatchFile } from './patch';
 import { buildLocaleMap, checkLanguages, getProjectInfo, type ProjectInfo } from './util';
-import { validateConfig } from './validate';
 
 /**
  * Encodes fields into a resource pack and returns the offset
@@ -50,58 +45,37 @@ export class PackEncoder implements Encoder {
   }
 }
 
-export const sha256 = (data: string | Buffer): string =>
-  createHash('sha256').update(data).digest('hex');
-
 export interface PackArgs {
-  out: string;
   lang?: string;
   patch?: string;
-  config?: string;
-  regions?: string;
   verbose: boolean;
 }
 
 /**
- * Generates static data that will be impored into the runtime.
+ * Build the resource pack of every language (or of `argv.lang`) and pass each one's JSON to
+ * `onPack`. Downloads the CLDR data first if needed.
  */
-export const runPack = (argv: yargs.ArgumentsCamelCase<PackArgs>) => {
+export const buildPacks = (
+  argv: yargs.Arguments<PackArgs>,
+  onPack: (language: string, raw: string) => void,
+): Promise<void> => {
   const pkg = getProjectInfo();
-
-  // Ensure downloads happen before building
   const downloader = new Downloader(pkg.cldrVersion);
-  downloader
-    .run()
-    .then(() => runPackImpl(argv, pkg))
-    .catch((e) => {
-      console.log(e);
-      process.exit(1);
-    });
+  return downloader.run().then(() => buildPacksImpl(argv, pkg, onPack));
 };
 
-const runPackImpl = (argv: yargs.Arguments<PackArgs>, pkg: ProjectInfo) => {
+const buildPacksImpl = (
+  argv: yargs.Arguments<PackArgs>,
+  pkg: ProjectInfo,
+  onPack: (language: string, raw: string) => void,
+) => {
   const localeMap = buildLocaleMap();
   let langs = Object.keys(localeMap).sort();
   if (argv.lang) {
     langs = checkLanguages(argv.lang.split(','), localeMap);
   }
 
-  const configpath = argv.config;
-  let config: any;
-  if (configpath) {
-    const configraw = fs.readFileSync(configpath, { encoding: 'utf-8' });
-    config = JSON.parse(configraw);
-    validateConfig(config);
-  } else {
-    config = DEFAULT_CONFIG;
-  }
-
-  const regions = new Set(argv.regions ? argv.regions.split(',') : []);
-
-  const dest = argv.out;
-  if (!fs.existsSync(dest)) {
-    fs.mkdirSync(dest);
-  }
+  const config: any = DEFAULT_CONFIG;
 
   const patchfiles: PatchFile[] = [];
 
@@ -150,18 +124,11 @@ const runPackImpl = (argv: yargs.Arguments<PackArgs>, pkg: ProjectInfo) => {
   const rbnf = new RBNFCollector();
   rbnf.load();
 
-  let path: string;
-  const hashes: { [x: string]: string } = {};
-  const pkghash = createHash('sha256');
   langs.forEach((lang) => {
     console.warn(`processing:  ${lang}`);
 
     // Get the list of languages that should live together in this bundle.
-    let locales = localeMap[lang];
-
-    if (regions.size > 0) {
-      locales = locales.filter((l) => l.id === lang || regions.has(tagRegion(l.tag)));
-    }
+    const locales = localeMap[lang];
 
     // Truncate the cldr version to the first 3 components.
     const m = /^(\d+\.\d+\.\d+).*$/.exec(pkg.cldrVersion);
@@ -207,42 +174,6 @@ const runPackImpl = (argv: yargs.Arguments<PackArgs>, pkg: ProjectInfo) => {
     });
 
     // Pack all strings appended by the encoder.
-    const raw = pack.render(checksum);
-
-    // Write uncompressed pack
-    let name = `${lang}.json`;
-    path = join(dest, name);
-    console.warn(`writing:     ${path}`);
-    fs.writeFileSync(path, raw, { encoding: 'utf-8' });
-
-    // Only uncompressed hash is recorded
-    hashes[name] = sha256(raw);
-
-    // Package hash only updated using uncompressed data
-    pkghash.update(raw);
-
-    // Write compressed
-    name = `${lang}.json.gz`;
-    path = join(dest, name);
-    console.warn(`writing:     ${path}`);
-    const data = zlib.gzipSync(raw, { level: zlib.constants.Z_BEST_COMPRESSION });
-    fs.writeFileSync(path, data, { encoding: 'binary' });
+    onPack(lang, pack.render(checksum));
   });
-
-  // Write hashes file
-  path = join(dest, 'sha256sums.txt');
-  console.warn(`writing:     ${path}`);
-
-  fs.writeFileSync(
-    path,
-    Object.keys(hashes)
-      .sort()
-      .map((k) => `${hashes[k]}  ${k}`)
-      .join('\n') + '\n',
-  );
-
-  path = join(dest, 'resource.json');
-  console.warn(`writing:     ${path}`);
-
-  fs.writeFileSync(path, JSON.stringify({ sha256: pkghash.digest('hex') }));
 };

@@ -24,33 +24,21 @@ test('bundle unicode extension defaulting', () => {
   expect(b.calendarSystem).toEqual('');
 });
 
-test('bundle index', () => {
+test('bundle strings', () => {
   const tag = parseLanguageTag('en-XX');
-  const b = stringBundle('en-XX', tag, ['A', 'B'], [], {}, {});
+  const b = stringBundle('en-XX', tag, ['A', '', undefined]);
   expect(bundleGet(b, 0)).toEqual('A');
-  expect(bundleGet(b, 1)).toEqual('B');
-  expect(bundleGet(b, 2)).toEqual('');
-});
-
-test('bundle exceptions', () => {
-  const tag = parseLanguageTag('en-XX');
-  const b = stringBundle('en-XX', tag, ['A', 'B'], ['C'], { 1: 0 }, {});
-  expect(bundleGet(b, 0)).toEqual('A');
-  expect(bundleGet(b, 1)).toEqual('C');
-  expect(bundleGet(b, 2)).toEqual('');
-});
-
-test('bundle exception missing', () => {
-  const tag = parseLanguageTag('en-XX');
-  const b = stringBundle('en-XX', tag, ['A', 'B'], ['C'], { 0: 0, 1: 5 }, {});
-  expect(bundleGet(b, 0)).toEqual('C');
   expect(bundleGet(b, 1)).toEqual('');
   expect(bundleGet(b, 2)).toEqual('');
+  expect(bundleGet(b, 3)).toEqual('');
 });
 
-test('bundle spellout', () => {
-  let b: Bundle;
-
-  b = languageBundle('en-u-nu-hant-ca-buddhist');
-  expect(b.spellout).toBeDefined();
+test('bundle missing section', () => {
+  const tag = parseLanguageTag('en-XX');
+  const b = stringBundle('en-XX', tag, ['A', '', undefined], (offset) => {
+    throw new Error(`missing ${offset}`);
+  });
+  expect(bundleGet(b, 0)).toEqual('A');
+  expect(bundleGet(b, 1)).toEqual('');
+  expect(() => bundleGet(b, 2)).toThrow('missing 2');
 });

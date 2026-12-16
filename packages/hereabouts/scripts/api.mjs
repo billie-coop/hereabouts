@@ -23,7 +23,9 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 
 let failed = 0;
 for (const [key, value] of Object.entries(pkg.exports)) {
-  if (typeof value !== 'object' || !value.types) {
+  // `./data/*` (the locale data modules) has one declaration file: a default export of the
+  // root's DataPart type, so it has no API of its own to report.
+  if (typeof value !== 'object' || !value.types || key.includes('*')) {
     continue;
   }
   const sub = key === '.' ? '' : key.slice(2);
