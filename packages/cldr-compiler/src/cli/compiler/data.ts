@@ -133,6 +133,7 @@ const writeModules = (
   d: ScriptData,
   { map, offsetsOf, defaultNumbers }: Layout,
   parentOf: ParentOf,
+  allScripts: readonly string[],
 ) => {
   const base = d.full[d.defaultRegion];
   const head = `language:${JSON.stringify(language)},script:${JSON.stringify(d.script)}`;
@@ -150,9 +151,16 @@ const writeModules = (
       core.push(`${JSON.stringify(`numbers-${sys}`)}:${section(id)}`);
     }
   }
+  // The core data also names every script and region CLDR has, so the runtime can tell a
+  // region or script that wasn't imported from one that doesn't exist.
+  const regionList = Object.keys(d.full)
+    .filter((r) => r !== d.defaultRegion)
+    .sort()
+    .join(' ');
+  const lists = `scripts:${JSON.stringify(allScripts.join(' '))},regions:${JSON.stringify(regionList)}`;
   fs.writeFileSync(
     join(out, `${dir}.js`),
-    `export default {${head},defaultRegion:${JSON.stringify(d.defaultRegion)},sections:{${core.join(',')}}};\n`,
+    `export default {${head},defaultRegion:${JSON.stringify(d.defaultRegion)},${lists},sections:{${core.join(',')}}};\n`,
   );
 
   fs.mkdirSync(join(out, dir, 'regions'), { recursive: true });
@@ -257,13 +265,14 @@ export const runData = (argv: yargs.ArgumentsCamelCase<DataArgs>) => {
     const pack = JSON.parse(raw);
     const defaultScript = pack.defaultTag.split('-')[1];
     const scripts: ScriptData[] = [];
+    const allScripts = Object.keys(pack.scripts).sort();
     for (const script of Object.keys(pack.scripts)) {
       const d = decode(pack.scripts[script], size);
       d.script = script;
       scripts.push(d);
       const dir = script === defaultScript ? language : `${language}-${script}`;
       console.warn(`writing:     ${join(argv.out, dir)}`);
-      writeModules(argv.out, dir, language, d, l, parentOf);
+      writeModules(argv.out, dir, language, d, l, parentOf, allScripts);
     }
     if (argv.json) {
       fs.writeFileSync(join(argv.json, `${language}.json`), languageJson(pack, scripts, parentOf));

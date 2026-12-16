@@ -68,6 +68,13 @@ formatDecimal(de, '1234.567', { maximumFractionDigits: 2 });
             example after a dynamic <code>import()</code>. Loaded locales are cached per framework.
           </p>
           <p>
+            A locale whose region or script wasn&rsquo;t imported uses the language&rsquo;s default
+            (de-AT without <code>data/de/regions/AT</code> formats like de-DE). The{' '}
+            <code>localeFallback</code> option says how loudly: <code>'warn'</code> (the default)
+            logs the import to add, <code>'throw'</code> throws an error naming it, and{' '}
+            <code>'silent'</code> says nothing.
+          </p>
+          <p>
             <a href={`${GUIDE}#locale-data`}>See every section and what needs it ↗</a>
           </p>
         </section>

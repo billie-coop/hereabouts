@@ -27,6 +27,10 @@ export interface SectionsPart {
   readonly script: string;
   /** The region the core data is for; only on the core part. */
   readonly defaultRegion?: string;
+  /** Every script CLDR has for the language, space-separated; only on the core part. */
+  readonly scripts?: string;
+  /** The script's other CLDR regions, space-separated; only on the core part. */
+  readonly regions?: string;
   /** The strings of each section, in offset order. Holes are empty strings. */
   readonly sections: { readonly [section: string]: readonly (string | undefined)[] };
 }
@@ -63,6 +67,10 @@ export interface ScriptData {
   readonly script: string;
   /** The region of the core data; '' until the core data is added. */
   defaultRegion: string;
+  /** Every script CLDR has for the language, space-separated, from the core data. */
+  cldrScripts: string;
+  /** The script's other CLDR regions, space-separated, from the core data. */
+  cldrRegions: string;
   /** Strings of each section added, in offset order. */
   readonly sections: { [section: string]: readonly (string | undefined)[] };
   /** Regions added, with their parents. */
@@ -94,7 +102,15 @@ const scriptData = (store: DataStore, language: string, script: string): ScriptD
   const key = `${language}-${script}`;
   let d = store.scripts[key];
   if (d === undefined) {
-    d = { language, script, defaultRegion: '', sections: {}, regions: {} };
+    d = {
+      language,
+      script,
+      defaultRegion: '',
+      cldrScripts: '',
+      cldrRegions: '',
+      sections: {},
+      regions: {},
+    };
     store.scripts[key] = d;
   }
   return d;
@@ -109,6 +125,8 @@ const add = (store: DataStore, part: DataPart): void => {
     const d = scriptData(store, part.language, part.script);
     if (part.defaultRegion) {
       d.defaultRegion = part.defaultRegion;
+      d.cldrScripts = part.scripts || '';
+      d.cldrRegions = part.regions || '';
       if (store.defaultScript[part.language] === undefined) {
         store.defaultScript[part.language] = part.script;
       }
@@ -170,9 +188,22 @@ const missing =
   };
 
 /**
+ * What loading a locale does when CLDR has its region or script but that data wasn't imported:
+ * use the language's default region or locale quietly (`'silent'`), the same with a
+ * `console.warn` that names the import (`'warn'`), or throw an error that names it (`'throw'`).
+ * Regions and scripts CLDR doesn't have (fr-US) always use the default, quietly.
+ *
+ * @public
+ */
+export type LocaleFallback = 'silent' | 'warn' | 'throw';
+
+const listed = (list: string, item: string): boolean => ` ${list} `.includes(` ${item} `);
+
+/**
  * Build the bundle for a tag from the store, or undefined when the store doesn't have the tag's
  * language. Uses the language's default locale when the tag's script isn't loaded, and the
- * script's default region when the tag's region isn't loaded (the tag is changed to match).
+ * script's default region when the tag's region isn't loaded (the tag is changed to match);
+ * `fallback` says how loudly, when CLDR has the script or region (default `'silent'`).
  *
  * @public
  */
@@ -180,6 +211,7 @@ export const dataGet = (
   store: DataStore,
   map: SectionMap,
   tag: LanguageTag,
+  fallback: LocaleFallback = 'silent',
 ): Bundle | undefined => {
   if (!tagHasLanguage(tag) || !tagHasScript(tag) || !tagHasRegion(tag)) {
     tag = resolveLanguageTag(tag);
@@ -195,18 +227,35 @@ export const dataGet = (
     return x?.defaultRegion ? x : undefined;
   };
   // A script that isn't loaded falls back to the language's default locale (script and region).
-  let d = loaded(tagScript(tag));
+  const script = tagScript(tag);
+  let d = loaded(script);
   let region = tagRegion(tag);
   let variant = tagVariant(tag);
+  // The import that would have had the locale, when CLDR has it.
+  let wanted = '';
   if (d === undefined) {
     d = loaded(likely) || (loaded(store.defaultScript[language]) as ScriptData);
+    if (listed(d.cldrScripts, script)) {
+      wanted = script === likely ? language : `${language}-${script}`;
+    }
     region = d.defaultRegion;
     variant = '';
   } else if (region !== d.defaultRegion && d.regions[region] === undefined) {
+    if (listed(d.cldrRegions, region)) {
+      wanted = `${d.script === likely ? language : `${language}-${d.script}`}/regions/${region}`;
+    }
     region = d.defaultRegion;
   }
   if (tagScript(tag) !== d.script || tagRegion(tag) !== region || tagVariant(tag) !== variant) {
+    const requested = tagCompact(tag);
     tag = languageTag(language, d.script, region, variant, tagExtensions(tag), tagPrivateUse(tag));
+    if (wanted && fallback !== 'silent') {
+      const msg = `Locale data for ${requested} is not loaded, so ${tagCompact(tag)} is used: import '${IMPORT}/${wanted}'`;
+      if (fallback === 'throw') {
+        throw new Error(msg);
+      }
+      console.warn(msg);
+    }
   }
 
   // Lay out the loaded sections; offsets of the others stay undefined.

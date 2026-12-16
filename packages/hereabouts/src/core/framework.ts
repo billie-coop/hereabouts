@@ -12,6 +12,7 @@ import {
   type DataStore,
   dataGet,
   dataLanguages,
+  type LocaleFallback,
 } from './resource/data';
 import { buildSectionMap, type SectionMap } from './resource/sections';
 import { buildOrigin, type SchemaConfig } from './schema/code/index';
@@ -39,6 +40,15 @@ export interface CLDROptions {
    * `addLocaleData`.
    */
   data?: readonly DataPart[];
+
+  /**
+   * What loading a locale does when CLDR has its region or script but that data wasn't
+   * imported (en-GB without `data/en/regions/GB`): `'warn'` (the default) uses the language's
+   * default region or locale and logs a `console.warn` naming the import, `'throw'` throws an
+   * error naming it, and `'silent'` uses the default without a word. Regions and scripts CLDR
+   * doesn't have for a language (fr-US) always use the default, quietly.
+   */
+  localeFallback?: LocaleFallback;
 
   /**
    * Number of loaded locales to keep, so loading the same locale again returns the same
@@ -121,7 +131,12 @@ export const loadLocale = (framework: Framework, locale: Locale | string): Local
   if (cached !== undefined) {
     return cached;
   }
-  const bundle = dataGet(framework.store, framework.sections(), resolved.tag);
+  const bundle = dataGet(
+    framework.store,
+    framework.sections(),
+    resolved.tag,
+    framework.options.localeFallback || 'warn',
+  );
   if (bundle === undefined) {
     const language = tagLanguage(resolved.tag);
     throw new Error(

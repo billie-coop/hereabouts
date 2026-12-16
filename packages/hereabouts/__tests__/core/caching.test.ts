@@ -29,7 +29,7 @@ test('loading the same locale again returns the same locale data', () => {
 });
 
 test('adding locale data rebuilds locales loaded before', () => {
-  const fw = createFramework({ data: [dataFile('en')] }, config);
+  const fw = createFramework({ data: [dataFile('en')], localeFallback: 'silent' }, config);
   const a = loadLocale(fw, 'en-GB');
   // Only the core data: en-GB falls back to the default region.
   expect(a.region).toEqual('US');

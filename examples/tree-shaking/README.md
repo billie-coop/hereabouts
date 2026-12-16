@@ -15,7 +15,7 @@ flag, the way a bundler resolves them from `node_modules`. (The 1.x entries impo
 bundle is then run (with English's core locale data from `packages/hereabouts/data`, or a 1.x
 resource pack) to check it works; the outputs are in the last column. The locale data is loaded
 at runtime and is not part of any bundle: an app's imports of `@billie-coop/hereabouts/data/...`
-add the data it imports on top (`data/en`, the core data for English, is 12 KB, 2.4 KB
+add the data it imports on top (`data/en`, the core data for English, is 12 KB, 2.6 KB
 gzipped).
 
 Options: `MODULES=20` lists the largest modules in each bundle; `PROBE=1` also bundles
@@ -26,10 +26,10 @@ if no module has import-time side effects.
 
 | entry | what it does | min | gzip | 1.x min | 1.x gzip |
 |---|---|---|---|---|---|
-| `numbers.js` / `numbers-1x.js` | load 'en', formatDecimal + formatCurrency | 116.0 KB | **44.5 KB** | 363.9 KB | 111.5 KB |
-| `dates.js` / `dates-1x.js` | load 'en', formatDate (standard + skeleton) | 283.7 KB | **88.6 KB** | 364.0 KB | 111.5 KB |
+| `numbers.js` / `numbers-1x.js` | load 'en', formatDecimal + formatCurrency | 116.6 KB | **44.7 KB** | 363.9 KB | 111.5 KB |
+| `dates.js` / `dates-1x.js` | load 'en', formatDate (standard + skeleton) | 284.3 KB | **88.8 KB** | 364.0 KB | 111.5 KB |
 | `decimal.js` / `decimal-1x.js` | Decimal arithmetic only (`/decimal`) | 5.0 KB | **2.2 KB** | 17.4 KB | 5.9 KB |
-| `convenience.js` | convenience object (`cldrFramework().get('en').Numbers...`) | 331.3 KB | 106.0 KB | | |
+| `convenience.js` | convenience object (`cldrFramework().get('en').Numbers...`) | 331.9 KB | 106.2 KB | | |
 | `side-effects-probe.js` | only `cldrVersion()` | 0.03 KB | | | |
 
 The 2026-11-03 measurement had 107.2 KB / 41.7 KB for numbers. Part of the difference is the

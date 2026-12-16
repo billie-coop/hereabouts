@@ -111,7 +111,7 @@ formatCurrency(loadLocale(framework, 'en-GB'), '1234.5', 'GBP'); // '£1,234.50'
 
 | import | contents | English, gzipped |
 |---|---|---|
-| `data/<language>` | core data, for the default region (`data/en`: en-US) | 2.4 KB |
+| `data/<language>` | core data, for the default region (`data/en`: en-US) | 2.6 KB |
 | `data/<language>/regions/<region>` | a region's differences from its CLDR parent (it imports the parent) | 0.1-1.9 KB |
 | `data/<language>/regions` | every region | 1.0 KB |
 | `data/<language>/currency-names` | `getCurrencyDisplayName` | 2.6 KB |
@@ -128,9 +128,28 @@ formatCurrency(loadLocale(framework, 'en-GB'), '1234.5', 'GBP'); // '£1,234.50'
 | `data/<language>/all` | all of the above | |
 
 A language's other scripts are `data/<language>-<Script>` (`data/zh-Hant`, `data/sr-Latn`), with
-the same sections. A locale whose region isn't imported uses the language's default region
-(en-AU without `regions/AU` formats like en-US); one whose language isn't imported throws. Add
-data later, for example after a dynamic `import()`:
+the same sections. A locale whose language isn't imported throws. One whose region or script
+isn't imported uses the language's default region or locale (en-AU without `regions/AU` formats
+like en-US), and the `localeFallback` option says how loudly:
+
+| `localeFallback` | when CLDR has the region or script but it wasn't imported |
+|---|---|
+| `'warn'` (default) | use the default, and `console.warn` the import to add, once per locale |
+| `'throw'` | throw an error that names the import |
+| `'silent'` | use the default without a word |
+
+```typescript
+createFramework({ data: [en, enGB], localeFallback: 'throw' });
+loadLocale(framework, 'en-AU');
+// Error: Locale data for en-Latn-AU is not loaded, so en-Latn-US is used:
+//   import '@billie-coop/hereabouts/data/en/regions/AU'
+```
+
+A region or script that CLDR doesn't have for the language (fr-US, en-ZZ) always uses the default,
+quietly, as it always has. `'throw'` suits tests and development; an app that lets people pick
+any locale but imports only some regions may prefer `'silent'`.
+
+Add data later, for example after a dynamic `import()`:
 
 ```typescript
 import { addLocaleData } from '@billie-coop/hereabouts';
