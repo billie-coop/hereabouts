@@ -6,7 +6,7 @@ import {
 	localDateTimeParse,
 	localDateTimeToString,
 } from "../datetime";
-import type { Day, LocalDateTime } from "../datetime";
+import type { Day, Instant, LocalDateTime } from "../datetime";
 import { isObject, show } from "./rule";
 import {
 	checkSeriesDate,
@@ -15,7 +15,7 @@ import {
 	type Search,
 	wallFromDate,
 } from "./search";
-import type { RecurrenceChanges } from "./types";
+import type { RecurrenceChanges, RecurrenceRange } from "./types";
 
 /**
  * The dates of a series after the changes made by hand: added, removed and moved ones.
@@ -33,6 +33,12 @@ export interface Found {
 	readonly at: number;
 }
 
+/** Looks for the dates that are left after the changes. */
+export interface ChangedSearch extends Search<Found> {
+	/** The first ones from a point, included. */
+	first(from: number, count: number): Found[];
+}
+
 /** Several dates can be at one point, when some were moved there. Those are in order of id. */
 const inOrder = (a: Found, b: Found): number => a.at - b.at || a.id - b.id;
 
@@ -42,18 +48,20 @@ export const idToString = (id: number, wholeDays: boolean): string => {
 	return isDay(date) ? dayToString(date) : localDateTimeToString(date);
 };
 
-/**
- * Looks for the dates of a series with its changes. `rule` looks for the ones the rule gives, and
- * `toPoint` turns wall clock milliseconds into a point.
- *
- * It takes no more time for a long series. Moved dates are found in the list of moves, by where
- * they are now, and the rule is then only asked whether it still gives that id.
- */
-export const searchChanged = (
-	series: RecurrenceChanges & { readonly start: Day | LocalDateTime },
-	rule: Search<Found>,
-	toPoint: (wall: number) => number,
-): Search<Found> => {
+type ChangedSeries = RecurrenceChanges & {
+	readonly start: Day | LocalDateTime;
+};
+
+/** The changes by id. */
+interface ById {
+	readonly isAdded: { [id: number]: boolean };
+	readonly isRemoved: { [id: number]: boolean };
+	/** Where an added or moved one is now, in wall clock milliseconds. */
+	readonly walls: { [id: number]: number };
+}
+
+/** Checks the changes of a series that starts at a valid date. */
+export const readChanges = (series: ChangedSeries): ById => {
 	const { start, added = [], removed = [], moved = {} } = series;
 	const wholeDays = isDay(start);
 
@@ -90,7 +98,6 @@ export const searchChanged = (
 		);
 	}
 
-	// By id: whether it's added or removed, and where an added or moved one is now.
 	const isAdded: { [id: number]: boolean } = {};
 	const isRemoved: { [id: number]: boolean } = {};
 	const walls: { [id: number]: number } = {};
@@ -105,6 +112,22 @@ export const searchChanged = (
 	for (const id of Object.keys(moved)) {
 		walls[readId("moved", id)] = readDate("moved", moved[id]);
 	}
+	return { isAdded, isRemoved, walls };
+};
+
+/**
+ * Looks for the dates of a series with its changes. `rule` looks for the ones the rule gives, and
+ * `toPoint` turns wall clock milliseconds into a point.
+ *
+ * It takes no more time for a long series. Moved dates are found in the list of moves, by where
+ * they are now, and the rule is then only asked whether it still gives that id.
+ */
+export const searchChanged = (
+	series: ChangedSeries,
+	rule: Search<Found>,
+	toPoint: (wall: number) => number,
+): ChangedSearch => {
+	const { isAdded, isRemoved, walls } = readChanges(series);
 
 	/** The added and moved ones, in order. The rule's own search gives the rest. */
 	const changed = Object.keys(walls)
@@ -143,6 +166,24 @@ export const searchChanged = (
 	return {
 		next: (after) => nearest(after, false),
 		previous: (before) => nearest(before, true),
+		// Not by going from one to the next, which misses one of two at the same point.
+		first: (from, count) => {
+			const r: Found[] = [];
+			let found = rule.next(from - 1);
+			while (found && r.length < count) {
+				if (isUnchanged(found)) {
+					r.push(found);
+				}
+				found = rule.next(found.at);
+			}
+			const last = r.length < count ? Infinity : r[count - 1]?.at;
+			return r
+				.concat(
+					changed.filter((d) => d.at >= from && d.at <= last && exists(d)),
+				)
+				.sort(inOrder)
+				.slice(0, count);
+		},
 		between: (from, before) =>
 			rule
 				.between(from, before)
@@ -152,4 +193,26 @@ export const searchChanged = (
 				)
 				.sort(inOrder),
 	};
+};
+
+/** The dates in a range. `toPoint` reads its `from` or `before`, whichever `name` says. */
+export const searchRange = <T extends Day | LocalDateTime | Instant>(
+	search: ChangedSearch,
+	range: RecurrenceRange<T>,
+	toPoint: (name: string, v: T) => number,
+): Found[] => {
+	const from = toPoint("from", range.from);
+	if (range.count === undefined) {
+		return search.between(from, toPoint("before", range.before));
+	}
+	if (range.before !== undefined) {
+		throw new RangeError("Invalid range: it has both a before and a count");
+	}
+	const count: unknown = range.count;
+	if (typeof count !== "number" || count < 0 || count % 1 !== 0) {
+		throw new RangeError(
+			`Invalid count: it must be a whole number, not ${show(count)}`,
+		);
+	}
+	return search.first(from, count);
 };

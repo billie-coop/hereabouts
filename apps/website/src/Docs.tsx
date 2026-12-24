@@ -1,21 +1,29 @@
+import { Fragment, type ReactNode } from "react";
+import { RepeatingDatesDocs } from "./recurrence/RepeatingDatesDocs";
+import { Code } from "./ui";
+
 const GUIDE = "https://github.com/billie-coop/hereabouts/blob/main/README.md";
-const topics = [
+const topics: [id: string, title: string, parts?: [string, string][]][] = [
 	["install", "Install"],
 	["locale-data", "Load locale data"],
 	["formatting", "Numbers and currencies"],
 	["decimal", "Decimal math"],
 	["days", "Days and time zones"],
+	[
+		"repeating-dates",
+		"Repeating dates",
+		[
+			["repeating-dates-try", "Try it"],
+			["repeating-dates-examples", "Examples"],
+			["repeating-dates-api", "Every function and type"],
+			["repeating-dates-limits", "What it doesn’t do"],
+		],
+	],
 	["translations", "App translations"],
 	["entry-points", "Entry points"],
-] as const;
+];
 
-const Code = ({ children }: { children: string }) => (
-	<pre>
-		<code>{children}</code>
-	</pre>
-);
-
-export const Docs = () => (
+export const Docs = ({ repeatingDates }: { repeatingDates: ReactNode }) => (
 	<main id="docs-main" tabIndex={-1} className="site-container docs-page">
 		<div className="docs-heading">
 			<h1>Docs</h1>
@@ -23,10 +31,15 @@ export const Docs = () => (
 		<div className="docs-layout">
 			<aside className="docs-toc">
 				<nav aria-label="Documentation sections">
-					{topics.map(([id, title]) => (
-						<a key={id} href={`#docs/${id}`}>
-							{title}
-						</a>
+					{topics.map(([id, title, parts = []]) => (
+						<Fragment key={id}>
+							<a href={`#docs/${id}`}>{title}</a>
+							{parts.map(([part, name]) => (
+								<a key={part} href={`#docs/${part}`} className="docs-toc-part">
+									{name}
+								</a>
+							))}
+						</Fragment>
 					))}
 					<a href={GUIDE}>Full reference on GitHub ↗</a>
 				</nav>
@@ -133,6 +146,7 @@ formatInstant(de, Date.UTC(2026, 2, 29, 12), 'Europe/Berlin', {
 						Read about date math and daylight saving time ↗
 					</a>
 				</section>
+				<RepeatingDatesDocs example={repeatingDates} />
 				<section id="docs-translations">
 					<h2>App translations</h2>
 					<p>
@@ -172,6 +186,7 @@ translate(translator, 'de-DE', 'Due date'); // 'Fälligkeitsdatum'`}</Code>
 							<tbody>
 								{[
 									["/datetime", "Days, times, instants and zones"],
+									["/recurrence", "Repeating dates and RRULE text"],
 									["/decimal", "Exact decimals and rationals"],
 									["/timezone", "IANA time zone data"],
 									["/messageformat", "ICU messages and app translations"],

@@ -362,6 +362,16 @@ const compareDates = (
 			expected.filter((d) => d.at >= from && d.at < before).map(write),
 			name("between", from, before),
 		);
+		const count = Math.floor(random() * 12);
+		const counted = recurrenceBetween(series, { from: point(from), count });
+		same(
+			counted.filter((d) => wall(d.start) <= horizon).map(read),
+			expected
+				.filter((d) => d.at >= from)
+				.slice(0, count)
+				.map(write),
+			name(`the first ${count} from`, from),
+		);
 	}
 };
 
@@ -457,6 +467,16 @@ const compareInZone = (
 			recurrenceBetweenInZone(series, { from: t, before }).map(read),
 			expected.filter((d) => d.at >= t && d.at < before).map(write),
 			name("between", t, before),
+		);
+		const count = Math.floor(random() * 12);
+		const counted = recurrenceBetweenInZone(series, { from: t, count });
+		same(
+			counted.filter((d) => d.instant < end).map(read),
+			expected
+				.filter((d) => d.at >= t && d.at < end)
+				.slice(0, count)
+				.map(write),
+			name(`the first ${count} from`, t),
 		);
 	}
 };

@@ -114,10 +114,11 @@ export interface RecurrenceRule {
  *
  * `removed` and `moved` name a date by its {@link RecurrenceDate} `id`. An id that isn't one of the
  * series does nothing, so ones that are left over after the rule changes are harmless. It has to
- * be written exactly as it was given, though: anything else is an error.
+ * be written exactly as it was given, though: anything else is an error. An id in `removed` is out,
+ * whatever else is said about it.
  *
- * An id in `removed` is out, whatever else is said about it. So a moved date that is removed and
- * then put back is where it was moved to.
+ * {@link recurrenceRemove}, {@link recurrenceMove}, {@link recurrenceAdd} and
+ * {@link recurrenceRestore} make these changes.
  *
  * @public
  */
@@ -211,12 +212,14 @@ export interface RecurrenceDateInZone extends RecurrenceDate<LocalDateTime> {
 }
 
 /**
- * Where to look for dates: from `from`, included, up to `before`, which isn't. So one week's
- * `before` is the next week's `from`, and no date is in both.
+ * Where to look for dates: from `from`, included, up to `before`, which isn't, or as many as
+ * `count`. With `before`, one week's is the next week's `from`, and no date is in both.
+ *
+ * A `count` is of the dates there are, after the changes: a removed one isn't counted, and an added
+ * one is. There are fewer when the series ends first.
  *
  * @public
  */
-export interface RecurrenceRange<T extends Day | LocalDateTime | Instant> {
-	readonly from: T;
-	readonly before: T;
-}
+export type RecurrenceRange<T extends Day | LocalDateTime | Instant> =
+	| { readonly from: T; readonly before: T; readonly count?: undefined }
+	| { readonly from: T; readonly count: number; readonly before?: undefined };

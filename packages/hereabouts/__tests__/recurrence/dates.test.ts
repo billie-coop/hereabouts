@@ -9,12 +9,14 @@ import {
 	type LocalDateTime,
 } from "../../src/datetime";
 import {
+	isRecurrenceSeries,
 	recurrenceBetween,
 	type RecurrenceDate,
 	recurrenceNext,
 	recurrencePrevious,
 	type RecurrenceRule,
 	recurrenceRuleFromString,
+	recurrenceSeries,
 	type RecurrenceSeries,
 } from "../../src/recurrence";
 import { RNG } from "../utils/rng";
@@ -102,6 +104,23 @@ describe("a point exactly on a date", () => {
 		expect(between("2026-02-28", "2026-02-28")).toEqual([]);
 		expect(between("2026-03-31", "2026-01-31")).toEqual([]);
 		expect(between("1999-01-01", "2026-01-31")).toEqual([]);
+	});
+
+	test("a count has from, and stops when the series ends", () => {
+		const first = (from: string, count: number, ends = {}) =>
+			recurrenceBetween(
+				{ ...rent, rule: { ...rent.rule, ...ends } },
+				{ from: read(from), count },
+			).map(write);
+		expect(first("2026-02-28", 2)).toEqual(["2026-02-28", "2026-03-31"]);
+		expect(first("2026-03-01", 1)).toEqual(["2026-03-31"]);
+		expect(first("1999-01-01", 1)).toEqual(["2026-01-31"]);
+		expect(first("2026-03-01", 0)).toEqual([]);
+		expect(first("2026-02-01", 5, { count: 3 })).toEqual([
+			"2026-02-28",
+			"2026-03-31",
+		]);
+		expect(first("2026-04-01", 5, { count: 3 })).toEqual([]);
 	});
 });
 
@@ -491,23 +510,30 @@ describe("what isn't valid", () => {
 			{ start: day(2026, 1, 1), rule: { frequency: "hourly" } },
 			"the start is a day, and the rule is hourly: it needs a start with a time",
 		],
-		[
-			"a zone",
-			{ start: at, rule: daily, zone: "America/New_York" },
-			"it has a zone, so use the function whose name ends in InZone",
-		],
 	])("%s", (_, value, why) => {
 		const s = value as RecurrenceSeries;
 		const error = new RangeError(`Invalid recurrence series: ${why}`);
 		expect(() => recurrenceNext(s, at)).toThrow(error);
 		expect(() => recurrencePrevious(s, at)).toThrow(error);
 		expect(() => recurrenceBetween(s, { from: at, before: at })).toThrow(error);
+		expect(() => recurrenceSeries(s)).toThrow(error);
+		expect(isRecurrenceSeries(s)).toBe(false);
 	});
 
 	test("the rule", () => {
 		const rule = { frequency: "monthly", byWeekNo: [20] } as const;
-		expect(() => recurrenceNext({ start: at, rule }, at)).toThrow(
-			"Invalid recurrence rule: byWeekNo needs a yearly rule, and this one is monthly",
+		const message =
+			"Invalid recurrence rule: byWeekNo needs a yearly rule, and this one is monthly";
+		expect(() => recurrenceNext({ start: at, rule }, at)).toThrow(message);
+		expect(() => recurrenceSeries({ start: at, rule })).toThrow(message);
+		expect(isRecurrenceSeries({ start: at, rule })).toBe(false);
+	});
+
+	test("a zone, for the functions without one", () => {
+		const s = { start: at, rule: daily, zone: "America/New_York" };
+		// @ts-expect-error: it has a zone
+		expect(() => recurrenceNext(s, at)).toThrow(
+			"it has a zone, so use the function whose name ends in InZone",
 		);
 	});
 
@@ -535,6 +561,26 @@ describe("what isn't valid", () => {
 		expect(() =>
 			recurrenceNext(days, { year: 2026, month: 2, day: 30 }),
 		).toThrow(new RangeError(`Invalid after: ${wants("Day")}`));
+	});
+
+	test("a range that ends two ways, or not at all", () => {
+		const days = { start: at.day, rule: daily };
+		const from = at.day;
+		expect(() =>
+			// @ts-expect-error: one or the other
+			recurrenceBetween(days, { from, before: from, count: 5 }),
+		).toThrow(
+			new RangeError("Invalid range: it has both a before and a count"),
+		);
+		// @ts-expect-error: it needs an end
+		expect(() => recurrenceBetween(days, { from })).toThrow(
+			"Invalid before: it must be a Day",
+		);
+		for (const count of [-1, 1.5, NaN, Infinity, "5" as never]) {
+			expect(() => recurrenceBetween(days, { from, count })).toThrow(
+				"Invalid count: it must be a whole number, not ",
+			);
+		}
 	});
 });
 

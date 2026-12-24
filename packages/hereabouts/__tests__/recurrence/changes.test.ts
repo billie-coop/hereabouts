@@ -10,6 +10,7 @@ import {
 	type LocalDateTime,
 } from "../../src/datetime";
 import {
+	isRecurrenceSeries,
 	recurrenceBetween,
 	recurrenceBetweenInZone,
 	type RecurrenceChanges,
@@ -19,6 +20,7 @@ import {
 	recurrencePrevious,
 	recurrencePreviousInZone,
 	recurrenceRuleFromString,
+	recurrenceSeries,
 	type RecurrenceSeries,
 } from "../../src/recurrence";
 
@@ -70,6 +72,7 @@ const series = (
 /** Every date from 2000 to 2099, checked against next and previous. */
 const list = (start: string, rule: string, changes: Changes) => {
 	const s = series(start, rule, changes);
+	expect(isRecurrenceSeries(s)).toBe(true);
 	const edge = (year: number): Start =>
 		isDay(s.start) ? day(year, 1, 1) : { ...s.start, day: day(year, 1, 1) };
 	const [from, before] = [edge(2000), edge(2100)];
@@ -90,6 +93,10 @@ const list = (start: string, rule: string, changes: Changes) => {
 	// Of the ones at the same time, next gives the first and previous the last.
 	expect(forward).toEqual(all.filter((_, i) => times.indexOf(times[i]) === i));
 	expect(back).toEqual(all.filter((_, i) => times.lastIndexOf(times[i]) === i));
+	// A count neither skips nor repeats one, also where two are at the same time.
+	for (let count = 0; count <= Math.min(all.length, 12); count++) {
+		expect(recurrenceBetween(s, { from, count })).toEqual(all.slice(0, count));
+	}
 	return all.map(write);
 };
 
@@ -486,6 +493,8 @@ describe("what isn't valid", () => {
 			message,
 		);
 		expect(() => recurrenceNextInZone(inZone, 0)).toThrow(message);
+		expect(() => recurrenceSeries(s)).toThrow(message);
+		expect(isRecurrenceSeries(inZone)).toBe(false);
 	});
 
 	test("a change with a time, when the start is a day", () => {

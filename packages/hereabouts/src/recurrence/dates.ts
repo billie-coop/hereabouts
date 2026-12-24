@@ -1,10 +1,15 @@
 import { isDay, isLocalDateTime } from "../datetime";
 import type { Day, LocalDateTime } from "../datetime";
-import { type Found, idToString, searchChanged } from "./changes";
+import {
+	type ChangedSearch,
+	type Found,
+	idToString,
+	searchChanged,
+	searchRange,
+} from "./changes";
 import {
 	dateFromWall,
 	invalidSeries,
-	type Search,
 	searchSeries,
 	wallFromDate,
 } from "./search";
@@ -24,7 +29,7 @@ type Start = Day | LocalDateTime;
 const found = (wall: number | undefined): Found | undefined =>
 	wall === undefined ? wall : { id: wall, at: wall };
 
-const search = (series: RecurrenceSeries): Search<Found> => {
+const search = (series: RecurrenceSeries): ChangedSearch => {
 	const rule = searchSeries(series);
 	// TypeScript refuses this too. Without the zone, next could be a date that has passed.
 	if (series.zone !== undefined) {
@@ -116,8 +121,9 @@ export const recurrencePrevious = <T extends Day | LocalDateTime>(
 
 /**
  * The dates of a series from `range.from`, included, up to `range.before`, which isn't, in order.
- * For December: `{ from: day(2026, 12, 1), before: day(2027, 1, 1) }`. A moved date is there if
- * it was moved into the range, wherever it was before. Otherwise it's like {@link recurrenceNext}.
+ * For December: `{ from: day(2026, 12, 1), before: day(2027, 1, 1) }`. For the next five dates:
+ * `{ from: today, count: 5 }`. A moved date is there if it was moved into the range, wherever it
+ * was before. Otherwise it's like {@link recurrenceNext}.
  *
  * It gives every date there is, and a rule can be every second: check the frequency of a rule
  * from someone else before asking for a long range.
@@ -128,9 +134,6 @@ export const recurrenceBetween = <T extends Day | LocalDateTime>(
 	series: RecurrenceSeries<T>,
 	range: RecurrenceRange<T>,
 ): RecurrenceDate<T>[] =>
-	search(series)
-		.between(
-			millisOf(series, "from", range.from),
-			millisOf(series, "before", range.before),
-		)
-		.map((d) => dateOf(series, d));
+	searchRange(search(series), range, (name, v) =>
+		millisOf(series, name, v),
+	).map((d) => dateOf(series, d));

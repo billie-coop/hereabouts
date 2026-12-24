@@ -51,6 +51,7 @@ const list = (start: string, rule: string, zone: string, most: number) => {
 	}
 	const before = d ? d.instant : Date.UTC(2100, 0);
 	expect(recurrenceBetweenInZone(s, { from: 0, before })).toEqual(found);
+	expect(recurrenceBetweenInZone(s, { from: 0, count: most })).toEqual(found);
 	found.forEach((f, i) => {
 		expect(recurrencePreviousInZone(s, f.instant)).toEqual(found[i - 1]);
 	});
@@ -218,6 +219,31 @@ test("between has from, and not before", () => {
 	expect(between(nine + 0.5, nine + 1.5)).toBe(1);
 });
 
+test("a day in a range is when it starts in the zone", () => {
+	const between = (
+		s: RecurrenceSeriesInZone,
+		range: Parameters<typeof recurrenceBetweenInZone>[1],
+	) => recurrenceBetweenInZone(s, range).map((d) => d.id);
+	// Midnight is 5:00 in UTC, and 4:00 after the clocks change on the 8th.
+	const daily = series("2026-03-01T00:00", "FREQ=DAILY", NY);
+	const from = day(2026, 3, 8);
+	const ids = ["2026-03-08T00:00:00", "2026-03-09T00:00:00"];
+	expect(between(daily, { from, before: day(2026, 3, 10) })).toEqual(ids);
+	expect(between(daily, { from, count: 2 })).toEqual(ids);
+	// One end can be a day, and the other an instant.
+	const before = Date.UTC(2026, 2, 9, 4);
+	expect(between(daily, { from, before })).toEqual(ids.slice(0, 1));
+	expect(between(daily, { from, before: before + 1 })).toEqual(ids);
+	// The same days are other instants in another zone.
+	const tokyo = { ...daily, zone: "Asia/Tokyo" };
+	expect(between(tokyo, { from, count: 2 })).toEqual(ids);
+	// Midnight is skipped there on this day, which starts at 1:00.
+	const cairo = series("2026-04-01T00:00", "FREQ=DAILY", "Africa/Cairo");
+	expect(between(cairo, { from: day(2026, 4, 24), count: 1 })).toEqual([
+		"2026-04-24T00:00:00",
+	]);
+});
+
 test("a zone can be an alias, in any letter case", () => {
 	const s = series("2026-12-01T09:00", "FREQ=DAILY", "asia/calcutta");
 	expect(recurrenceNextInZone(s, 0)!.instant).toBe(
@@ -258,7 +284,7 @@ describe("what isn't valid", () => {
 		// @ts-expect-error: it needs a time
 		expect(() => recurrenceNextInZone({ ...s, start: s.start.day }, 0)).toThrow(
 			new RangeError(
-				"Invalid recurrence series: the start is a day, which is the same in every zone, so use the function whose name doesn't end in InZone",
+				"Invalid recurrence series: the start is a day, which is the same in every zone, so leave out the zone",
 			),
 		);
 	});
@@ -271,5 +297,9 @@ describe("what isn't valid", () => {
 				"Invalid instant",
 			);
 		}
+		const from = s.start as never;
+		expect(() => recurrenceBetweenInZone(s, { from, count: 1 })).toThrow(
+			"Invalid instant",
+		);
 	});
 });

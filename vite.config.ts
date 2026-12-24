@@ -54,6 +54,13 @@ export default defineConfig({
 		trailingComma: "all",
 		printWidth: 80,
 		sortPackageJson: false,
+		// Shown on the docs site, where code has two spaces and single quotes.
+		overrides: [
+			{
+				files: ["apps/website/src/recurrence/examples/*.ts"],
+				options: { useTabs: false, singleQuote: true, printWidth: 102 },
+			},
+		],
 		ignorePatterns: [
 			"**/*.md",
 			"**/*.html",
