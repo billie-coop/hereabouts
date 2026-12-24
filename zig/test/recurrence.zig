@@ -109,6 +109,11 @@ fn checkRead(a: Allocator, s: String, zone: ?String, want: Value) !void {
 }
 
 fn run(a: Allocator, name: String, args: []const Value, want: Value) !void {
+    if (args[0] == .object and args[0].object.contains("start")) {
+        if (args[0].object.contains("zone")) return checkDates(Zoned, a, name, args, want);
+        const timed = args[0].object.get("start").?.object.contains("time");
+        return if (timed) checkDates(Times, a, name, args, want) else checkDates(Days, a, name, args, want);
+    }
     const zone = if (args.len > 1) args[1].string else null;
     if (std.mem.eql(u8, name, "recurrenceRuleFromString") or std.mem.eql(u8, name, "recurrenceRuleFromStringInZone")) {
         return checkRead(a, args[0].string, zone, want);
@@ -140,4 +145,137 @@ test "recurrence conformance" {
         const obj = c.object;
         try run(arena.allocator(), obj.get("fn").?.string, obj.get("args").?.array.items, obj.get("result").?);
     }
+}
+
+const dt = h.datetime;
+const Day = dt.Day;
+const Local = dt.LocalDateTime;
+const Days = rec.RecurrenceSeries(Day);
+const Times = rec.RecurrenceSeries(Local);
+const Zoned = rec.RecurrenceSeriesInZone;
+
+test "a second Tuesday and a count including the start" {
+    const start = try Day.fromString("2026-12-01");
+    const s = Days{ .start = start, .rule = .{ .frequency = .monthly, .by_day = &.{.{ .day = .tu, .nth_of_period = 2 }}, .count = 2 } };
+    const next = (try s.next(start)).?;
+    try testing.expectEqualStrings("2026-12-08", &next.id);
+    try testing.expectEqual(start, (try s.previous(next.start)).?.start);
+    const all = try s.between(testing.allocator, .{ .from = start, .count = 4 });
+    defer testing.allocator.free(all);
+    try testing.expectEqual(2, all.len);
+}
+
+test "a skipped time retains its id" {
+    const start = try Local.fromString("2026-03-07T02:30");
+    const zone = "America/New_York";
+    const s = Zoned{ .zone = zone, .start = start, .rule = .{ .frequency = .daily } };
+    const next = (try s.nextInZone(try start.toInstant(zone, .{}))).?;
+    try testing.expectEqualStrings("2026-03-08T02:30:00", &next.id);
+    try testing.expectEqual(3, next.start.time.hour);
+    try testing.expectEqual(start, (try s.previousInZone(next.instant)).?.start);
+    const all = try s.betweenInZone(testing.allocator, .{ .from = .{ .day = start.day }, .before = .{ .instant = next.instant } });
+    defer testing.allocator.free(all);
+    try testing.expectEqual(1, all.len);
+}
+
+fn point(comptime T: type, a: Allocator, v: Value) !T {
+    if (T == Zoned.Point) {
+        return if (v == .integer) .{ .instant = v.integer } else .{ .day = try point(Day, a, v) };
+    }
+    return std.json.parseFromValueLeaky(T, a, v, .{});
+}
+
+fn checkDate(a: Allocator, want: Value, actual: anytype) !void {
+    const o = want.object;
+    try testing.expectEqualStrings(o.get("id").?.string, &actual.id);
+    try testing.expectEqual(try point(@TypeOf(actual.start), a, o.get("start").?), actual.start);
+    if (@hasField(@TypeOf(actual), "instant")) try testing.expectEqual(o.get("instant").?.integer, actual.instant);
+}
+
+fn checkDates(comptime S: type, a: Allocator, name: String, args: []const Value, want: Value) !void {
+    const T = @FieldType(S, "start");
+    const bound = args[1];
+    var s: S = undefined;
+    s.start = try point(T, a, args[0].object.get("start").?);
+    s.rule = try argRule(a, args[0].object.get("rule").?);
+    if (S == Zoned) s.zone = args[0].object.get("zone").?.string;
+    if (std.mem.eql(u8, name, "recurrenceBetween") or std.mem.eql(u8, name, "recurrenceBetweenInZone")) {
+        const P = if (S == Zoned) Zoned.Point else T;
+        const range: rec.RecurrenceRange(P) = .{
+            .from = try point(P, a, bound.object.get("from").?),
+            .before = if (bound.object.get("before")) |v| try point(P, a, v) else null,
+            .count = try optional(i64, a, bound, "count"),
+        };
+        const actual = if (S == Zoned) try s.betweenInZone(a, range) else try s.between(a, range);
+        try testing.expectEqual(want.array.items.len, actual.len);
+        for (want.array.items, actual) |w, d| try checkDate(a, w, d);
+        return;
+    }
+    const got = if (S == Zoned) blk: {
+        if (std.mem.eql(u8, name, "recurrenceNextInZone")) break :blk try s.nextInZone(bound.integer);
+        if (std.mem.eql(u8, name, "recurrencePreviousInZone")) break :blk try s.previousInZone(bound.integer);
+        return error.UnknownFunction;
+    } else blk: {
+        const p = try point(T, a, bound);
+        if (std.mem.eql(u8, name, "recurrenceNext")) break :blk try s.next(p);
+        if (std.mem.eql(u8, name, "recurrencePrevious")) break :blk try s.previous(p);
+        return error.UnknownFunction;
+    };
+    if (want == .null) return testing.expectEqual(null, got);
+    try checkDate(a, want, got orelse return error.MissingDate);
+}
+
+test "impossible calendar and clock combinations terminate in both directions" {
+    const start = try Local.fromString("2026-12-22T09:00");
+    const last = try Local.fromString("9999-12-31T23:59");
+    for ([_]String{
+        "FREQ=MONTHLY;INTERVAL=12;BYMONTH=1",
+        "FREQ=WEEKLY;BYDAY=MO;BYSETPOS=2",
+        "FREQ=DAILY;BYHOUR=1;BYSETPOS=2",
+        "FREQ=HOURLY;INTERVAL=168;BYDAY=MO",
+        "FREQ=MINUTELY;BYSECOND=60",
+        "FREQ=SECONDLY;INTERVAL=7;BYDAY=MO;BYHOUR=9;BYMINUTE=0;BYSECOND=0",
+        "FREQ=YEARLY;INTERVAL=9007199254740991",
+        "FREQ=HOURLY;INTERVAL=9007199254740991",
+    }) |text| {
+        const rule = try Rule.fromString(testing.allocator, text);
+        defer rule.deinit(testing.allocator);
+        const s = Times{ .start = start, .rule = rule };
+        try testing.expectEqual(null, try s.next(start));
+        try testing.expectEqual(start, (try s.previous(last)).?.start);
+    }
+}
+
+test "a count across years of filtered seconds" {
+    const start = try Local.fromString("2000-01-01T00:00");
+    const s = Times{ .start = start, .rule = .{ .frequency = .secondly, .by_second = &.{0}, .count = 14400001 } };
+    const last = try start.add(.{ .days = 10000 });
+    try testing.expectEqual(null, try s.next(last));
+    try testing.expectEqual(last, (try s.previous(try last.add(.{ .millis = 1 }))).?.start);
+}
+
+test "invalid series and ranges" {
+    const start = try Day.fromString("2026-01-01");
+    const s = Days{ .start = start, .rule = .{ .frequency = .daily } };
+    try testing.expectError(error.InvalidRange, s.between(testing.allocator, .{ .from = start }));
+    try testing.expectError(error.InvalidRange, s.between(testing.allocator, .{ .from = start, .before = start, .count = 0 }));
+    try testing.expectError(error.InvalidRangeCount, s.between(testing.allocator, .{ .from = start, .count = -1 }));
+    try testing.expectError(error.TimeRequired, (Days{ .start = start, .rule = .{ .frequency = .hourly } }).next(start));
+    try testing.expectError(error.UnsupportedCalendar, (Days{ .start = start, .rule = .{ .frequency = .daily, .rscale = "chinese" } }).next(start));
+    const local = try Local.fromString("2026-01-01T12:00");
+    try testing.expectError(error.InvalidSeriesDate, (Times{ .start = try local.add(.{ .millis = 1 }), .rule = s.rule }).next(local));
+    try testing.expectError(error.UnknownTimeZone, (Zoned{ .start = local, .zone = "Mars/Base", .rule = s.rule }).nextInZone(0));
+}
+
+fn rangeAllocations(a: Allocator) !void {
+    const start = try Local.fromString("2026-03-08T00:00");
+    const s = Zoned{ .zone = "America/New_York", .start = start, .rule = .{ .frequency = .hourly } };
+    const results = try s.betweenInZone(a, .{ .from = .{ .day = start.day }, .before = .{ .day = try start.day.add(.{ .days = 1 }) } });
+    defer a.free(results);
+    try testing.expectEqual(23, results.len);
+    try testing.expectEqualStrings("2026-03-08T03:00:00", &results[2].id);
+}
+
+test "range results own one slice and no separate id strings" {
+    try testing.checkAllAllocationFailures(testing.allocator, rangeAllocations, .{});
 }

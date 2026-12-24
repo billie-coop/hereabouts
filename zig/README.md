@@ -3,7 +3,7 @@
 A port of [hereabouts](../README.md) to Zig, with no dependencies beyond the standard library.
 It covers exact decimal math, number, currency, unit and date formatting, calendars, time
 zones, plurals, ICU messages, language tags, locale matching and unit conversion. It also checks
-recurrence rules and reads and writes RRULE text. Needs Zig 0.17.1.
+recurrence rules, reads and writes RRULE text and finds repeating dates. Needs Zig 0.17.1.
 
 The TypeScript in `packages/hereabouts` is the reference. Both test suites run the shared cases
 in [`conformance/`](../conformance) (about 109,000), so the two give the same answers.
@@ -125,7 +125,7 @@ Advanced date-formatting helpers live under core.internals.calendars; parsers un
 | `core` | `@billie-coop/hereabouts` | locale data, number/currency/unit/date/list formatting, display names, calendars, the convenience object (`core.CLDRFramework`) |
 | `decimal`, `rational` | `/decimal` | arbitrary precision decimals and rationals |
 | `datetime` | `/datetime` | `Day`, `TimeOfDay`, `LocalDateTime`, instants, zones |
-| `recurrence` | `/recurrence` | rule validation and RRULE text |
+| `recurrence` | `/recurrence` | rules, RRULE text and repeating dates |
 | `timezone` | `/timezone` | the IANA time zone database |
 | `plurals` | `/plurals` | CLDR plural rules |
 | `messageformat` | `/messageformat` | ICU messages and the translator |
@@ -191,6 +191,32 @@ defer parsed.deinit(gpa);
 `parse` returns null for invalid text. For a series with a zone use `fromStringInZone`,
 `parseInZone` and `toStringInZone`. They convert a timed `until` between local time in the
 rule and UTC in the text. An unknown zone is always an error.
+
+Use the rule above to find dates. The start counts as the first date, even when it falls
+outside the rule. `next` and `previous` exclude the point you pass. A range includes `from`
+and ends just before `before`, or after `count` results.
+
+```zig
+const Day = hereabouts.datetime.Day;
+const Series = hereabouts.recurrence.RecurrenceSeries(Day);
+const start = try Day.fromString("2026-12-08");
+const meetings = Series{ .start = start, .rule = rule };
+if (try meetings.next(start)) |next| {
+    std.debug.print("{s}\n", .{next.id}); // 2027-01-12
+}
+const five = try meetings.between(gpa, .{ .from = start, .count = 5 });
+defer gpa.free(five);
+```
+
+Use `RecurrenceSeries(LocalDateTime)` for times without a zone. A `RecurrenceSeriesInZone`
+has a local start and a `zone`. Its `nextInZone` and `previousInZone` take epoch milliseconds.
+Each end of a `betweenInZone` range is `.{ .day = d }` or `.{ .instant = t }`.
+
+A result has a `start` and a fixed-size `id` (10 bytes for a day or 19 with a time).
+A zoned result also has an `instant`. If the clock skips 02:30, the ID still says 02:30
+while the start shows the time after the jump. Looking up one date allocates nothing.
+Free a range with `gpa.free`. Keep ranges short for frequent rules, since every matching
+date goes into the returned slice.
 
 ## Timezone data
 
