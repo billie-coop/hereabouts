@@ -4,7 +4,9 @@ import { checkSeries } from "./search";
 import type { RecurrenceSeries, RecurrenceSeriesInZone } from "./types";
 
 /** Throws a RangeError if a series isn't valid: its start, rule and changes, and a zone's type. */
-const check = (series: RecurrenceSeries | RecurrenceSeriesInZone): void => {
+export const check = (
+	series: RecurrenceSeries | RecurrenceSeriesInZone,
+): void => {
 	checkSeries(series);
 	readChanges(series);
 };

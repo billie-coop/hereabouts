@@ -305,15 +305,22 @@ each thing apps do, one to try, and every function and type.
 
 ```typescript
 import { day } from '@billie-coop/hereabouts/datetime';
-import { recurrenceBetween, recurrenceNext, recurrenceRuleToString, recurrenceSeries } from '@billie-coop/hereabouts/recurrence';
+import {
+  recurrenceBetween,
+  recurrenceMove,
+  recurrenceNext,
+  recurrenceRemove,
+  recurrenceRuleToString,
+  recurrenceSeries,
+} from '@billie-coop/hereabouts/recurrence';
 
 // A class every other Tuesday and Thursday
-const yogaClass = recurrenceSeries({
+let yogaClass = recurrenceSeries({
   start: day(2027, 1, 5),
   rule: { frequency: 'weekly', interval: 2, byDay: [{ day: 'tu' }, { day: 'th' }] },
-  removed: ['2027-01-07'], // cancelled
-  moved: { '2027-01-19': day(2027, 1, 20) }, // on Wednesday instead
 });
+yogaClass = recurrenceRemove(yogaClass, '2027-01-07'); // cancelled
+yogaClass = recurrenceMove(yogaClass, '2027-01-19', day(2027, 1, 20)); // on Wednesday instead
 
 recurrenceNext(yogaClass, day(2027, 1, 5)); // { id: '2027-01-19', start: 2027-01-20 }
 recurrenceBetween(yogaClass, { from: day(2027, 1, 1), count: 3 }); // or before: day(2027, 2, 1)
@@ -324,6 +331,9 @@ recurrenceRuleToString(yogaClass.rule); // 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH'
 For something at a time, the start is a `LocalDateTime`. For a time in a time zone, add a `zone` and
 use the functions that end in `InZone`, which take and give instants. A range can also have days,
 read in that zone.
+
+A series stays plain data, with its changes in `removed`, `moved` and `added`, so you can save it as
+JSON. `isRecurrenceSeries` checks one that you read back.
 
 The details, for when you need them:
 
@@ -338,9 +348,10 @@ The details, for when you need them:
 - **`until`** is the same kind of value as the start. A `Day` includes all of that day.
 - **A start that is a `Day`** ignores hours, minutes and seconds in the rule. An hourly rule or finer
   is then an error.
-- **Changed dates.** `count` includes a removed date, and doesn't include an added one. Moved and
-  added dates can be anywhere, also before the start or after `until`. An id in `removed` is out,
-  whatever else is said about it. Adding a date that the series already has changes nothing.
+- **Changed dates.** A rule's `count` includes a removed date, and doesn't include an added one. A
+  range's `count` is the dates you get, so it's the other way round. Moved and added dates can be
+  anywhere, also before the start or after `until`. An id in `removed` is out, whatever else is said
+  about it. Adding a date that the series already has changes nothing.
 - **Ids** have to be written exactly as you got them. Anything else is a `RangeError`, because a
   cancelled date would quietly be back.
 - **Two dates can be at the same time**, when one was moved onto another. `recurrenceBetween` gives
@@ -368,8 +379,8 @@ const again = { ...rule, until: rule.until && localDateTimeToString(rule.until a
 
 It always has a time there, so give a `Day` one first: `localDateTime(rule.until, timeOfDay(0))`.
 
-Finding dates is about 6.7 KB min+gzip, and rules and RRULE text about 4.2 KB, or 8.1 KB together.
-The functions that take a zone add the time zone database: about 41 KB for everything.
+Finding and changing dates is about 7.2 KB min+gzip, and rules and RRULE text about 4.2 KB, or 8.6 KB
+together. The functions that take a zone add the time zone database: about 41 KB for everything.
 
 ## Time zone data
 

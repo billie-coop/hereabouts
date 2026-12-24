@@ -1,6 +1,12 @@
 // What the dates are, and a rule's `until`.
 export { Day, Instant, LocalDateTime } from "../datetime";
 export { recurrenceBetween, recurrenceNext, recurrencePrevious } from "./dates";
+export {
+	recurrenceAdd,
+	recurrenceMove,
+	recurrenceRemove,
+	recurrenceRestore,
+} from "./edit";
 export { isRecurrenceRule, recurrenceRule } from "./rule";
 export { isRecurrenceSeries, recurrenceSeries } from "./series";
 export {

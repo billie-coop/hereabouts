@@ -94,10 +94,23 @@ test.each(ENTRIES)(
 );
 
 const DATES = `
-import { recurrenceBetween, recurrenceNext, recurrencePrevious } from '@billie-coop/hereabouts/recurrence';
+import {
+	isRecurrenceSeries,
+	recurrenceAdd,
+	recurrenceBetween,
+	recurrenceMove,
+	recurrenceNext,
+	recurrencePrevious,
+	recurrenceRemove,
+	recurrenceRestore,
+	recurrenceSeries,
+} from '@billie-coop/hereabouts/recurrence';
 const start = { year: 2026, month: 12, day: 24 };
-const series = { start, rule: { frequency: 'daily' } };
+const series = recurrenceSeries({ start, rule: { frequency: 'daily' } });
+const id = '2026-12-25';
 console.log(
+	isRecurrenceSeries(series),
+	recurrenceRestore(recurrenceMove(recurrenceRemove(recurrenceAdd(series, start), id), id, start), id),
 	recurrenceNext(series, start),
 	recurrencePrevious(series, start),
 	recurrenceBetween(series, { from: start, before: start }),

@@ -23,8 +23,12 @@ import {
 	type RecurrenceSeries,
 	type RecurrenceSeriesInZone,
 	type RecurrenceWeekday,
+	recurrenceAdd,
 	recurrenceBetween,
 	recurrenceBetweenInZone,
+	recurrenceMove,
+	recurrenceRemove,
+	recurrenceRestore,
 	recurrenceRuleToString,
 	recurrenceRuleToStringInZone,
 } from "@billie-coop/hereabouts/recurrence";
@@ -186,7 +190,7 @@ export const datesOf = (c: Choices): ChosenDate[] => {
 		: recurrenceBetween(series, { from: startOf(c, from), count });
 	const added = new Set(c.added?.map(idOf));
 	const changeOf = (id: string): ChosenDate["change"] =>
-		added.has(id) ? "added" : c.moved?.[id] ? "moved" : undefined;
+		c.moved?.[id] ? "moved" : added.has(id) ? "added" : undefined;
 	return [
 		...dates.map((d) => ({ ...d, change: changeOf(d.id) })),
 		...(c.removed ?? []).map((id) => ({
@@ -199,72 +203,62 @@ export const datesOf = (c: Choices): ChosenDate[] => {
 
 // Changing single dates
 
-const isAdded = (c: Choices, id: string): boolean =>
-	(c.added ?? []).some((d) => idOf(d) === id);
-
-const withoutKey = <T>(o: { readonly [k: string]: T }, key: string) =>
-	Object.fromEntries(Object.entries(o).filter(([k]) => k !== key));
-
-/** Back to how the rule has it. An added date goes away. */
-export const restoreDate = (c: Choices, id: string): Choices => ({
-	...c,
-	removed: c.removed?.filter((r) => r !== id),
-	moved: withoutKey(c.moved ?? {}, id),
-	added: c.added?.filter((d) => idOf(d) !== id),
-});
-
-export const cancelDate = (c: Choices, id: string): Choices => {
-	const rest = restoreDate(c, id);
-	return isAdded(c, id)
-		? rest
-		: { ...rest, removed: [...(rest.removed ?? []), id].sort() };
+const withChange = (
+	c: Choices,
+	change: (series: RecurrenceSeries) => RecurrenceSeries,
+): Choices => {
+	const { removed, moved, added } = change(seriesOf(c));
+	return { ...c, removed, moved, added };
 };
 
-export const addDate = (c: Choices, d: Day, time?: TimeOfDay): Choices => {
-	const when = at(d, c.time && (time ?? c.time));
-	const id = idOf(when);
-	// The rule may have it already, cancelled or moved: then that's the date to put back.
-	const rest = restoreDate(c, id);
-	return ruleHas(c, id)
-		? rest
-		: { ...rest, added: [...(rest.added ?? []), when].sort(compare) };
-};
+export const cancelDate = (c: Choices, id: string): Choices =>
+	withChange(c, (series) => recurrenceRemove(series, id));
 
 export const moveDate = (
 	c: Choices,
 	id: string,
 	d: Day,
 	time?: TimeOfDay,
-): Choices => {
-	const rest = restoreDate(c, id);
-	if (isAdded(c, id)) return addDate(rest, d, time);
-	const to = at(d, c.time && (time ?? c.time));
-	return idOf(to) === id
-		? rest
-		: { ...rest, moved: { ...rest.moved, [id]: to } };
-};
+): Choices =>
+	withChange(c, (series) => recurrenceMove(series, id, whenOf(c, d, time)));
 
-const ruleHas = (c: Choices, id: string): boolean => {
+export const addDate = (c: Choices, d: Day, time?: TimeOfDay): Choices =>
+	// The rule may have it already, and then it isn't shown as an added one.
+	keepChanges(
+		withChange(c, (series) => recurrenceAdd(series, whenOf(c, d, time))),
+	);
+
+export const restoreDate = (c: Choices, id: string): Choices =>
+	withChange(c, (series) => recurrenceRestore(series, id));
+
+/** A day, at the time that was typed or else the series' own, if it has one. */
+const whenOf = (c: Choices, d: Day, time?: TimeOfDay): When =>
+	at(d, c.time && (time ?? c.time));
+
+const has = (series: RecurrenceSeries, id: string): boolean => {
 	const from = dateOfId(id);
-	if (isDay(from) === Boolean(c.time)) return false;
-	const [first] = recurrenceBetween(ruleSeriesOf(c), { from, count: 1 });
+	if (isDay(from) !== isDay(series.start)) return false;
+	const [first] = recurrenceBetween(series, { from, count: 1 });
 	return first?.id === id;
 };
 
 /**
  * After the rule or the start changed: only the changes that still do something. Added dates stay,
- * unless the series went from whole days to times or back.
+ * unless the rule has them now, or the series went from whole days to times or back.
  */
 export const keepChanges = (c: Choices): Choices => {
 	try {
+		const own = ruleSeriesOf(c);
+		const added = c.added?.filter(
+			(d) => isDay(d) === isDay(own.start) && !has(own, idOf(d)),
+		);
+		const isLeft = (id: string) => has({ ...own, added }, id);
 		return {
 			...c,
-			removed: c.removed?.filter((id) => ruleHas(c, id)),
+			added,
+			removed: c.removed?.filter(isLeft),
 			moved: Object.fromEntries(
-				Object.entries(c.moved ?? {}).filter(([id]) => ruleHas(c, id)),
-			),
-			added: c.added?.filter(
-				(d) => isDay(d) !== Boolean(c.time) && !ruleHas(c, idOf(d)),
+				Object.entries(c.moved ?? {}).filter(([id]) => isLeft(id)),
 			),
 		};
 	} catch {

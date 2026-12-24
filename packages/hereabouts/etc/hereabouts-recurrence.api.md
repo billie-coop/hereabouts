@@ -42,6 +42,9 @@ export interface LocalDateTime {
 }
 
 // @public
+export const recurrenceAdd: <S extends RecurrenceSeries | RecurrenceSeriesInZone>(series: S, date: S["start"]) => S;
+
+// @public
 export const recurrenceBetween: <T extends Day | LocalDateTime>(series: RecurrenceSeries<T>, range: RecurrenceRange<T>) => RecurrenceDate<T>[];
 
 // @public
@@ -82,6 +85,9 @@ export interface RecurrenceDay {
 export type RecurrenceFrequency = "yearly" | "monthly" | "weekly" | "daily" | "hourly" | "minutely" | "secondly";
 
 // @public
+export const recurrenceMove: <S extends RecurrenceSeries | RecurrenceSeriesInZone>(series: S, id: string, to: S["start"]) => S;
+
+// @public
 export const recurrenceNext: <T extends Day | LocalDateTime>(series: RecurrenceSeries<T>, after: T) => RecurrenceDate<T> | undefined;
 
 // @public
@@ -103,6 +109,12 @@ export type RecurrenceRange<T extends Day | LocalDateTime | Instant> = {
     readonly count: number;
     readonly before?: undefined;
 };
+
+// @public
+export const recurrenceRemove: <S extends RecurrenceSeries | RecurrenceSeriesInZone>(series: S, id: string) => S;
+
+// @public
+export const recurrenceRestore: <S extends RecurrenceSeries | RecurrenceSeriesInZone>(series: S, id: string) => S;
 
 // @public
 export interface RecurrenceRule {

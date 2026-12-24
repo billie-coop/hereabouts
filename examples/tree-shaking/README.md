@@ -32,7 +32,7 @@ if no module has import-time side effects.
 | `days.js` | day math only (`/datetime`), no zone | 2.4 KB | **1.2 KB** | | |
 | `local-date-times.js` | local date-times, nth weekdays, week numbers, no zone | 5.4 KB | **2.2 KB** | | |
 | `recurrence-rules.js` | check a recurrence rule, read and write RRULE text (`/recurrence`), no zone | 10.8 KB | **4.2 KB** | | |
-| `recurrence-dates.js` | find the dates of a recurrence rule (`/recurrence`), no zone | 17.7 KB | **6.8 KB** | | |
+| `recurrence-dates.js` | find the dates of a recurrence rule (`/recurrence`), no zone | 18.6 KB | **7.0 KB** | | |
 | `convenience.js` | convenience object (`cldrFramework().get('en').Numbers...`) | 331.9 KB | 106.2 KB | | |
 | `side-effects-probe.js` | only `cldrVersion()` | 0.03 KB | | | |
 

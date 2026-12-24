@@ -17,7 +17,8 @@ const code = report
 	.replace(/\r/g, "")
 	.replace(/^ *\/\/.*\n/gm, "")
 	.replace(/readonly /g, "")
-	.replace(/<T extends [^>=]+(?: = [^>]+)?>/g, "<T>");
+	.replace(/<T extends [^>=]+(?: = [^>]+)?>/g, "<T>")
+	.replace(/<S extends RecurrenceSeries \| RecurrenceSeriesInZone>/g, "");
 
 test("the docs have every function, with its signature", () => {
 	const exported = [

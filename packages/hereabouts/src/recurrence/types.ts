@@ -114,10 +114,11 @@ export interface RecurrenceRule {
  *
  * `removed` and `moved` name a date by its {@link RecurrenceDate} `id`. An id that isn't one of the
  * series does nothing, so ones that are left over after the rule changes are harmless. It has to
- * be written exactly as it was given, though: anything else is an error.
+ * be written exactly as it was given, though: anything else is an error. An id in `removed` is out,
+ * whatever else is said about it.
  *
- * An id in `removed` is out, whatever else is said about it. So a moved date that is removed and
- * then put back is where it was moved to.
+ * {@link recurrenceRemove}, {@link recurrenceMove}, {@link recurrenceAdd} and
+ * {@link recurrenceRestore} make these changes.
  *
  * @public
  */

@@ -54,10 +54,11 @@ const EXAMPLES: { title: string; text: ReactNode; code: string }[] = [
 		title: "Cancel one, move one, add one",
 		text: (
 			<>
-				The changes are part of the series. Use a date’s <code>id</code> to
-				cancel or move it. The <code>id</code> stays the same after a move, so a
-				note, a booking or a payment that you keep under it stays with the right
-				date.
+				Each function gives you a new series, with the change in it. Use a
+				date’s <code>id</code> to cancel or move it. The <code>id</code> stays
+				the same after a move, so a note, a booking or a payment that you keep
+				under it stays with the right date. <code>recurrenceRestore</code> puts
+				a date back.
 			</>
 		),
 		code: changes,
@@ -174,7 +175,8 @@ export const RepeatingDatesDocs = ({ example }: { example: ReactNode }) => (
 		<p>
 			All of it comes from <code>@billie-coop/hereabouts/recurrence</code>.{" "}
 			<code>T</code> is <code>Day</code> or <code>LocalDateTime</code>,
-			whichever your start is. Every field is read-only.
+			whichever your start is. <code>S</code> is your series, with a time zone
+			or without. Every field is read-only.
 		</p>
 		{FUNCTIONS.map(([group, functions]) => (
 			<div key={group}>
@@ -227,8 +229,8 @@ export const RepeatingDatesDocs = ({ example }: { example: ReactNode }) => (
 				still says 2:30. When 1:30 happens twice, it’s the first one.
 			</li>
 			<li>
-				A <code>count</code> includes cancelled dates, and doesn’t include added
-				ones.
+				A rule’s <code>count</code> includes cancelled dates, and doesn’t
+				include added ones. A range’s <code>count</code> is the dates you get.
 			</li>
 			<li>
 				Two dates can be at the same time, after a move.{" "}

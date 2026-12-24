@@ -110,18 +110,35 @@ test("every changed date is in the list, in order", () => {
 });
 
 test("putting dates back gives the rule's own dates", () => {
-	const back = ids(changed(lessons)).reduce(restoreDate, changed(lessons));
+	const { added: _, ...others } = changed(lessons);
+	const back = ids(others).reduce(restoreDate, others);
 	expect(codeOf(back)).toEqual(codeOf(lessons));
 });
 
-test("an added date that is moved or cancelled isn't a date of the rule", () => {
+test("an added date can be moved, cancelled and put back like the others", () => {
+	const id = "2027-03-13";
+	const shown = (c: Choices) => {
+		const date = datesOf(c).find((d) => d.id === id);
+		return date && [dayToString(dayOf(date.start)), date.change];
+	};
 	const added = addDate(wholeDays, day(2027, 3, 13));
-	expect(moveDate(added, "2027-03-13", day(2027, 3, 14)).added).toEqual([
-		day(2027, 3, 14),
-	]);
-	expect(cancelDate(added, "2027-03-13").removed ?? []).toEqual([]);
-	// The series has this one, so nothing is added.
-	expect(addDate(wholeDays, day(2027, 3, 11)).added ?? []).toEqual([]);
+	const moved = moveDate(added, id, day(2027, 3, 14));
+	const cancelled = cancelDate(moved, id);
+	expect(shown(added)).toEqual([id, "added"]);
+	expect(shown(moved)).toEqual(["2027-03-14", "moved"]);
+	expect(shown(cancelled)).toEqual([id, "removed"]);
+	expect(shown(restoreDate(cancelled, id))).toEqual([id, "added"]);
+	// It isn't one of the rule's, so it stays as it is when the rule changes.
+	expect(shown(keepChanges({ ...moved, weekdays: ["tu"] }))).toEqual(
+		shown(moved),
+	);
+});
+
+test("adding a date that the rule has puts it back, and adds nothing", () => {
+	const thursday = day(2027, 3, 11);
+	const cancelled = cancelDate(wholeDays, "2027-03-11");
+	expect(addDate(wholeDays, thursday).added).toEqual([]);
+	expect(datesOf(addDate(cancelled, thursday))).toEqual(datesOf(wholeDays));
 });
 
 test("changes that no longer do anything are dropped", () => {

@@ -5,7 +5,7 @@
 
 export interface ApiFunction {
 	name: string;
-	/** What follows the name in TypeScript, without `<T extends …>`. */
+	/** What follows the name in TypeScript, without `<T extends …>` and `<S extends …>`. */
 	signature: string;
 	about: string;
 }
@@ -42,22 +42,6 @@ export const FUNCTIONS: [group: string, functions: ApiFunction[]][] = [
 				signature:
 					"(v: unknown): v is RecurrenceSeries | RecurrenceSeriesInZone",
 				about: "True for a valid series, such as one from stored JSON.",
-			},
-		],
-	],
-	[
-		"Check only a rule",
-		[
-			{
-				name: "recurrenceRule",
-				signature: "(rule: RecurrenceRule): RecurrenceRule",
-				about:
-					"Gives the rule back, or throws an error that says what’s wrong.",
-			},
-			{
-				name: "isRecurrenceRule",
-				signature: "(v: unknown): v is RecurrenceRule",
-				about: "True for a valid rule, such as one from stored JSON.",
 			},
 		],
 	],
@@ -104,6 +88,47 @@ export const FUNCTIONS: [group: string, functions: ApiFunction[]][] = [
 				signature:
 					"(series: RecurrenceSeriesInZone, range: RecurrenceRange<Day | Instant>): RecurrenceDateInZone[]",
 				about: "The dates between two days there, or the next five.",
+			},
+		],
+	],
+	[
+		"Change one date",
+		[
+			{
+				name: "recurrenceRemove",
+				signature: "(series: S, id: string): S",
+				about: "Cancels a date.",
+			},
+			{
+				name: "recurrenceMove",
+				signature: '(series: S, id: string, to: S["start"]): S',
+				about: "Moves a date to another day or time. It keeps its id.",
+			},
+			{
+				name: "recurrenceAdd",
+				signature: '(series: S, date: S["start"]): S',
+				about: "Adds an extra date.",
+			},
+			{
+				name: "recurrenceRestore",
+				signature: "(series: S, id: string): S",
+				about: "Puts a cancelled or moved date back.",
+			},
+		],
+	],
+	[
+		"Check only a rule",
+		[
+			{
+				name: "recurrenceRule",
+				signature: "(rule: RecurrenceRule): RecurrenceRule",
+				about:
+					"Gives the rule back, or throws an error that says what’s wrong.",
+			},
+			{
+				name: "isRecurrenceRule",
+				signature: "(v: unknown): v is RecurrenceRule",
+				about: "True for a valid rule, such as one from stored JSON.",
 			},
 		],
 	],
