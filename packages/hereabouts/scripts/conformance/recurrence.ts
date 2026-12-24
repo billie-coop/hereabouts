@@ -16,6 +16,7 @@ import {
 	recurrenceRuleToString,
 	recurrenceRuleToStringInZone,
 } from "../../src/recurrence";
+import { dateCases } from "./_recurrence-dates";
 import { collector, type ConformanceCase, random } from "./_shared";
 
 export const cases = (): ConformanceCase[] => {
@@ -121,5 +122,6 @@ export const cases = (): ConformanceCase[] => {
 	const rng = random(1972);
 	for (let i = 0; i < 40; i++)
 		check(randomSeries(ZONES[i % ZONES.length], rng.next).rule);
+	dateCases(add);
 	return cases;
 };

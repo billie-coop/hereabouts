@@ -19,8 +19,7 @@ import {
 	recurrenceSeries,
 	type RecurrenceSeries,
 } from "../../src/recurrence";
-import { RNG } from "../utils/rng";
-import { compare, randomSeries, ZONES } from "./random";
+import { compareSample } from "./random";
 
 const read = (s: string): Day | LocalDateTime =>
 	s.includes("T") ? localDateTimeFromString(s) : dayFromString(s);
@@ -585,13 +584,7 @@ describe("what isn't valid", () => {
 });
 
 test("random rules have the dates that following the RFC step by step gives", () => {
-	const rng = new RNG("recurrence");
-	const random = () => rng.rand();
-	let dates = 0;
-	for (let i = 0; i < 40; i++) {
-		const zone = ZONES[i % ZONES.length];
-		dates += compare(randomSeries(zone, random), zone, random);
-	}
+	const dates = compareSample();
 	// Most of them have more than the start.
 	expect(dates).toBeGreaterThan(1000);
 });

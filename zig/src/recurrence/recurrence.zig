@@ -10,3 +10,10 @@ pub const RecurrenceDay = rule.RecurrenceDay;
 pub const isRecurrenceRule = rule.isRecurrenceRule;
 pub const RuleError = rule.RuleError;
 pub const TextError = rule.TextError;
+
+const dates = @import("dates.zig");
+pub const RecurrenceSeries = dates.RecurrenceSeries;
+pub const RecurrenceSeriesInZone = dates.RecurrenceSeriesInZone;
+pub const RecurrenceRange = dates.RecurrenceRange;
+pub const RecurrenceDate = dates.RecurrenceDate;
+pub const RecurrenceDateInZone = dates.RecurrenceDateInZone;

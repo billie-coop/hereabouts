@@ -27,6 +27,7 @@ import {
 	type RecurrenceRule,
 	recurrenceRuleToString,
 } from "../../src/recurrence";
+import { RNG } from "../utils/rng";
 import {
 	type SlowChanges,
 	slowChanged,
@@ -503,4 +504,21 @@ export const compare = (
 		}
 	}
 	return walls.length;
+};
+
+// The comparisons draw from the same stream as the rules. Visit each series
+// here so the conformance generator sees exactly the same sample.
+export const compareSample = (
+	visit?: (series: RandomSeries, zone: string) => void,
+): number => {
+	const rng = new RNG("recurrence");
+	const random = () => rng.rand();
+	let dates = 0;
+	for (let i = 0; i < 40; i++) {
+		const zone = ZONES[i % ZONES.length];
+		const series = randomSeries(zone, random);
+		visit?.(series, zone);
+		dates += compare(series, zone, random);
+	}
+	return dates;
 };
