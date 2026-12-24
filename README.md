@@ -70,13 +70,14 @@ localeFlag('de-AT');                                           // '🇦🇹'
 
 One package with subpath exports. The root has everything that needs locale data plus most
 of the subpaths; a subpath is useful when you only need that part, or for what the root doesn't
-include (`/timezone`, `/unit-converter`). The same function imported from the root and from a
-subpath is the same function.
+include (`/recurrence`, `/timezone`, `/unit-converter`). The same function imported from the root
+and from a subpath is the same function.
 
 | import from | contents |
 |---|---|
 | `@billie-coop/hereabouts` | locale data and the locale functions (number, currency, unit, date and list formatting, display names, calendars), plus everything in `/datetime`, `/decimal`, `/messageformat`, `/plurals`, `/language-tag`, `/locale`, `/locale-matcher`; the [convenience object](#the-convenience-object) |
 | `@billie-coop/hereabouts/datetime` | `Day`, `TimeOfDay`, instants, zones |
+| `@billie-coop/hereabouts/recurrence` | [rules for repeating dates](#recurrence-rules), and RRULE text |
 | `@billie-coop/hereabouts/decimal` | arbitrary precision decimals and rationals |
 | `@billie-coop/hereabouts/timezone` | the IANA time zone database (`tz*`, `setTimeZoneData`) |
 | `@billie-coop/hereabouts/messageformat` | ICU message formatting and the translator |
@@ -293,6 +294,68 @@ skeletons, intervals, relative time) are in the root too.
 Day math alone is about 1.2 KB min+gzip, or 2.2 KB with local date-times, nth weekdays and week
 numbers; the zone functions add the time zone database (about 32 KB). Moving from date-fns:
 [examples/date-fns-migration](https://github.com/billie-coop/hereabouts/tree/main/examples/date-fns-migration).
+
+## Recurrence rules
+
+`@billie-coop/hereabouts/recurrence` has the rule for something that repeats, as plain data, and
+reads and writes it as RRULE text, the form calendar apps use. It doesn't find the dates yet.
+
+```typescript
+import { day } from '@billie-coop/hereabouts/datetime';
+import { recurrenceRule, recurrenceRuleFromString, recurrenceRuleToString } from '@billie-coop/hereabouts/recurrence';
+
+// The second Tuesday of every month, until the end of the year
+const rule = recurrenceRule({
+  frequency: 'monthly',
+  byDay: [{ day: 'tu', nthOfPeriod: 2 }],
+  until: day(2026, 12, 31),
+});
+recurrenceRuleToString(rule); // 'FREQ=MONTHLY;UNTIL=20261231;BYDAY=2TU'
+
+recurrenceRuleFromString('FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH');
+// { frequency: 'weekly', interval: 2, byDay: [{ day: 'tu' }, { day: 'th' }] }
+```
+
+A rule has no time zone, and says nothing about when the series starts. It can be stored as JSON
+or as its text. Rules that mean the same because only the order of a list differs, or a default
+such as `interval: 1` is spelled out, have the same text.
+
+**Checking.** `recurrenceRule` returns the rule, or throws a `RangeError` that says what's wrong:
+`byWeekNo needs a yearly rule, and this one is monthly`. `isRecurrenceRule` gives true or false, and
+`recurrenceRuleParse` gives `undefined` for text that isn't a valid rule. Reading accepts what has
+one meaning (lower case, a leading `RRULE:`, spaces around the parts) and refuses what it would have
+to ignore or guess, such as a part it doesn't know or one given twice.
+
+**Other calendars.** A rule can name any calendar, such as `rscale: 'hebrew'`, and have leap months,
+so that none is lost when you store it.
+
+**until** is the same kind of value as the start of the series: a `Day` for whole days, or a
+`LocalDateTime` for a series with a time. RRULE text has it in UTC when the start has a time zone
+(`UNTIL=20261231T140000Z`). Only for those, use the functions that take the zone, which add the time
+zone data to your bundle:
+
+```typescript
+import { recurrenceRuleFromStringInZone, recurrenceRuleToStringInZone } from '@billie-coop/hereabouts/recurrence';
+
+const daily = recurrenceRuleFromStringInZone('FREQ=DAILY;UNTIL=20261231T140000Z', 'America/New_York');
+daily.until; // 2026-12-31T09:00:00, the local time
+recurrenceRuleToStringInZone(daily, 'America/New_York'); // 'FREQ=DAILY;UNTIL=20261231T140000Z'
+```
+
+**JSCalendar** (RFC 8984) has the same rule with the same fields. Only `until` differs: there it's
+text.
+
+```typescript
+import { type LocalDateTime, localDateTimeFromString, localDateTimeToString } from '@billie-coop/hereabouts/datetime';
+
+// From JSCalendar data to a rule, and back
+const rule = recurrenceRule({ ...data, until: data.until && localDateTimeFromString(data.until) });
+const again = { ...rule, until: rule.until && localDateTimeToString(rule.until as LocalDateTime) };
+```
+
+It always has a time there, so give a `Day` one first: `localDateTime(rule.until, timeOfDay(0))`.
+
+Rules and RRULE text are about 4.2 KB min+gzip, or 37 KB with the functions that take a zone.
 
 ## Time zone data
 
@@ -545,6 +608,7 @@ no `.format`. Pass them to functions instead: `dateAdd(date, { day: 1 })`,
 - Arbitrary precision decimal and rational math.
 - `Day`, `TimeOfDay` and instants with explicit IANA time zones, and date, interval and relative
   time formatting. Gregorian, ISO-8601, Japanese, Persian and Buddhist calendars.
+- Rules for repeating dates, checked, to and from RRULE text.
 - The IANA time zone database, with aliases and deprecated ids resolved.
 - Cardinal, ordinal and range plural rules.
 - ICU message formatting, and a translator for an app's own text.

@@ -145,6 +145,7 @@ const cases = [
 	["decimal.js", repo, "2x-decimal"],
 	["days.js", repo, "2x-days"],
 	["local-date-times.js", repo, "2x-local-date-times"],
+	["recurrence-rules.js", repo, "2x-recurrence-rules"],
 	...(process.env.PROBE
 		? [["side-effects-probe.js", repo, "side-effects-probe"]]
 		: []),

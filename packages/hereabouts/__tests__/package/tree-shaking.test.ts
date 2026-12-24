@@ -72,3 +72,23 @@ test.each(ENTRIES)(
 		expect(root).toBeLessThanOrEqual(subpath + SLACK);
 	},
 );
+
+const RULES = `
+import { recurrenceRuleFromString, recurrenceRuleToString } from '@billie-coop/hereabouts/recurrence';
+console.log(recurrenceRuleToString(recurrenceRuleFromString('FREQ=DAILY')));
+`;
+
+test.each(ENTRIES)(
+	"recurrence rules without a zone have no time zone data, %s in a %s package",
+	async (file, type) => {
+		const plain = await bundleSize(RULES, file, type);
+		const inZone = RULES.replace(/FromString/g, "FromStringInZone").replace(
+			"'FREQ=DAILY'",
+			"'FREQ=DAILY', 'UTC'",
+		);
+		const zoned = await bundleSize(inZone, file, type);
+		expect(plain).toBeGreaterThan(1000);
+		// The data is about 30 KB.
+		expect(zoned).toBeGreaterThan(plain + 25000);
+	},
+);
