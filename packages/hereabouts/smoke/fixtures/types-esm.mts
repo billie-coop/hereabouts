@@ -33,6 +33,12 @@ const due: Day | undefined = dayFromString("2026-01-31");
 const weekly: RecurrenceRule = { frequency: "weekly", until: due };
 const next: Day | undefined =
 	due && recurrenceNext({ start: due, rule: weekly }, due)?.start;
+const nextId: string | undefined =
+	due &&
+	recurrenceNext(
+		{ start: due, rule: weekly, added: [due], removed: ["2026-02-07"] },
+		due,
+	)?.id;
 const en = {
 	"{n} items": "{n, plural, one {# item} other {# items}}",
 	Save: "Save",
@@ -47,6 +53,7 @@ export const all = [
 	due && dayAdd(due, { days: 1 }),
 	recurrenceRuleToString(weekly),
 	next,
+	nextId,
 	s,
 	fw,
 	fmt,

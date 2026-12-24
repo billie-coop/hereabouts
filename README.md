@@ -332,10 +332,10 @@ import { recurrenceBetween, recurrenceNext, recurrencePrevious } from '@billie-c
 // The last day of every month
 const rent = { start: day(2026, 1, 31), rule: recurrenceRule({ frequency: 'monthly', byMonthDay: [-1] }) };
 
-recurrenceNext(rent, day(2026, 2, 28)); // { start: 2026-03-31 }, the first after that day
-recurrencePrevious(rent, day(2026, 2, 28)); // { start: 2026-01-31 }, the last before it
+recurrenceNext(rent, day(2026, 2, 28)); // { id: '2026-03-31', start: 2026-03-31 }, the first after that day
+recurrencePrevious(rent, day(2026, 2, 28)); // { id: '2026-01-31', start: 2026-01-31 }, the last before it
 recurrenceBetween(rent, { from: day(2026, 2, 28), before: day(2026, 4, 30) });
-// [{ start: 2026-02-28 }, { start: 2026-03-31 }], with `from` and without `before`
+// 2026-02-28 and 2026-03-31, with `from` and without `before`
 ```
 
 When there are no more, next and previous give `undefined`. Dates are worked out as you ask for
@@ -354,10 +354,10 @@ const walk = {
   zone: 'America/Vancouver',
 };
 recurrenceNextInZone(walk, Date.now());
-// { start: 2026-12-29T09:00:00, instant: 1798560000000 }
+// { id: '2026-12-29T09:00:00', start: 2026-12-29T09:00:00, instant: 1798560000000 }
 ```
 
-- The start is always the first date, and `count` includes it, even when it doesn't fit the rule.
+- The start is always the first date of the rule, and `count` includes it, even when it doesn't fit.
 - What the rule leaves out comes from the start: `{ frequency: 'weekly' }` from a Tuesday is every
   Tuesday. A yearly rule with days of the month and no month is in the start's month, as RFC 8984
   says; rrule.js uses every month.
@@ -369,6 +369,53 @@ recurrenceNextInZone(walk, Date.now());
   and seconds in the rule are ignored, and an hourly rule or finer is an error.
 - Dates are only found in the Gregorian calendar, up to the year 9999. Another one, such as
   `rscale: 'hebrew'`, throws a `RangeError` that says it's not supported.
+
+### Cancelling, moving and adding single dates
+
+A series can have dates that were `removed`, `moved` or `added` by hand. They're plain data too, so
+the whole series can be stored as JSON, and the same functions take them into account:
+
+```typescript
+import { recurrenceBetweenInZone } from '@billie-coop/hereabouts/recurrence';
+
+const at = (d: number, hour: number) => localDateTime(day(2026, 12, d), timeOfDay(hour));
+
+// Every Tuesday at 9:00. The 8th is cancelled, the 15th is on Wednesday at 10:00 instead, and
+// there's an extra walk on Friday the 18th at 14:00.
+const walks = {
+  ...walk,
+  removed: ['2026-12-08T09:00:00'],
+  moved: { '2026-12-15T09:00:00': at(16, 10) },
+  added: [at(18, 14)],
+};
+recurrenceBetweenInZone(walks, { from: Date.UTC(2026, 11, 7), before: Date.UTC(2026, 11, 21) });
+// { id: '2026-12-15T09:00:00', start: 2026-12-16T10:00:00, instant: 1797440400000 }
+// { id: '2026-12-18T14:00:00', start: 2026-12-18T14:00:00, instant: 1797627600000 }
+```
+
+Every date has an `id`: the date the rule gave, before any move, as text. Keep a booking, a note or
+a payment under it, and it still belongs to that walk after it moves. `removed` and `moved` name a
+date by its id. To undo a change, take it out again.
+
+- **Show `start`, and store `id`.** They differ for a moved date, and when the clocks change: 2:30
+  that is skipped has `start` 3:30 and 2:30 in its id.
+- **Moved and added dates can be anywhere**, also before the start or after `until`. `count`
+  includes a removed date, and doesn't include an added one.
+- **Two dates can be at the same time**, when one was moved onto another. `recurrenceBetween` gives
+  both. `recurrenceNext` and `recurrencePrevious` give only one of them, so don't step from date to
+  date with those to list them all.
+- **One id is one date.** Adding a date that the series already has changes nothing, also when that
+  one was moved away. An id in `removed` is out, whatever else is said about it.
+- **An id has to be written exactly as you got it.** Anything else throws a `RangeError`, because a
+  cancelled date would quietly be back.
+
+**Changing the rule or the start later** can change the ids. Changing the time of the series, say
+from 9:00 to 9:30, changes every one, because the time is in the id. Then a removed or moved date
+whose id the rule no longer gives does nothing, and what your app keeps under that id has no date
+any more. So end the series with `until`, and start another one: the ids of past dates stay. Added
+dates after the `until` are still there, so take those to the new series. If you change the rule in
+place instead, compare the ids you have with the ones that come out now, and ask people about the
+rest.
 
 ### Checking, storing and RRULE text
 
@@ -407,8 +454,8 @@ const again = { ...rule, until: rule.until && localDateTimeToString(rule.until a
 
 It always has a time there, so give a `Day` one first: `localDateTime(rule.until, timeOfDay(0))`.
 
-Finding dates is about 5.5 KB min+gzip, and rules and RRULE text about 4.2 KB, or 7.3 KB together.
-The functions that take a zone add the time zone database: about 40 KB for everything.
+Finding dates is about 6.7 KB min+gzip, and rules and RRULE text about 4.2 KB, or 8.1 KB together.
+The functions that take a zone add the time zone database: about 41 KB for everything.
 
 ## Time zone data
 

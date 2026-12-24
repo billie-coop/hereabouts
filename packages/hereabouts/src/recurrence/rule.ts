@@ -68,7 +68,7 @@ const FIELDS = [
 type Fields = Record<string, unknown>;
 
 /** The value as it would be written in code, for an error. */
-const show = (v: unknown): string => {
+export const show = (v: unknown): string => {
 	try {
 		return typeof v === "number" ? String(v) : JSON.stringify(v) || String(v);
 	} catch {
@@ -76,7 +76,7 @@ const show = (v: unknown): string => {
 	}
 };
 
-const isObject = (v: unknown): v is Fields =>
+export const isObject = (v: unknown): v is Fields =>
 	typeof v === "object" && v !== null && !Array.isArray(v);
 
 const isIntIn = (v: unknown, min: number, max: number): v is number =>

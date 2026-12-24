@@ -109,12 +109,44 @@ export interface RecurrenceRule {
 }
 
 /**
+ * What was changed by hand in a {@link RecurrenceSeries}: one date is cancelled, another moves to
+ * the next day, and there's an extra one. It's plain data, like the rule.
+ *
+ * `removed` and `moved` name a date by its {@link RecurrenceDate} `id`. An id that isn't one of the
+ * series does nothing, so ones that are left over after the rule changes are harmless. It has to
+ * be written exactly as it was given, though: anything else is an error.
+ *
+ * An id in `removed` is out, whatever else is said about it. So a moved date that is removed and
+ * then put back is where it was moved to.
+ *
+ * @public
+ */
+export interface RecurrenceChanges<
+	T extends Day | LocalDateTime = Day | LocalDateTime,
+> {
+	/**
+	 * Extra dates, the same kind of value as the start. They can be anywhere, also before the start
+	 * or after the rule's `until`, and a `count` doesn't include them. The id is the date itself, so
+	 * one that the series already has is still one date.
+	 */
+	readonly added?: readonly T[];
+	/** The ids of dates that are cancelled. A `count` still includes them, as RFC 5545 says. */
+	readonly removed?: readonly string[];
+	/**
+	 * Where dates were moved to, by id. That can be anywhere, also onto another date: both are then
+	 * there, each with its own id. An added date can be moved too.
+	 */
+	readonly moved?: { readonly [id: string]: T };
+}
+
+/**
  * Something that repeats: its first date, and the rule for the others. An object with more in it,
  * such as an app's own booking, works too.
  *
  * `start` is a {@link Day} for whole days, such as a due date or a birthday, and a
- * {@link LocalDateTime} in whole seconds for something at a time. It's always the first date, and
- * a `count` includes it, even when it doesn't fit the rule.
+ * {@link LocalDateTime} in whole seconds for something at a time. It's always the first date the
+ * rule gives, and a `count` includes it, even when it doesn't fit the rule. To cancel or move that
+ * date, use `removed` or `moved` like for any other: the rule keeps counting from `start`.
  *
  * What the rule leaves out comes from the start: a monthly rule with no days is on the start's day
  * of the month, at its time. A yearly rule with days of the month but no month is in the start's
@@ -124,7 +156,7 @@ export interface RecurrenceRule {
  */
 export interface RecurrenceSeries<
 	T extends Day | LocalDateTime = Day | LocalDateTime,
-> {
+> extends RecurrenceChanges<T> {
 	readonly start: T;
 	readonly rule: RecurrenceRule;
 	/** A series with a zone is a {@link RecurrenceSeriesInZone}, which has its own functions. */
@@ -133,11 +165,12 @@ export interface RecurrenceSeries<
 
 /**
  * A {@link RecurrenceSeries} at a time in a time zone: every Tuesday at 9:00 in Vancouver. The
- * time on the clock stays the same when the clocks change.
+ * time on the clock stays the same when the clocks change. Added and moved dates are local times
+ * in the zone too.
  *
  * @public
  */
-export interface RecurrenceSeriesInZone {
+export interface RecurrenceSeriesInZone extends RecurrenceChanges<LocalDateTime> {
 	readonly start: LocalDateTime;
 	readonly rule: RecurrenceRule;
 	/** An IANA id, such as 'America/Vancouver'. */
@@ -145,13 +178,25 @@ export interface RecurrenceSeriesInZone {
 }
 
 /**
- * One of the dates of a series. `start` is the same kind of value as the start of the series.
+ * One of the dates of a series. `start` is when it is, the same kind of value as the start of the
+ * series.
+ *
+ * `id` names this one date, to keep something with it: a booking, a note or a payment. It's the
+ * date the rule gave, before any move, as text: `2026-12-15T09:00:00`, or `2026-12-15` when the
+ * start is a {@link Day}. It stays the same when the date is moved, when others are added or
+ * removed, and when the clocks change: a daily 2:30 that is skipped and becomes 3:30 still has
+ * 2:30 in its id. Each date has one text, and sorting the ids sorts them by date.
+ *
+ * The ids come from the start and the rule. Changing those can change every id, and changing the
+ * time of the series always does, because the time is in it. To keep the ids of past dates, end
+ * the series with `until` and start another one.
  *
  * @public
  */
 export interface RecurrenceDate<
 	T extends Day | LocalDateTime = Day | LocalDateTime,
 > {
+	readonly id: string;
 	readonly start: T;
 }
 

@@ -9,6 +9,7 @@ import {
 	isDay,
 	isLocalDateTime,
 	timeOfDay,
+	timeOfDayFromMillis,
 	timeOfDayToMillis,
 	weeksInYear,
 } from "../datetime";
@@ -60,7 +61,7 @@ const mod = (a: number, b: number): number => a - Math.floor(a / b) * b;
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
 /** Sorted, each one once. */
-export const sortedSet = (list: readonly number[]): number[] =>
+const sortedSet = (list: readonly number[]): number[] =>
 	list
 		.slice()
 		.sort((a, b) => a - b)
@@ -240,20 +241,41 @@ const stepTimes = (rule: RecurrenceRule, first: number, step: number) => {
 	};
 };
 
-/** Looks for dates in a series. All of it is in wall clock milliseconds. */
-export interface Search {
+/** A date in wall clock milliseconds. */
+export const wallFromDate = (v: Day | LocalDateTime): number =>
+	isDay(v)
+		? dayToEpochDay(v) * MS_PER_DAY
+		: dayToEpochDay(v.day) * MS_PER_DAY + timeOfDayToMillis(v.time);
+
+/** The other way: a `Day` if the series is one of whole days. */
+export const dateFromWall = (
+	wall: number,
+	wholeDays: boolean,
+): Day | LocalDateTime => {
+	const n = Math.floor(wall / MS_PER_DAY);
+	const day = dayFromEpochDay(n);
+	return wholeDays
+		? day
+		: { day, time: timeOfDayFromMillis(wall - n * MS_PER_DAY) };
+};
+
+/**
+ * Looks for the dates of a series. Points are numbers, and so are the dates of a rule: wall clock
+ * milliseconds.
+ */
+export interface Search<T = number> {
 	/** The first date after a point. */
-	next(after: number): number | undefined;
+	next(after: number): T | undefined;
 	/** The last date before a point. */
-	previous(before: number): number | undefined;
+	previous(before: number): T | undefined;
 	/** The dates from a point, included, up to another, which isn't. */
-	between(from: number, before: number): number[];
+	between(from: number, before: number): T[];
 }
 
 /** The dates of a rule that starts at `start`, which is valid and has whole seconds. */
 const searchRule = (original: RecurrenceRule, start: LocalDateTime): Search => {
 	const startDay = dayToEpochDay(start.day);
-	const first = startDay * MS_PER_DAY + timeOfDayToMillis(start.time);
+	const first = wallFromDate(start);
 
 	const rule: Writable<RecurrenceRule> = withStart(original, start);
 	rule.byHour = rule.byHour && sortedSet(rule.byHour);
@@ -428,8 +450,14 @@ const searchRule = (original: RecurrenceRule, start: LocalDateTime): Search => {
 			? Infinity
 			: isDay(until)
 				? (dayToEpochDay(until) + 1) * MS_PER_DAY - 1
-				: dayToEpochDay(until.day) * MS_PER_DAY + timeOfDayToMillis(until.time),
+				: wallFromDate(until),
 	);
+
+	// How far the dates of a rule with a count were counted, how many are left after that, and the
+	// last one once it's found. A search can ask many times, when dates in a row were removed.
+	let counted = first;
+	let left = count ? count - 1 : 0;
+	let last = count === 1 ? first : undefined;
 
 	/**
 	 * The last time a date can be at. For a rule with a count that's its last date, which takes
@@ -437,22 +465,19 @@ const searchRule = (original: RecurrenceRule, start: LocalDateTime): Search => {
 	 * difference to what is asked.
 	 */
 	const endBy = (limit: number): number => {
-		let end = lastTime;
-		if (count) {
-			let left = count - 1;
-			if (!left) {
-				return first;
-			}
-			walk(first + 1, Math.min(limit, lastTime), false, (day, times) => {
+		const to = Math.min(limit, lastTime);
+		if (count && last === undefined && to > counted) {
+			walk(counted + 1, to, false, (day, times) => {
 				if (times.length < left) {
 					left -= times.length;
 					return false;
 				}
-				end = day + times[left - 1];
+				last = day + times[left - 1];
 				return true;
 			});
+			counted = to;
 		}
-		return end;
+		return last === undefined ? lastTime : last;
 	};
 
 	return {
@@ -495,10 +520,24 @@ const searchRule = (original: RecurrenceRule, start: LocalDateTime): Search => {
 	};
 };
 
-const invalidSeries = (why: string): RangeError =>
+export const invalidSeries = (why: string): RangeError =>
 	new RangeError(`Invalid recurrence series: ${why}`);
 
-/** Checks a series and gets ready to look for its dates. Throws a RangeError if it's not valid. */
+/** Throws a RangeError for a date that can't be in a series. `what` is what it is there. */
+export const checkSeriesDate = (what: string, v: Day | LocalDateTime): void => {
+	const { year } = isDay(v) ? v : v.day;
+	if (year < 0 || year > 9999) {
+		throw invalidSeries(`${what} must be in the years 0 to 9999, not ${year}`);
+	}
+	if (!isDay(v) && v.time.millis) {
+		throw invalidSeries(`${what} has milliseconds: dates are whole seconds`);
+	}
+};
+
+/**
+ * Checks the start and the rule of a series, and gets ready to look for the dates the rule gives.
+ * Throws a RangeError if they aren't valid.
+ */
 export const searchSeries = (series: {
 	readonly start: Day | LocalDateTime;
 	readonly rule: RecurrenceRule;
@@ -512,23 +551,13 @@ export const searchSeries = (series: {
 	if (!wholeDays && !isLocalDateTime(start)) {
 		throw invalidSeries("the start must be a Day or a LocalDateTime");
 	}
-	const { year } = wholeDays ? start : start.day;
-	if (year < 0 || year > 9999) {
-		throw invalidSeries(
-			`the start must be in the years 0 to 9999, not ${year}`,
-		);
-	}
+	checkSeriesDate("the start", start);
 	if (!isGregorian(rule.rscale)) {
 		throw invalidSeries(
 			`finding dates in the ${rule.rscale} calendar is not supported, only in the gregorian one`,
 		);
 	}
 	if (!wholeDays) {
-		if (start.time.millis) {
-			throw invalidSeries(
-				"the start has milliseconds: dates are whole seconds",
-			);
-		}
 		return searchRule(rule, start);
 	}
 	if (UNITS[rule.frequency]) {
