@@ -1,5 +1,6 @@
-// A rule's `until` is one of these.
-export { Day, LocalDateTime } from "../datetime";
+// What the dates are, and a rule's `until`.
+export { Day, Instant, LocalDateTime } from "../datetime";
+export { recurrenceBetween, recurrenceNext, recurrencePrevious } from "./dates";
 export { isRecurrenceRule, recurrenceRule } from "./rule";
 export {
 	recurrenceRuleFromString,
@@ -7,13 +8,21 @@ export {
 	recurrenceRuleToString,
 } from "./text";
 export {
+	RecurrenceDate,
+	RecurrenceDateInZone,
 	RecurrenceDay,
 	RecurrenceFrequency,
+	RecurrenceRange,
 	RecurrenceRule,
+	RecurrenceSeries,
+	RecurrenceSeriesInZone,
 	RecurrenceSkip,
 	RecurrenceWeekday,
 } from "./types";
 export {
+	recurrenceBetweenInZone,
+	recurrenceNextInZone,
+	recurrencePreviousInZone,
 	recurrenceRuleFromStringInZone,
 	recurrenceRuleParseInZone,
 	recurrenceRuleToStringInZone,

@@ -92,3 +92,23 @@ test.each(ENTRIES)(
 		expect(zoned).toBeGreaterThan(plain + 25000);
 	},
 );
+
+const DATES = `
+import { recurrenceBetween, recurrenceNext, recurrencePrevious } from '@billie-coop/hereabouts/recurrence';
+const start = { year: 2026, month: 12, day: 24 };
+const series = { start, rule: { frequency: 'daily' } };
+console.log(
+	recurrenceNext(series, start),
+	recurrencePrevious(series, start),
+	recurrenceBetween(series, { from: start, before: start }),
+);
+`;
+
+test.each(ENTRIES)(
+	"finding dates without a zone has no time zone data, %s in a %s package",
+	async (file, type) => {
+		const plain = await bundleSize(DATES, file, type);
+		expect(plain).toBeGreaterThan(1000);
+		expect(plain).toBeLessThan(10000);
+	},
+);
