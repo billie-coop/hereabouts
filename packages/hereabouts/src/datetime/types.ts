@@ -29,6 +29,38 @@ export interface TimeOfDay {
 }
 
 /**
+ * A calendar day and a wall clock time, with no time zone: 9:00 on 15 December 2026, wherever
+ * it is read. An event's start, or a reminder that rings at 9:00 local time.
+ *
+ * Its parts are a {@link Day} and a {@link TimeOfDay}, so the functions for those work on
+ * `dt.day` and `dt.time`. It isn't an {@link Instant} until a zone is chosen: see
+ * {@link localDateTimeToInstant}.
+ *
+ * Create one with {@link localDateTime} or {@link localDateTimeParse}; values are never changed
+ * after creation.
+ *
+ * @public
+ */
+export interface LocalDateTime {
+	readonly day: Day;
+	readonly time: TimeOfDay;
+}
+
+/**
+ * A week of a year, such as week 53 of 2026. `year` is the year the week is counted in, which
+ * can differ from the calendar year of its days: 1 January 2027 is in week 53 of 2026.
+ *
+ * What a week number means depends on the first day of the week and the minimum days in week
+ * one, so keep them with a week you store. See {@link dayWeekOfYear}.
+ *
+ * @public
+ */
+export interface WeekOfYear {
+	readonly year: number;
+	readonly week: number;
+}
+
+/**
  * A single moment, the same everywhere: milliseconds since 1970-01-01T00:00:00Z, as returned
  * by `Date.now()`. Durations between instants are plain milliseconds.
  *
@@ -47,6 +79,19 @@ export interface DayDuration {
 	months?: number;
 	weeks?: number;
 	days?: number;
+}
+
+/**
+ * A duration added to a {@link LocalDateTime}: a {@link DayDuration} and an amount of time on
+ * the wall clock.
+ *
+ * @public
+ */
+export interface LocalDateTimeDuration extends DayDuration {
+	hours?: number;
+	minutes?: number;
+	seconds?: number;
+	millis?: number;
 }
 
 /**

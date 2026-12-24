@@ -8,9 +8,11 @@ export {
 	dayEquals,
 	dayFromEpochDay,
 	dayFromString,
+	dayFromWeekOfYear,
 	dayIsAfter,
 	dayIsBefore,
 	dayIsLeapYear,
+	dayNthWeekdayOf,
 	dayOfWeek,
 	dayOfYear,
 	dayParse,
@@ -21,9 +23,20 @@ export {
 	dayToEpochDay,
 	dayToString,
 	dayUntil,
+	dayWeekOfYear,
 	isDay,
+	weeksInYear,
 } from "./day";
 export { instantParse, instantToString } from "./instant";
+export {
+	isLocalDateTime,
+	localDateTime,
+	localDateTimeAdd,
+	localDateTimeCompare,
+	localDateTimeFromString,
+	localDateTimeParse,
+	localDateTimeToString,
+} from "./local-date-time";
 export {
 	isTimeOfDay,
 	timeOfDay,
@@ -40,7 +53,10 @@ export {
 	DayUnit,
 	Disambiguation,
 	Instant,
+	LocalDateTime,
+	LocalDateTimeDuration,
 	TimeOfDay,
+	WeekOfYear,
 } from "./types";
 export {
 	DayAtTimeOptions,
@@ -48,6 +64,8 @@ export {
 	dayFromInstant,
 	dayStartInstant,
 	dayToday,
+	localDateTimeFromInstant,
+	localDateTimeToInstant,
 	systemTimeZone,
 	timeOfDayFromInstant,
 	timeZoneId,

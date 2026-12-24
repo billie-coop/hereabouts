@@ -10,6 +10,9 @@
  * hash. One small case per zone covers every transition of every zone; explicit cases for a
  * few zones are there to debug a mismatch.
  *
+ * The functions for local date-times, nth weekdays and week numbers aren't here yet: the Zig
+ * tests run every case, and the port doesn't have them. Their cases come with it (BC-1972).
+ *
  * Nothing here reads the host's time zone or clock: `systemTimeZone` is left out, and `dayToday`
  * is always given `now`. Inputs are integers in the range where JavaScript numbers are exact
  * (the Zig port takes i64 and cannot express fractions, NaN or infinities).
