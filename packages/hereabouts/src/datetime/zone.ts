@@ -1,7 +1,14 @@
 import { tzFromUTC, tzResolveId } from "../timezone";
 import { dayFromEpochDay, dayToEpochDay } from "./day";
+import { checkLocalDateTime } from "./local-date-time";
 import { timeOfDayFromMillis, timeOfDayToMillis } from "./time-of-day";
-import type { Day, Disambiguation, Instant, TimeOfDay } from "./types";
+import type {
+	Day,
+	Disambiguation,
+	Instant,
+	LocalDateTime,
+	TimeOfDay,
+} from "./types";
 
 /**
  * The only functions that take a time zone. Everything else in this package is plain integer
@@ -124,6 +131,23 @@ export const timeOfDayFromInstant = (
 };
 
 /**
+ * The day and wall clock time in `zone` at `instant`.
+ *
+ * @public
+ */
+export const localDateTimeFromInstant = (
+	instant: Instant,
+	zone: string,
+): LocalDateTime => {
+	const wall = Math.floor(toWall(instant, zone));
+	const n = Math.floor(wall / MS_PER_DAY);
+	return {
+		day: dayFromEpochDay(n),
+		time: timeOfDayFromMillis(wall - n * MS_PER_DAY),
+	};
+};
+
+/**
  * Today's date in `zone`. `now` defaults to `Date.now()`; pass it to make code testable.
  *
  * Which zone "today" is in is a product decision: the user's zone for "is my invoice overdue?",
@@ -136,7 +160,7 @@ export const dayToday = (zone: string, now: Instant = Date.now()): Day =>
 	dayFromInstant(now, zone);
 
 /**
- * Options for {@link dayAtTime}.
+ * Options for {@link dayAtTime} and {@link localDateTimeToInstant}.
  *
  * @public
  */
@@ -203,6 +227,22 @@ export const dayAtTime = (
 			(options && options.disambiguation) || "compatible",
 		),
 	);
+
+/**
+ * The instant when the clocks in `zone` show a local date-time. The same as {@link dayAtTime}
+ * with its day and time: `options.disambiguation` decides what happens when the time is skipped
+ * or happens twice.
+ *
+ * @public
+ */
+export const localDateTimeToInstant = (
+	dt: LocalDateTime,
+	zone: string,
+	options?: DayAtTimeOptions,
+): Instant => {
+	checkLocalDateTime(dt);
+	return dayAtTime(dt.day, dt.time, zone, options);
+};
 
 /**
  * The instant for wall clock milliseconds in `zone` (see {@link dayAtTime}), without the final

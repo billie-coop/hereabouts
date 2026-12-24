@@ -210,6 +210,8 @@ in UTC. `@billie-coop/hereabouts/datetime` keeps the kinds of value apart:
 - **`Day`**: a calendar day, `{ year, month, day }`. No time, no zone. Due dates, birthdays.
 - **`TimeOfDay`**: a wall clock time, `{ hour, minute, second, millis }`. No day, no zone.
   "Remind me at 9:00", an alarm.
+- **`LocalDateTime`**: a day and a time of day, `{ day, time }`. No zone. An event's start,
+  stored as `2026-12-15T09:00:00`.
 - **Instant**: a moment, milliseconds since 1970 UTC (`Date.now()`). Payments, `created_at`.
 - **Zone**: an IANA id such as `'America/Vancouver'`.
 
@@ -228,9 +230,51 @@ dayUntil(dayToday('America/Vancouver'), due); // days left, in Vancouver
 dayAtTime(due, timeOfDay(9), 'Asia/Tokyo');
 ```
 
+**A day and a time together.** `LocalDateTime` has one text for each value, and for years 0000
+to 9999 the text sorts in date order. Adding hours or minutes moves to the next day when it
+passes midnight; days, weeks, months and years work as in `dayAdd`.
+
+```typescript
+import { localDateTimeAdd, localDateTimeFromString, localDateTimeToInstant, localDateTimeToString } from '@billie-coop/hereabouts/datetime';
+
+const start = localDateTimeFromString('2026-12-15T23:30');
+localDateTimeToString(start); // '2026-12-15T23:30:00'
+localDateTimeToString(localDateTimeAdd(start, { minutes: 45 })); // '2026-12-16T00:15:00'
+localDateTimeToInstant(start, 'America/New_York'); // the same rules as dayAtTime
+```
+
+**The second Tuesday, the last Friday.** `dayNthWeekdayOf` counts from the start of the day's
+month or year, or from the end with a negative number. Weekdays are 1 = Sunday to 7 = Saturday.
+It returns `undefined` when there isn't one, and never moves to another day.
+
+```typescript
+import { day, dayNthWeekdayOf } from '@billie-coop/hereabouts/datetime';
+
+const december = day(2026, 12, 1);
+dayNthWeekdayOf(december, 2, 3, 'month'); // 2026-12-08, the second Tuesday
+dayNthWeekdayOf(december, -1, 6, 'month'); // 2026-12-25, the last Friday
+dayNthWeekdayOf(december, 5, 2, 'month'); // undefined: it has four Mondays
+```
+
+**Week numbers** follow ISO 8601 unless you say otherwise: weeks start on Monday, and week 1 has
+at least 4 days in the year. The week comes with its own year, because the first days of January
+can be in the last week of the year before.
+
+```typescript
+import { day, dayFromWeekOfYear, dayWeekOfYear, weeksInYear } from '@billie-coop/hereabouts/datetime';
+
+dayWeekOfYear(day(2027, 1, 1)); // { year: 2026, week: 53 }
+dayFromWeekOfYear({ year: 2026, week: 53 }); // 2026-12-28, its first day
+weeksInYear(2026); // 53
+
+// Weeks start on Sunday and week 1 has 1 January in it, as in the United States. For a
+// locale, pass firstDayOfWeek(locale) and minDaysInFirstWeek(locale), from the root.
+dayWeekOfYear(day(2027, 1, 1), 1, 1); // { year: 2027, week: 1 }
+```
+
 Values are plain objects (readonly in the types, not frozen). Every function checks its
 inputs: an invalid day or time of day (including a hand-built `{ year: 2026, month: 2, day: 30 }`),
-a non-integer duration, an unknown zone, or an instant that is NaN, infinite or outside
+a week the year doesn't have, a non-integer duration, an unknown zone, or an instant that is NaN, infinite or outside
 JavaScript `Date`'s range throws a `RangeError`. The parse functions return `undefined` for
 text that isn't valid (an unknown zone passed to `instantParse` still throws). Nothing rolls
 over silently. Instants are milliseconds; a fractional one is floored.
@@ -246,8 +290,8 @@ wherever I am", floating, resolved with the device's current zone). Compute the 
 calendar dates (`formatDate`, Gregorian, ISO-8601, Japanese, Persian and Buddhist calendars,
 skeletons, intervals, relative time) are in the root too.
 
-Day math alone is about 1.3 KB min+gzip; the zone functions add the time zone database
-(about 32 KB). Moving from date-fns:
+Day math alone is about 1.2 KB min+gzip, or 2.2 KB with local date-times, nth weekdays and week
+numbers; the zone functions add the time zone database (about 32 KB). Moving from date-fns:
 [examples/date-fns-migration](https://github.com/billie-coop/hereabouts/tree/main/examples/date-fns-migration).
 
 ## Time zone data

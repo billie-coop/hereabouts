@@ -65,6 +65,9 @@ export const dayFromInstant: (instant: Instant, zone: string) => Day;
 export const dayFromString: (s: string) => Day;
 
 // @public
+export const dayFromWeekOfYear: (w: WeekOfYear, firstDay?: number, minDays?: number) => Day;
+
+// @public
 export const dayIsAfter: (a: Day, b: Day) => boolean;
 
 // @public
@@ -72,6 +75,9 @@ export const dayIsBefore: (a: Day, b: Day) => boolean;
 
 // @public
 export const dayIsLeapYear: (d: Day) => boolean;
+
+// @public
+export const dayNthWeekdayOf: (d: Day, nth: number, weekday: number, unit: "month" | "year") => Day | undefined;
 
 // @public
 export const dayOfWeek: (d: Day) => number;
@@ -113,6 +119,9 @@ export type DayUnit = "days" | "weeks" | "months" | "years";
 export const dayUntil: (from: Day, to: Day, unit?: DayUnit) => number;
 
 // @public
+export const dayWeekOfYear: (d: Day, firstDay?: number, minDays?: number) => WeekOfYear;
+
+// @public
 export type Disambiguation = "compatible" | "earlier" | "later" | "reject";
 
 // @public
@@ -128,7 +137,54 @@ export const instantToString: (instant: Instant, zone?: string) => string;
 export const isDay: (v: unknown) => v is Day;
 
 // @public
+export const isLocalDateTime: (v: unknown) => v is LocalDateTime;
+
+// @public
 export const isTimeOfDay: (v: unknown) => v is TimeOfDay;
+
+// @public
+export interface LocalDateTime {
+    // (undocumented)
+    readonly day: Day;
+    // (undocumented)
+    readonly time: TimeOfDay;
+}
+
+// @public
+export const localDateTime: (day: Day, time: TimeOfDay) => LocalDateTime;
+
+// @public
+export const localDateTimeAdd: (dt: LocalDateTime, duration: LocalDateTimeDuration) => LocalDateTime;
+
+// @public
+export const localDateTimeCompare: (a: LocalDateTime, b: LocalDateTime) => number;
+
+// @public
+export interface LocalDateTimeDuration extends DayDuration {
+    // (undocumented)
+    hours?: number;
+    // (undocumented)
+    millis?: number;
+    // (undocumented)
+    minutes?: number;
+    // (undocumented)
+    seconds?: number;
+}
+
+// @public
+export const localDateTimeFromInstant: (instant: Instant, zone: string) => LocalDateTime;
+
+// @public
+export const localDateTimeFromString: (s: string) => LocalDateTime;
+
+// @public
+export const localDateTimeParse: (s: string) => LocalDateTime | undefined;
+
+// @public
+export const localDateTimeToInstant: (dt: LocalDateTime, zone: string, options?: DayAtTimeOptions) => Instant;
+
+// @public
+export const localDateTimeToString: (dt: LocalDateTime) => string;
 
 // @public
 export const systemTimeZone: () => string | undefined;
@@ -176,6 +232,17 @@ export const timeZoneId: (zone: string) => string;
 
 // @public
 export const timeZoneOffset: (zone: string, instant: Instant) => number;
+
+// @public
+export interface WeekOfYear {
+    // (undocumented)
+    readonly week: number;
+    // (undocumented)
+    readonly year: number;
+}
+
+// @public
+export const weeksInYear: (year: number, firstDay?: number, minDays?: number) => number;
 
 // (No @packageDocumentation comment for this package)
 

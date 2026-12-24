@@ -1,4 +1,4 @@
-import type { Day, DayDuration, DayUnit } from "./types";
+import type { Day, DayDuration, DayUnit, WeekOfYear } from "./types";
 
 /**
  * Days are stored as their year, month and day, so they read well in logs and JSON. Arithmetic
@@ -78,14 +78,19 @@ const checked = (n: number): Day => {
 	return fromEpochDay(n);
 };
 
-const invalid = (d: unknown): RangeError => {
+/**
+ * The error for a value that isn't a valid `what`, showing the value.
+ *
+ * @internal
+ */
+export const invalid = (what: string, v: unknown): RangeError => {
 	let shown: string;
 	try {
-		shown = JSON.stringify(d);
+		shown = JSON.stringify(v);
 	} catch {
-		shown = String(d);
+		shown = String(v);
 	}
-	return new RangeError(`Invalid day: ${shown}`);
+	return new RangeError(`Invalid ${what}: ${shown}`);
 };
 
 /**
@@ -95,7 +100,7 @@ const invalid = (d: unknown): RangeError => {
  */
 const epochOf = (d: Day): number => {
 	if (typeof d !== "object" || d === null || !valid(d.year, d.month, d.day)) {
-		throw invalid(d);
+		throw invalid("day", d);
 	}
 	return toEpochDay(d.year, d.month, d.day);
 };
@@ -215,7 +220,12 @@ const addEpoch = (d: Day, months: number, days: number): number => {
 	return toEpochDay(y, m, dd) + days;
 };
 
-const intOf = (n: number | undefined, name: string): number => {
+/**
+ * A duration field: 0 if it's missing. Throws a RangeError unless it's an integer.
+ *
+ * @internal
+ */
+export const intOf = (n: number | undefined, name: string): number => {
 	if (n === undefined) {
 		return 0;
 	}
@@ -335,6 +345,11 @@ export const dayUntil = (
 	}
 };
 
+const mod7 = (n: number): number => ((n % 7) + 7) % 7;
+
+// Day of the week for a day number. 1970-01-01 was a Thursday (5).
+const weekdayOf = (n: number): number => mod7(n + 4) + 1;
+
 /**
  * Day of the week, 1 = Sunday through 7 = Saturday. This is the CLDR numbering used by
  * `firstDayOfWeek(locale)`, so `dayOfWeek(d) === firstDayOfWeek(en)` tests for the first day
@@ -342,11 +357,7 @@ export const dayUntil = (
  *
  * @public
  */
-export const dayOfWeek = (d: Day): number => {
-	// 1970-01-01 was a Thursday (5).
-	const n = (epochOf(d) + 4) % 7;
-	return (n < 0 ? n + 7 : n) + 1;
-};
+export const dayOfWeek = (d: Day): number => weekdayOf(epochOf(d));
 
 /**
  * Day of the year, 1-366.
@@ -376,10 +387,13 @@ export const dayIsLeapYear = (d: Day): boolean => {
 	return isLeapYear(d.year);
 };
 
-const checkFirstDay = (firstDay: number): void => {
-	if (!isInt(firstDay) || firstDay < 1 || firstDay > 7) {
+const checkWeekday = (
+	weekday: number,
+	name: string = "First day of week",
+): void => {
+	if (!isInt(weekday) || weekday < 1 || weekday > 7) {
 		throw new RangeError(
-			`First day of week must be 1 (Sunday) through 7 (Saturday): ${firstDay}`,
+			`${name} must be 1 (Sunday) through 7 (Saturday): ${weekday}`,
 		);
 	}
 };
@@ -391,7 +405,7 @@ const checkFirstDay = (firstDay: number): void => {
  * @public
  */
 export const dayStartOfWeek = (d: Day, firstDay: number): Day => {
-	checkFirstDay(firstDay);
+	checkWeekday(firstDay);
 	const back = (dayOfWeek(d) - firstDay + 7) % 7;
 	return back ? checked(epochOf(d) - back) : d;
 };
@@ -424,6 +438,142 @@ export const dayEndOf = (d: Day, unit: "month" | "year"): Day => {
 	return unit === "year"
 		? day(d.year, 12, 31)
 		: day(d.year, d.month, daysInMonth(d.year, d.month));
+};
+
+/**
+ * The nth weekday of the day's month or year, such as the second Tuesday or the last Friday.
+ * `nth` counts from the start (1 is the first) or, when negative, from the end (-1 is the last).
+ * `weekday` is 1 = Sunday through 7 = Saturday.
+ *
+ * Returns undefined when there isn't one, such as a fifth Monday in a month with four: it never
+ * moves to another day. Throws a RangeError if `nth` is 0 or not an integer.
+ *
+ * `dayNthWeekdayOf(day(2026, 12, 1), 2, 3, "month")` is 2026-12-08, the second Tuesday of
+ * December 2026.
+ *
+ * @public
+ */
+export const dayNthWeekdayOf = (
+	d: Day,
+	nth: number,
+	weekday: number,
+	unit: "month" | "year",
+): Day | undefined => {
+	epochOf(d);
+	if (!isInt(nth) || nth === 0) {
+		throw new RangeError(`Nth must be an integer other than 0: ${nth}`);
+	}
+	checkWeekday(weekday, "Weekday");
+	const [from, to] = unit === "year" ? [1, 12] : [d.month, d.month];
+	const first = toEpochDay(d.year, from, 1);
+	const last = toEpochDay(d.year, to, daysInMonth(d.year, to));
+	const n =
+		nth > 0
+			? first + mod7(weekday - weekdayOf(first)) + (nth - 1) * 7
+			: last - mod7(weekdayOf(last) - weekday) + (nth + 1) * 7;
+	return n >= first && n <= last ? checked(n) : undefined;
+};
+
+/**
+ * Day number of the first day of week 1 of a year. The week with 1 January in it is week 1 if
+ * at least `minDays` of its days are in the year; otherwise the next one is. The calendars in
+ * `core/systems` use the same rule, on dates that carry a time zone.
+ */
+const weekOne = (year: number, firstDay: number, minDays: number): number => {
+	const jan1 = toEpochDay(year, 1, 1);
+	const back = mod7(weekdayOf(jan1) - firstDay);
+	return jan1 - back + (7 - back < minDays ? 7 : 0);
+};
+
+const checkWeekRule = (firstDay: number, minDays: number): void => {
+	checkWeekday(firstDay);
+	if (!isInt(minDays) || minDays < 1 || minDays > 7) {
+		throw new RangeError(
+			`Minimum days in the first week must be 1 through 7: ${minDays}`,
+		);
+	}
+};
+
+/**
+ * The week `d` is in, and the year that week is counted in. The two belong together: 1 January
+ * 2027 is in week 53 of 2026, not of 2027.
+ *
+ * `firstDay` is the day the week starts on, 1 = Sunday through 7 = Saturday. `minDays` is how
+ * many days of a week must be in the new year for it to be week 1. The defaults are ISO 8601's:
+ * weeks start on Monday (2), and week 1 has at least 4 days in the year. For a locale's weeks,
+ * pass both `firstDayOfWeek(locale)` and `minDaysInFirstWeek(locale)`.
+ *
+ * @public
+ */
+export const dayWeekOfYear = (
+	d: Day,
+	firstDay: number = 2,
+	minDays: number = 4,
+): WeekOfYear => {
+	const n = epochOf(d);
+	checkWeekRule(firstDay, minDays);
+	// The first and last few days of a year can be in a week of the year before or after.
+	let year = d.year;
+	if (n < weekOne(year, firstDay, minDays)) {
+		year--;
+	} else if (n >= weekOne(year + 1, firstDay, minDays)) {
+		year++;
+	}
+	return {
+		year,
+		week: floorDiv(n - weekOne(year, firstDay, minDays), 7) + 1,
+	};
+};
+
+/**
+ * How many weeks a year has: 52 or 53. See {@link dayWeekOfYear} for `firstDay` and `minDays`.
+ *
+ * It takes a year rather than a day, because a day's week can be counted in another year. For
+ * the weeks in a day's week-year, use `weeksInYear(dayWeekOfYear(d).year)`.
+ *
+ * @public
+ */
+export const weeksInYear = (
+	year: number,
+	firstDay: number = 2,
+	minDays: number = 4,
+): number => {
+	checkWeekRule(firstDay, minDays);
+	// Any year with a day in the supported range, including the two that are cut short by it.
+	if (
+		!isInt(year) ||
+		!(inRange(toEpochDay(year, 1, 1)) || inRange(toEpochDay(year, 12, 31)))
+	) {
+		throw new RangeError(`Invalid year: ${year}`);
+	}
+	return (
+		(weekOne(year + 1, firstDay, minDays) - weekOne(year, firstDay, minDays)) /
+		7
+	);
+};
+
+/**
+ * The first day of a week, given its year and number: 2026-12-28 for week 53 of 2026. Pass the
+ * same `firstDay` and `minDays` as {@link dayWeekOfYear}, which this reverses. Throws a
+ * RangeError if the year has no such week; {@link weeksInYear} says how many it has.
+ *
+ * @public
+ */
+export const dayFromWeekOfYear = (
+	w: WeekOfYear,
+	firstDay: number = 2,
+	minDays: number = 4,
+): Day => {
+	if (
+		typeof w !== "object" ||
+		w === null ||
+		!isInt(w.week) ||
+		w.week < 1 ||
+		w.week > weeksInYear(w.year, firstDay, minDays)
+	) {
+		throw invalid("week", w);
+	}
+	return checked(weekOne(w.year, firstDay, minDays) + (w.week - 1) * 7);
 };
 
 /**

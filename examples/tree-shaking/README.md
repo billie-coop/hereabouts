@@ -29,8 +29,12 @@ if no module has import-time side effects.
 | `numbers.js` / `numbers-1x.js` | load 'en', formatDecimal + formatCurrency | 116.6 KB | **44.7 KB** | 363.9 KB | 111.5 KB |
 | `dates.js` / `dates-1x.js` | load 'en', formatDate (standard + skeleton) | 284.3 KB | **88.8 KB** | 364.0 KB | 111.5 KB |
 | `decimal.js` / `decimal-1x.js` | Decimal arithmetic only (`/decimal`) | 5.0 KB | **2.2 KB** | 17.4 KB | 5.9 KB |
+| `days.js` | day math only (`/datetime`), no zone | 2.4 KB | **1.2 KB** | | |
+| `local-date-times.js` | local date-times, nth weekdays, week numbers, no zone | 5.4 KB | **2.2 KB** | | |
 | `convenience.js` | convenience object (`cldrFramework().get('en').Numbers...`) | 331.9 KB | 106.2 KB | | |
 | `side-effects-probe.js` | only `cldrVersion()` | 0.03 KB | | | |
+
+The two day entries were added and measured on 2026-12-23.
 
 The 2026-11-03 measurement had 107.2 KB / 41.7 KB for numbers. Part of the difference is the
 locale data modules: assembling a locale from them needs the section tables
@@ -40,6 +44,8 @@ before minifying) and the code in `core/resource/`, in place of the resource pac
 
 Notes:
 
+- `days.js` and `local-date-times.js` use no zone, so neither may have the time zone database in
+  it (about 32 KB gzipped). `MODULES=20` shows what is in each.
 - In 1.x every entry ships the whole library: the `Calendars`/`Numbers`/... classes reference
   everything, and the packages are not marked side-effect free (and can't be: the default
   schema config is installed by an import side effect).
