@@ -11,6 +11,7 @@
 const std = @import("std");
 const builtin = @import("builtin");
 const tz = @import("../timezone/timezone.zig");
+const local = @import("local_date_time.zig");
 const types = @import("types.zig");
 const day_ = @import("day.zig");
 const tod = @import("time_of_day.zig");
@@ -115,6 +116,19 @@ pub fn dayFromInstant(db: *const tz.Database, instant: Instant, zone: []const u8
 /// The wall clock time in `zone` at `instant`.
 pub fn timeOfDayFromInstant(db: *const tz.Database, instant: Instant, zone: []const u8) Error!TimeOfDay {
     return tod.timeOfDayFromMillis(@mod(try toWall(db, instant, zone), MS_PER_DAY));
+}
+
+pub fn localDateTimeFromInstant(db: *const tz.Database, instant: Instant, zone: []const u8) Error!local.LocalDateTime {
+    const wall = try toWall(db, instant, zone);
+    return .{
+        .day = try Day.fromEpochDay(@divFloor(wall, MS_PER_DAY)),
+        .time = try TimeOfDay.fromMillis(@mod(wall, MS_PER_DAY)),
+    };
+}
+
+pub fn localDateTimeToInstant(db: *const tz.Database, dt: local.LocalDateTime, zone: []const u8, options: DayAtTimeOptions) Error!Instant {
+    if (!local.isLocalDateTime(dt)) return error.InvalidLocalDateTime;
+    return dayAtTime(db, dt.day, dt.time, zone, options);
 }
 
 /// Today's date in `zone` at `now_` (the current time is `now(io)`).

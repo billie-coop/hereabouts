@@ -28,7 +28,7 @@ the files change only when behavior or inputs change.
 | `locale-matcher.json` | locale distance and matching |
 | `unit-converter.json` | unit conversion over exact factors |
 | `timezone.json` | the tz database: UTC and wall time lookups, every transition |
-| `datetime.json` | days, times of day, instants and zones |
+| `datetime.json` | days, week numbers, times of day, local date-times, instants and zones |
 | `core-numbers.json` | resource packs, schema, number and currency formatting |
 | `core-units.json` | unit formatting |
 | `core-calendars.json` | calendar systems: fields, math, differences, week rules, metazones |

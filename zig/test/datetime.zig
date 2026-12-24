@@ -11,6 +11,7 @@ const cases = @import("cases");
 const dt = h.datetime;
 const tz = h.timezone;
 const Day = dt.Day;
+const LocalDateTime = dt.LocalDateTime;
 const TimeOfDay = dt.TimeOfDay;
 const Value = std.json.Value;
 const Allocator = std.mem.Allocator;
@@ -35,6 +36,12 @@ fn errorPrefix(err: anyerror) []const u8 {
     return switch (err) {
         error.InvalidDay => "Invalid day",
         error.DayOutOfRange => "Day out of range",
+        error.InvalidLocalDateTime => "Invalid local date-time",
+        error.InvalidWeekday => "Weekday must",
+        error.InvalidNth => "Nth must",
+        error.InvalidWeek => "Invalid week",
+        error.InvalidYear => "Invalid year",
+        error.InvalidMinDays => "Minimum days",
         error.InvalidTimeOfDay => "Invalid time of day",
         error.InvalidMillis => "Milliseconds since midnight",
         error.InvalidFirstDay => "First day of week",
@@ -70,13 +77,26 @@ fn argTime(v: Value) TimeOfDay {
     return .{ .hour = field(o, "hour"), .minute = field(o, "minute"), .second = field(o, "second"), .millis = field(o, "millis") };
 }
 
-fn argDuration(v: Value) dt.DayDuration {
-    const o = v.object;
-    var x: dt.DayDuration = .{};
-    if (o.get("years")) |n| x.years = n.integer;
-    if (o.get("months")) |n| x.months = n.integer;
-    if (o.get("weeks")) |n| x.weeks = n.integer;
-    if (o.get("days")) |n| x.days = n.integer;
+fn argLocal(v: Value) LocalDateTime {
+    return .{ .day = argDay(v.object.get("day").?), .time = argTime(v.object.get("time").?) };
+}
+
+fn argWeek(v: Value) dt.WeekOfYear {
+    return .{ .year = field(v.object, "year"), .week = field(v.object, "week") };
+}
+
+fn weekOptions(args: []const Value) dt.WeekOptions {
+    var options: dt.WeekOptions = .{};
+    if (optArg(args, 1)) |n| options.first_day = int(n);
+    if (optArg(args, 2)) |n| options.min_days = int(n);
+    return options;
+}
+
+fn argDuration(comptime T: type, v: Value) T {
+    var x: T = .{};
+    inline for (@typeInfo(T).@"struct".field_names) |name| {
+        if (v.object.get(name)) |n| @field(x, name) = int(n);
+    }
     return x;
 }
 
@@ -139,6 +159,15 @@ fn checkTime(want: Value, got: TimeOfDay) !void {
     if (w.hour != got.hour or w.minute != got.minute or w.second != got.second or w.millis != got.millis) {
         return fail("time: want {d}:{d}:{d}.{d}, got {d}:{d}:{d}.{d}", .{ w.hour, w.minute, w.second, w.millis, got.hour, got.minute, got.second, got.millis });
     }
+}
+
+fn checkWeek(want: Value, got: dt.WeekOfYear) !void {
+    try std.testing.expectEqual(argWeek(want), got);
+}
+
+fn checkLocal(want: Value, got: LocalDateTime) !void {
+    try checkDay(want.object.get("day").?, got.day);
+    try checkTime(want.object.get("time").?, got.time);
 }
 
 fn checkOptTime(want: Value, got: ?TimeOfDay) !void {
@@ -244,6 +273,26 @@ fn run(a: Allocator, fname: []const u8, args: []const Value, want: Value) !void 
     if (eql(fname, "timeOfDayToString")) return expect(want, dt.TimeOfDay.toString(argTime(args[0]), a), checkString);
     if (eql(fname, "timeOfDayCompare")) return expect(want, dt.TimeOfDay.compare(argTime(args[0]), argTime(args[1])), checkInt);
 
+    // Week numbers and local date-times
+    if (eql(fname, "weeksInYear")) return expect(want, dt.weeksInYear(int(args[0]), weekOptions(args)), checkInt);
+    if (eql(fname, "dayFromWeekOfYear")) return expect(want, Day.fromWeekOfYear(argWeek(args[0]), weekOptions(args)), checkDay);
+    if (eql(fname, "localDateTime")) return expect(want, LocalDateTime.init(argDay(args[0]), argTime(args[1])), checkLocal);
+    if (eql(fname, "isLocalDateTime")) return checkBool(want, dt.isLocalDateTime(argLocal(args[0])));
+    if (eql(fname, "localDateTimeParse")) {
+        if (LocalDateTime.parse(args[0].string)) |v| return checkLocal(want, v);
+        return std.testing.expect(want == .null);
+    }
+    if (eql(fname, "localDateTimeFromString")) return expect(want, LocalDateTime.fromString(args[0].string), checkLocal);
+    if (eql(fname, "localDateTimeToString")) return expect(want, argLocal(args[0]).toString(a), checkString);
+    if (eql(fname, "localDateTimeCompare")) return expect(want, argLocal(args[0]).compare(argLocal(args[1])), checkInt);
+    if (eql(fname, "localDateTimeAdd")) return expect(want, argLocal(args[0]).add(argDuration(dt.LocalDateTimeDuration, args[1])), checkLocal);
+    if (eql(fname, "localDateTimeFromInstant")) return expect(want, LocalDateTime.fromInstant(int(args[0]), args[1].string), checkLocal);
+    if (eql(fname, "localDateTimeToInstant")) {
+        var options: dt.DayAtTimeOptions = .{};
+        if (optArg(args, 2)) |o| options.disambiguation = dt.Disambiguation.fromString(o.object.get("disambiguation").?.string).?;
+        return expect(want, argLocal(args[0]).toInstant(args[1].string, options), checkInt);
+    }
+
     // Zones and instants
     if (eql(fname, "timeZoneId")) return expect(want, dt.timeZoneId(args[0].string), checkString);
     if (eql(fname, "timeZoneOffset")) return expect(want, dt.timeZoneOffset(args[0].string, int(args[1])), checkInt);
@@ -268,12 +317,14 @@ fn run(a: Allocator, fname: []const u8, args: []const Value, want: Value) !void 
     const d = argDay(args[0]);
     if (eql(fname, "dayToEpochDay")) return expect(want, dt.Day.toEpochDay(d), checkInt);
     if (eql(fname, "dayToString")) return expect(want, dt.Day.toString(d, a), checkString);
+    if (eql(fname, "dayWeekOfYear")) return expect(want, d.weekOfYear(weekOptions(args)), checkWeek);
+    if (eql(fname, "dayNthWeekdayOf")) return expect(want, d.nthWeekdayOf(int(args[1]), int(args[2]), dt.DayPeriod.fromString(args[3].string).?), checkOptDay);
     if (eql(fname, "dayOfWeek")) return expect(want, dt.Day.ofWeek(d), checkInt);
     if (eql(fname, "dayOfYear")) return expect(want, dt.Day.ofYear(d), checkInt);
     if (eql(fname, "dayDaysInMonth")) return expect(want, dt.Day.daysInMonth(d), checkInt);
     if (eql(fname, "dayIsLeapYear")) return expect(want, dt.Day.isLeapYear(d), checkBool);
-    if (eql(fname, "dayAdd")) return expect(want, dt.Day.add(d, argDuration(args[1])), checkDay);
-    if (eql(fname, "daySubtract")) return expect(want, dt.Day.subtract(d, argDuration(args[1])), checkDay);
+    if (eql(fname, "dayAdd")) return expect(want, dt.Day.add(d, argDuration(dt.DayDuration, args[1])), checkDay);
+    if (eql(fname, "daySubtract")) return expect(want, dt.Day.subtract(d, argDuration(dt.DayDuration, args[1])), checkDay);
     if (eql(fname, "dayStartOfWeek")) return expect(want, dt.Day.startOfWeek(d, int(args[1])), checkDay);
     if (eql(fname, "dayEndOfWeek")) return expect(want, dt.Day.endOfWeek(d, int(args[1])), checkDay);
     if (eql(fname, "dayStartOf")) return expect(want, dt.Day.startOf(d, dt.DayPeriod.fromString(args[1].string).?), checkDay);
@@ -296,7 +347,7 @@ fn run(a: Allocator, fname: []const u8, args: []const Value, want: Value) !void 
         return expect(want, dt.Day.until(d, e, unit), checkInt);
     }
     if (eql(fname, "dayRange")) {
-        const step = if (optArg(args, 2)) |s| argDuration(s) else dt.DayDuration{ .days = 1 };
+        const step = if (optArg(args, 2)) |s| argDuration(dt.DayDuration, s) else dt.DayDuration{ .days = 1 };
         return expect(want, dt.Day.range(d, a, e, step), checkDays);
     }
 
@@ -341,6 +392,9 @@ test "replacement time zone data applies to datetime" {
     const context: dt.ZoneContext = .{ .database = &db };
     try std.testing.expectEqualStrings("Foo/Bar", try context.timeZoneId("FOO/BAZ"));
     try std.testing.expectEqual(@as(i64, 3600000), try context.timeZoneOffset("foo/bar", 0));
+    const local = try LocalDateTime.fromString("1970-01-01T01:00");
+    try std.testing.expectEqual(local, try context.localDateTimeFromInstant(0, "Foo/Baz"));
+    try std.testing.expectEqual(0, try context.localDateTimeToInstant(local, "Foo/Bar", .{}));
     try std.testing.expectError(error.UnknownTimeZone, context.timeZoneOffset("America/New_York", 0));
 }
 
@@ -354,11 +408,40 @@ test "system time zone and now" {
     _ = try dt.Day.today("UTC", t);
 }
 
+test "week numbers round trip across New Year under every week rule" {
+    for (2001..2029) |year| {
+        const start = try Day.init(@intCast(year), 12, 25);
+        for (0..14) |i| {
+            const d = try start.add(.{ .days = @intCast(i) });
+            for (1..8) |first| {
+                const expected = try d.startOfWeek(@intCast(first));
+                for (1..8) |min| {
+                    const options: dt.WeekOptions = .{ .first_day = @intCast(first), .min_days = @intCast(min) };
+                    try std.testing.expectEqual(expected, try Day.fromWeekOfYear(try d.weekOfYear(options), options));
+                }
+            }
+        }
+    }
+}
+
+test "large durations and ordinals" {
+    const first = try LocalDateTime.fromString("-271821-04-20T00:00:00.001");
+    const last = try first.add(.{ .millis = 17_280_000_000_000_002 });
+    try std.testing.expectEqual(try LocalDateTime.fromString("+275760-09-13T00:00:00.003"), last);
+    try std.testing.expectError(error.DayOutOfRange, first.add(.{ .hours = std.math.minInt(i64) }));
+    try std.testing.expectEqual(null, try first.day.nthWeekdayOf(std.math.minInt(i64), 1, .year));
+    try std.testing.expectEqual(null, try last.day.nthWeekdayOf(std.math.maxInt(i64), 1, .month));
+}
+
 test "no leaks" {
     const gpa = std.testing.allocator;
     const s = try dt.Day.toString(try dt.Day.init(2026, 1, 31), gpa);
     defer gpa.free(s);
     try std.testing.expectEqualStrings("2026-01-31", s);
+    const local = try LocalDateTime.fromString("+275760-09-13T23:59:59.999");
+    const ls = try local.toString(gpa);
+    defer gpa.free(ls);
+    try std.testing.expectEqualStrings("+275760-09-13T23:59:59.999", ls);
     const ts = try dt.TimeOfDay.toString(try dt.TimeOfDay.init(6, 30, 0, 5), gpa);
     defer gpa.free(ts);
     try std.testing.expectEqualStrings("06:30:00.005", ts);
