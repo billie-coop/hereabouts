@@ -10,9 +10,6 @@
  * hash. One small case per zone covers every transition of every zone; explicit cases for a
  * few zones are there to debug a mismatch.
  *
- * The functions for local date-times, nth weekdays and week numbers aren't here yet: the Zig
- * tests run every case, and the port doesn't have them. Their cases come with it (BC-1972).
- *
  * Nothing here reads the host's time zone or clock: `systemTimeZone` is left out, and `dayToday`
  * is always given `now`. Inputs are integers in the range where JavaScript numbers are exact
  * (the Zig port takes i64 and cannot express fractions, NaN or infinities).
@@ -34,9 +31,11 @@ import {
 	dayFromEpochDay,
 	dayFromInstant,
 	dayFromString,
+	dayFromWeekOfYear,
 	dayIsAfter,
 	dayIsBefore,
 	dayIsLeapYear,
+	dayNthWeekdayOf,
 	dayOfWeek,
 	dayOfYear,
 	dayParse,
@@ -49,10 +48,20 @@ import {
 	dayToEpochDay,
 	dayToString,
 	dayUntil,
+	dayWeekOfYear,
 	instantParse,
 	instantToString,
 	isDay,
+	isLocalDateTime,
 	isTimeOfDay,
+	localDateTime,
+	localDateTimeAdd,
+	localDateTimeCompare,
+	localDateTimeFromInstant,
+	localDateTimeFromString,
+	localDateTimeParse,
+	localDateTimeToInstant,
+	localDateTimeToString,
 	type TimeOfDay,
 	timeOfDay,
 	timeOfDayCompare,
@@ -64,6 +73,7 @@ import {
 	timeOfDayToString,
 	timeZoneId,
 	timeZoneOffset,
+	weeksInYear,
 } from "../../src/datetime";
 import { daysInMonth, isLeapYear } from "../../src/datetime/day";
 import {
@@ -936,6 +946,159 @@ export const cases = (): ConformanceCase[] => {
 			}
 		},
 	);
+
+	// Weeks that cross a year boundary, and the two partial years at the range ends.
+	const first = dayFromEpochDay(-1e8);
+	const last = dayFromEpochDay(1e8);
+	for (const d of [D(2027, 1, 1), D(2024, 12, 30), first, last, bad[0]]) {
+		add("dayWeekOfYear", [d], () => dayWeekOfYear(d));
+	}
+	for (const [year, week] of [
+		[2025, 53],
+		[2026, 53],
+		[2026, 0],
+		[1997, 20],
+		[-271821, 16],
+		[275760, 38],
+		[-271822, 1],
+		[275761, 1],
+	]) {
+		add("weeksInYear", [year], () => weeksInYear(year));
+		add("dayFromWeekOfYear", [{ year, week }], () =>
+			dayFromWeekOfYear({ year, week }),
+		);
+	}
+	for (const [start, min] of [
+		[1, 1],
+		[1, 4],
+		[7, 7],
+		[0, 4],
+		[2, 8],
+	]) {
+		const d = day(2027, 1, 1);
+		add("dayWeekOfYear", [d, start, min], () => dayWeekOfYear(d, start, min));
+		add("weeksInYear", [2026, start, min], () => weeksInYear(2026, start, min));
+		const w = { year: 2027, week: 1 };
+		add("dayFromWeekOfYear", [w, start, min], () =>
+			dayFromWeekOfYear(w, start, min),
+		);
+	}
+	for (const d of [day(2026, 12, 1), day(2024, 2, 1), first, last, bad[0]]) {
+		for (const [n, wd] of [
+			[2, 3],
+			[-1, 6],
+			[5, 2],
+			[-5, 5],
+			[0, 1],
+			[1, 8],
+		]) {
+			add("dayNthWeekdayOf", [d, n, wd, "month"], () =>
+				dayNthWeekdayOf(d, n, wd, "month"),
+			);
+		}
+	}
+	for (let i = 0; i < 24; i++) {
+		const d = r.pick(days);
+		const start = r.int(1, 7);
+		const min = r.int(1, 7);
+		const w = dayWeekOfYear(d, start, min);
+		add("dayWeekOfYear", [d, start, min], () => dayWeekOfYear(d, start, min));
+		add("dayFromWeekOfYear", [w, start, min], () =>
+			dayFromWeekOfYear(w, start, min),
+		);
+		const n = r.pick([20, -1, 53, -53]);
+		add("dayNthWeekdayOf", [d, n, start, "year"], () =>
+			dayNthWeekdayOf(d, n, start, "year"),
+		);
+	}
+
+	// Local date-times
+	for (const text of [
+		"2026-12-15T09:00",
+		"2026-12-15t09:00:07",
+		"2026-12-15 09:00:00.123456789",
+		"-000044-03-15T12:00",
+		"2026-12-15",
+		"2026-12-15T09:00Z",
+		"2026-12-15T09:00-05:00",
+		"2026-02-29T09:00",
+		"2026-12-15T24:00",
+		"2026-12-15  09:00",
+	]) {
+		add("localDateTimeParse", [text], () => localDateTimeParse(text));
+		add("localDateTimeFromString", [text], () => localDateTimeFromString(text));
+		const dt = localDateTimeParse(text);
+		if (dt) add("localDateTimeToString", [dt], () => localDateTimeToString(dt));
+	}
+	const start = localDateTime(day(2026, 1, 31), T(23));
+	for (const dt of [
+		start,
+		{ day: start.day, time: T(24) },
+		{ day: bad[0], time: T(9) },
+		localDateTime(first, T(0)),
+		localDateTime(last, T(23, 59, 59, 999)),
+		localDateTime(start.day, T(23, 0, 0, 1)),
+	]) {
+		add("localDateTime", [dt.day, dt.time], () =>
+			localDateTime(dt.day, dt.time),
+		);
+		add("isLocalDateTime", [dt], () => isLocalDateTime(dt));
+		add("localDateTimeToString", [dt], () => localDateTimeToString(dt));
+		add("localDateTimeCompare", [start, dt], () =>
+			localDateTimeCompare(start, dt),
+		);
+		add("localDateTimeToInstant", [dt, "UTC"], () =>
+			localDateTimeToInstant(dt, "UTC"),
+		);
+		for (const duration of [
+			{ months: 1, hours: 2 },
+			{ millis: -1 },
+			{ days: 1, hours: -24 },
+			{ millis: 1 },
+		]) {
+			add("localDateTimeAdd", [dt, duration], () =>
+				localDateTimeAdd(dt, duration),
+			);
+		}
+	}
+	for (let i = 0; i < 20; i++) {
+		const dt = localDateTime(
+			r.pick(days),
+			timeOfDayFromMillis(r.int(0, DAY - 1)),
+		);
+		const duration = {
+			years: 1,
+			months: -2,
+			weeks: 3,
+			days: -4,
+			minutes: r.int(-3000, 3000),
+			seconds: r.int(-90, 90),
+		};
+		add("localDateTimeAdd", [dt, duration], () =>
+			localDateTimeAdd(dt, duration),
+		);
+	}
+	const ny = "America/New_York";
+	for (const text of ["2026-03-08T02:30", "2026-11-01T01:30"]) {
+		const dt = localDateTimeFromString(text);
+		for (const disambiguation of MODES) {
+			add("localDateTimeToInstant", [dt, ny, { disambiguation }], () =>
+				localDateTimeToInstant(dt, ny, { disambiguation }),
+			);
+		}
+	}
+	for (const at of [
+		-MAX,
+		-1,
+		0,
+		MAX,
+		instantParse("2026-11-01T05:30Z")!,
+		instantParse("2026-11-01T06:30Z")!,
+	]) {
+		add("localDateTimeFromInstant", [at, ny], () =>
+			localDateTimeFromInstant(at, ny),
+		);
+	}
 
 	// Every transition of every zone.
 	for (const z of zones) {

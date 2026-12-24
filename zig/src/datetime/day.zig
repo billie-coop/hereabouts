@@ -169,7 +169,7 @@ fn addEpoch(d: Day, months: N, days: N) N {
     return toEpochDay(y, m, dd) + days;
 }
 
-fn addParts(d: Day, months: N, days: N) Error!Day {
+pub fn addParts(d: Day, months: N, days: N) Error!Day {
     _ = try epochOf(d);
     return if (months != 0 or days != 0) checked(addEpoch(d, months, days)) else d;
 }
@@ -245,11 +245,15 @@ pub fn dayUntil(from: Day, to: Day, unit: DayUnit) Error!i64 {
     }
 }
 
+fn weekdayOf(n: N) N {
+    // 1970-01-01 was a Thursday (5).
+    return @mod(n + 4, 7) + 1;
+}
+
 /// Day of the week, 1 = Sunday through 7 = Saturday: the CLDR numbering used for the first day
 /// of a locale's week.
 pub fn dayOfWeek(d: Day) Error!u8 {
-    // 1970-01-01 was a Thursday (5).
-    return @intCast(@mod(try epochOf(d) + 4, 7) + 1);
+    return @intCast(weekdayOf(try epochOf(d)));
 }
 
 /// Day of the year, 1-366.
@@ -296,6 +300,57 @@ pub fn dayStartOf(d: Day, unit: DayPeriod) Error!Day {
 pub fn dayEndOf(d: Day, unit: DayPeriod) Error!Day {
     _ = try epochOf(d);
     return if (unit == .year) day(d.year, 12, 31) else day(d.year, d.month, monthDays(d.year, d.month));
+}
+
+pub fn dayNthWeekdayOf(d: Day, nth: i64, weekday: i64, unit: DayPeriod) Error!?Day {
+    _ = try epochOf(d);
+    if (nth == 0) return error.InvalidNth;
+    if (weekday < 1 or weekday > 7) return error.InvalidWeekday;
+
+    // The month or year may extend beyond the supported range. Check only the result.
+    const last_month = if (unit == .year) 12 else d.month;
+    const first = toEpochDay(d.year, if (unit == .year) 1 else d.month, 1);
+    const last = toEpochDay(d.year, last_month, monthDays(d.year, last_month));
+    const n = if (nth > 0)
+        first + @mod(weekday - weekdayOf(first), 7) + (@as(N, nth) - 1) * 7
+    else
+        last - @mod(weekdayOf(last) - weekday, 7) + (@as(N, nth) + 1) * 7;
+    return if (n >= first and n <= last) try checked(n) else null;
+}
+
+fn checkWeekRule(options: types.WeekOptions) Error!void {
+    try checkFirstDay(options.first_day);
+    if (options.min_days < 1 or options.min_days > 7) return error.InvalidMinDays;
+}
+
+fn weekOne(year: N, options: types.WeekOptions) N {
+    // Week one always contains January 4 for ISO weeks, or January 1 when min_days is 1.
+    const anchor = toEpochDay(year, 1, options.min_days);
+    return anchor - @mod(weekdayOf(anchor) - options.first_day, 7);
+}
+
+pub fn dayWeekOfYear(d: Day, options: types.WeekOptions) Error!types.WeekOfYear {
+    const n = try epochOf(d);
+    try checkWeekRule(options);
+    var year = d.year;
+    if (n < weekOne(year, options)) {
+        year -= 1;
+    } else if (n >= weekOne(year + 1, options)) {
+        year += 1;
+    }
+    return .{ .year = year, .week = @intCast(@divFloor(n - weekOne(year, options), 7) + 1) };
+}
+
+/// TypeScript `weeksInYear`. A week-year has 52 or 53 weeks.
+pub fn weeksInYear(year: i64, options: types.WeekOptions) Error!u8 {
+    try checkWeekRule(options);
+    if (!inRange(toEpochDay(year, 1, 1)) and !inRange(toEpochDay(year, 12, 31))) return error.InvalidYear;
+    return @intCast(@divExact(weekOne(year + 1, options) - weekOne(year, options), 7));
+}
+
+pub fn dayFromWeekOfYear(w: types.WeekOfYear, options: types.WeekOptions) Error!Day {
+    if (w.week < 1 or w.week > try weeksInYear(w.year, options)) return error.InvalidWeek;
+    return checked(weekOne(w.year, options) + (w.week - 1) * 7);
 }
 
 /// Every day from `start` to `end`, both included, in steps of `step` (`.{ .days = 1 }` for

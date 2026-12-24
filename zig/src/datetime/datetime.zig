@@ -3,6 +3,7 @@
 //!
 //! - `Day`: a calendar day, no time, no zone. Due dates, birthdays.
 //! - `TimeOfDay`: a wall clock time, no day, no zone. "Remind me at 9:00".
+//! - `LocalDateTime`: a day and a wall clock time, no zone.
 //! - `Instant`: a moment, milliseconds since 1970 UTC. Payments, `created_at`.
 //! - Zone: an IANA id such as "America/Vancouver", looked up in immutable `timezone` data (ZoneContext selects a custom database).
 //!
@@ -14,13 +15,17 @@
 const types = @import("types.zig");
 const day_ = @import("day.zig");
 const time_of_day = @import("time_of_day.zig");
-const instant_impl = @import("instant.zig");
+const local = @import("local_date_time.zig");
 const zone = @import("zone.zig");
 const context = @import("zone_context.zig");
 pub const ZoneContext = context.ZoneContext;
 
 pub const Day = types.Day;
 pub const TimeOfDay = types.TimeOfDay;
+pub const LocalDateTime = local.LocalDateTime;
+pub const LocalDateTimeDuration = local.LocalDateTimeDuration;
+pub const WeekOfYear = types.WeekOfYear;
+pub const WeekOptions = types.WeekOptions;
 pub const Instant = types.Instant;
 pub const DayDuration = types.DayDuration;
 pub const DayUnit = types.DayUnit;
@@ -30,6 +35,8 @@ pub const Error = types.Error;
 
 pub const isLeapYear = day_.isLeapYear;
 pub const daysInMonth = day_.daysInMonth;
+pub const weeksInYear = day_.weeksInYear;
+pub const isLocalDateTime = local.isLocalDateTime;
 pub const isDay = day_.isDay;
 
 pub const isTimeOfDay = time_of_day.isTimeOfDay;

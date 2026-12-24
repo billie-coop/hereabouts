@@ -4,6 +4,7 @@ const Allocator = std.mem.Allocator;
 const tz = @import("../timezone/timezone.zig");
 const types = @import("types.zig");
 const Day = types.Day;
+const LocalDateTime = @import("local_date_time.zig").LocalDateTime;
 const TimeOfDay = types.TimeOfDay;
 const Instant = types.Instant;
 const Error = types.Error;
@@ -34,6 +35,14 @@ pub const ZoneContext = struct {
     /// TypeScript `timeOfDayFromInstant` with explicit database selection.
     pub fn timeOfDayFromInstant(self: ZoneContext, instant: Instant, zone: []const u8) Error!TimeOfDay {
         return zone_impl.timeOfDayFromInstant(self.database, instant, zone);
+    }
+    /// TypeScript `localDateTimeFromInstant` with explicit database selection.
+    pub fn localDateTimeFromInstant(self: ZoneContext, instant: Instant, zone: []const u8) Error!LocalDateTime {
+        return zone_impl.localDateTimeFromInstant(self.database, instant, zone);
+    }
+    /// TypeScript `localDateTimeToInstant` with explicit database selection.
+    pub fn localDateTimeToInstant(self: ZoneContext, dt: LocalDateTime, zone: []const u8, options: DayAtTimeOptions) Error!Instant {
+        return zone_impl.localDateTimeToInstant(self.database, dt, zone, options);
     }
     /// TypeScript `dayToday` with explicit database selection.
     pub fn dayToday(self: ZoneContext, zone: []const u8, now_: Instant) Error!Day {

@@ -124,7 +124,7 @@ Advanced date-formatting helpers live under core.internals.calendars; parsers un
 |---|---|---|
 | `core` | `@billie-coop/hereabouts` | locale data, number/currency/unit/date/list formatting, display names, calendars, the convenience object (`core.CLDRFramework`) |
 | `decimal`, `rational` | `/decimal` | arbitrary precision decimals and rationals |
-| `datetime` | `/datetime` | `Day`, `TimeOfDay`, instants, zones |
+| `datetime` | `/datetime` | `Day`, `TimeOfDay`, `LocalDateTime`, instants, zones |
 | `timezone` | `/timezone` | the IANA time zone database |
 | `plurals` | `/plurals` | CLDR plural rules |
 | `messageformat` | `/messageformat` | ICU messages and the translator |
@@ -157,6 +157,18 @@ one per thread or add caller-side synchronization; reference counts are non-atom
 tables, loaded packs and plain values can be shared while their backing storage stays alive.
 Same-thread formatter and translator callbacks may reenter formatting safely. Destruction
 requires no active operations on that object.
+
+## Local dates and times
+
+`try d.nthWeekdayOf(2, 3, .month)` finds the second Tuesday of the month containing `d`.
+A negative number counts from the end. The result is null if that weekday is absent.
+`try d.weekOfYear(.{})` returns the ISO week and its year. Pass the same options to
+`datetime.Day.fromWeekOfYear` and `datetime.weeksInYear` for other week rules, such as
+`.{ .first_day = 1, .min_days = 1 }` for Sunday weeks where January 1 falls in week one.
+
+`try datetime.LocalDateTime.fromString("2026-12-15T09:00")` pairs a day and a time of day.
+`local.add(.{ .hours = 24 })` moves to the same time tomorrow, even across a clock change.
+Choose a zone with `try local.toInstant("America/Vancouver", .{})`.
 
 ## Timezone data
 

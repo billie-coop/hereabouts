@@ -124,6 +124,21 @@ pub const Day = struct {
         return @import("day.zig").dayEndOf(d, unit);
     }
 
+    /// TypeScript `dayNthWeekdayOf`. Count from the end for negative nth, null if absent.
+    pub fn nthWeekdayOf(d: Day, nth: i64, weekday: i64, unit: DayPeriod) Error!?Day {
+        return @import("day.zig").dayNthWeekdayOf(d, nth, weekday, unit);
+    }
+
+    /// TypeScript `dayWeekOfYear`. The week can belong to a neighbouring year.
+    pub fn weekOfYear(d: Day, options: WeekOptions) Error!WeekOfYear {
+        return @import("day.zig").dayWeekOfYear(d, options);
+    }
+
+    /// TypeScript `dayFromWeekOfYear`. The first day of the given week.
+    pub fn fromWeekOfYear(w: WeekOfYear, options: WeekOptions) Error!Day {
+        return @import("day.zig").dayFromWeekOfYear(w, options);
+    }
+
     /// TypeScript `dayRange` (datetime/day.ts).
     pub fn range(start: Day, gpa: Allocator, end: Day, step: DayDuration) (Error || Allocator.Error)![]Day {
         return @import("day.zig").dayRange(gpa, start, end, step);
@@ -220,6 +235,17 @@ pub const DayDuration = struct {
     days: i64 = 0,
 };
 
+pub const WeekOfYear = struct {
+    year: i32,
+    week: i32,
+};
+
+/// ISO weeks by default. Sunday is 1 and Saturday is 7.
+pub const WeekOptions = struct {
+    first_day: i64 = 2,
+    min_days: i64 = 4,
+};
+
 /// Units for `dayUntil`.
 pub const DayUnit = enum {
     days,
@@ -269,6 +295,18 @@ pub const Error = error{
     InvalidDay,
     /// "Day out of range"
     DayOutOfRange,
+    /// "Invalid local date-time"
+    InvalidLocalDateTime,
+    /// "Nth must be an integer other than 0"
+    InvalidNth,
+    /// "Weekday must be 1 (Sunday) through 7 (Saturday)"
+    InvalidWeekday,
+    /// "Minimum days in the first week must be 1 through 7"
+    InvalidMinDays,
+    /// "Invalid year"
+    InvalidYear,
+    /// "Invalid week"
+    InvalidWeek,
     /// "Invalid time of day"
     InvalidTimeOfDay,
     /// "Milliseconds since midnight must be an integer from 0 to 86399999"
