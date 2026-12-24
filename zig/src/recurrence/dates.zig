@@ -4,6 +4,7 @@ const dt = @import("../datetime/datetime.zig");
 const zone_impl = @import("../datetime/zone.zig");
 const search = @import("search.zig");
 const day_ms = @import("clock.zig").day_ms;
+const changes = @import("changes.zig");
 const Rule = @import("rule.zig").RecurrenceRule;
 const Allocator = std.mem.Allocator;
 const Error = search.Error || Allocator.Error;
@@ -35,6 +36,18 @@ pub fn RecurrenceSeries(comptime T: type) type {
         const Self = @This();
         start: T,
         rule: Rule,
+        added: []const T = &.{},
+        removed: []const []const u8 = &.{},
+        moved: []const changes.RecurrenceChanges(T).Move = &.{},
+        arena: ?std.heap.ArenaAllocator.State = null,
+
+        const Edit = changes.Edit(@This());
+        pub const init = Edit.init;
+        pub const deinit = Edit.deinit;
+        pub const add = Edit.add;
+        pub const remove = Edit.remove;
+        pub const move = Edit.move;
+        pub const restore = Edit.restore;
 
         /// TypeScript `recurrenceNext`. The first date strictly after the point.
         pub fn next(self: Self, after: T) Error!?RecurrenceDate(T) {
@@ -60,6 +73,18 @@ pub const RecurrenceSeriesInZone = struct {
     start: dt.LocalDateTime,
     rule: Rule,
     zone: []const u8,
+    added: []const dt.LocalDateTime = &.{},
+    removed: []const []const u8 = &.{},
+    moved: []const changes.RecurrenceChanges(dt.LocalDateTime).Move = &.{},
+    arena: ?std.heap.ArenaAllocator.State = null,
+
+    const Edit = changes.Edit(@This());
+    pub const init = Edit.init;
+    pub const deinit = Edit.deinit;
+    pub const add = Edit.add;
+    pub const remove = Edit.remove;
+    pub const move = Edit.move;
+    pub const restore = Edit.restore;
 
     pub const Point = union(enum) { day: dt.Day, instant: dt.Instant };
     const Zoned = Search(dt.LocalDateTime, true);
@@ -85,11 +110,11 @@ pub const RecurrenceSeriesInZone = struct {
     }
 };
 
-// IDs have fixed lengths because series dates have four-digit years and whole seconds.
-fn idOf(date: anytype) if (@TypeOf(date) == dt.Day) [10]u8 else [19]u8 {
-    var buf: [26]u8 = undefined;
-    _ = date.toStringBuffer(&buf) catch unreachable;
-    return buf[0..if (@TypeOf(date) == dt.Day) 10 else 19].*;
+pub fn isRecurrenceSeries(series: anytype) bool {
+    const S = @TypeOf(series);
+    if (S != RecurrenceSeries(dt.Day) and S != RecurrenceSeries(dt.LocalDateTime) and S != RecurrenceSeriesInZone) return false;
+    _ = S.init(series) catch return false;
+    return true;
 }
 
 const Nearest = struct {
@@ -125,12 +150,15 @@ fn Search(comptime T: type, comptime zoned: bool) type {
         const Self = @This();
         const Date = if (zoned) RecurrenceDateInZone else RecurrenceDate(T);
         const Point = if (zoned) RecurrenceSeriesInZone.Point else T;
+        const Changes = changes.RecurrenceChanges(T);
         rule: search.Search,
+        edits: Changes,
         zone: []const u8,
 
         fn init(series: anytype) Error!Self {
             return .{
                 .rule = try search.Search.init(series.start, series.rule),
+                .edits = try Changes.read(series),
                 .zone = if (zoned) try dt.timeZoneId(series.zone) else "",
             };
         }
@@ -148,7 +176,7 @@ fn Search(comptime T: type, comptime zoned: bool) type {
 
         fn date(s: *const Self, wall: i64) Error!Date {
             const start = search.dateFromWall(T, wall);
-            const id = idOf(start);
+            const id = changes.idOf(start);
             if (!zoned) return .{ .id = id, .start = start };
             const instant = try start.toInstant(s.zone, .{});
             return .{ .id = id, .start = try dt.LocalDateTime.fromInstant(instant, s.zone), .instant = instant };
@@ -169,9 +197,9 @@ fn Search(comptime T: type, comptime zoned: bool) type {
                 if (zoned and (d.instant < r.from or d.instant >= r.before)) return false;
                 if (r.gpa) |a| {
                     try r.items.append(a, d);
-                } else if (zoned) {
+                } else {
                     if (r.best) |b| {
-                        if (d.instant != b.instant and (d.instant < b.instant) == r.back) return false;
+                        if (at(d) != at(b) and (at(d) < at(b)) == r.back) return false;
                     }
                     r.best = d;
                 }
@@ -182,7 +210,7 @@ fn Search(comptime T: type, comptime zoned: bool) type {
             }
         };
 
-        fn nearest(s: *Self, t: i64, back: bool) Error!?Date {
+        fn ruleNearest(s: *Self, t: i64, back: bool) Error!?Date {
             var one: Nearest = .{};
             const pivot = if (zoned) blk: {
                 const bounds = try wallsAround(s.zone, t);
@@ -203,7 +231,82 @@ fn Search(comptime T: type, comptime zoned: bool) type {
             const from = if (back) bound else t + 1;
             const before = if (back) t else bound + 1;
             var r = Results{ .s = s, .from = from, .before = before, .back = back };
-            try s.rule.scan((try wallsAround(s.zone, from)).lo, (try wallsAround(s.zone, before)).hi, false, &r);
+            try s.scan(&r);
+            return r.best;
+        }
+
+        fn at(d: Date) i64 {
+            return if (zoned) d.instant else search.wall(d.start) catch unreachable;
+        }
+
+        fn inOrder(_: void, a: Date, b: Date) bool {
+            if (at(a) != at(b)) return at(a) < at(b);
+            return std.mem.order(u8, &a.id, &b.id) == .lt;
+        }
+
+        // A move can come from outside the range, or the rule can have
+        // changed since the move. Check its original id at that instant.
+        fn exists(s: *Self, original: T) Error!bool {
+            if (s.edits.isAdded(original)) return true;
+            const t = if (zoned) try original.toInstant(s.zone, .{}) else try search.wall(original);
+            var r = Results{ .s = s, .from = t, .before = t + 1 };
+            try s.scan(&r);
+            const found = r.best orelse return false;
+            return std.mem.eql(u8, &found.id, &changes.idOf(original));
+        }
+
+        fn scan(s: *Self, r: *Results) Error!void {
+            const from = if (zoned) (try wallsAround(s.zone, r.from)).lo else r.from;
+            const before = if (zoned) (try wallsAround(s.zone, r.before)).hi else r.before;
+            try s.rule.scan(from, before, false, r);
+        }
+
+        fn include(s: *Self, r: *Results, original: T, to: T, moved: bool) Error!void {
+            var d = try s.date(try search.wall(to));
+            if (at(d) < r.from or at(d) >= r.before) return;
+            d.id = changes.idOf(original);
+            if (s.edits.isRemoved(&d.id)) return;
+            if (r.best) |best| {
+                if (inOrder({}, d, best) == r.back) return;
+            }
+            if (moved and !try s.exists(original)) return;
+            if (r.gpa) |a| try r.items.append(a, d) else r.best = d;
+        }
+
+        fn merge(s: *Self, r: *Results) Error!void {
+            const c = s.edits;
+            const len = r.items.items.len;
+            for (c.added, 0..) |d, i| {
+                const earlier = Changes{ .added = c.added[0..i] };
+                if (earlier.isAdded(d) or c.isMoved(&changes.idOf(d))) continue;
+                try s.include(r, d, d, false);
+            }
+            for (c.moved, 0..) |m, i| {
+                const later = Changes{ .moved = c.moved[i + 1 ..] };
+                if (later.isMoved(m.id)) continue;
+                try s.include(r, T.parse(m.id).?, m.to, true);
+            }
+            if (r.items.items.len > len) std.mem.sort(Date, r.items.items, {}, inOrder);
+        }
+
+        fn unchangedNearest(s: *Self, t: i64, back: bool) Error!?Date {
+            var cursor = t;
+            while (try s.ruleNearest(cursor, back)) |d| {
+                if (s.edits.unchanged(&d.id)) return d;
+                cursor = at(d);
+            }
+            return null;
+        }
+
+        fn nearest(s: *Self, t: i64, back: bool) Error!?Date {
+            var r = Results{
+                .s = s,
+                .from = if (back) std.math.minInt(i64) else t + 1,
+                .before = if (back) t else std.math.maxInt(i64),
+                .back = back,
+                .best = try s.unchangedNearest(t, back),
+            };
+            try s.merge(&r);
             return r.best;
         }
 
@@ -215,24 +318,35 @@ fn Search(comptime T: type, comptime zoned: bool) type {
             errdefer r.items.deinit(a);
             if (range.count) |count| {
                 if (count < 0) return error.InvalidRangeCount;
+                if (count == 0) return &.{};
                 var after = from - 1;
                 while (r.items.items.len < count) {
-                    const d = try s.nearest(after, false) orelse break;
+                    const d = try s.unchangedNearest(after, false) orelse break;
                     try r.items.append(a, d);
-                    after = if (zoned) d.instant else try search.wall(d.start);
+                    after = at(d);
                 }
-            } else if (zoned) {
-                try s.rule.scan((try wallsAround(s.zone, from)).lo, (try wallsAround(s.zone, before)).hi, false, &r);
-                std.mem.sort(Date, r.items.items, {}, less);
+                // Include ties at the cutoff before taking the first count.
+                if (r.items.items.len == count) r.before = after + 1;
+            } else {
+                try s.scan(&r);
+                if (zoned) std.mem.sort(Date, r.items.items, {}, less);
                 var len: usize = 0;
+                var last: ?i64 = null;
                 for (r.items.items) |d| {
-                    if (len > 0 and d.instant == r.items.items[len - 1].instant) continue;
+                    // Resolve a clock gap before applying any cancellation.
+                    if (zoned) {
+                        if (last == d.instant) continue;
+                        last = d.instant;
+                    }
+                    if (!s.edits.unchanged(&d.id)) continue;
                     r.items.items[len] = d;
                     len += 1;
                 }
                 r.items.items.len = len;
-            } else {
-                try s.rule.scan(from, before, false, &r);
+            }
+            try s.merge(&r);
+            if (range.count) |count| {
+                if (r.items.items.len > count) r.items.items.len = @intCast(count);
             }
             return r.items.toOwnedSlice(a);
         }

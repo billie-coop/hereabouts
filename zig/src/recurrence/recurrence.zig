@@ -17,3 +17,5 @@ pub const RecurrenceSeriesInZone = dates.RecurrenceSeriesInZone;
 pub const RecurrenceRange = dates.RecurrenceRange;
 pub const RecurrenceDate = dates.RecurrenceDate;
 pub const RecurrenceDateInZone = dates.RecurrenceDateInZone;
+pub const RecurrenceChanges = @import("changes.zig").RecurrenceChanges;
+pub const isRecurrenceSeries = dates.isRecurrenceSeries;

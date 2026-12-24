@@ -2,8 +2,8 @@
 
 A port of [hereabouts](../README.md) to Zig, with no dependencies beyond the standard library.
 It covers exact decimal math, number, currency, unit and date formatting, calendars, time
-zones, plurals, ICU messages, language tags, locale matching and unit conversion. It also checks
-recurrence rules, reads and writes RRULE text and finds repeating dates. Needs Zig 0.17.1.
+zones, plurals, ICU messages, language tags, locale matching and unit conversion. It also supports
+repeating dates, including RRULE text and changes to a series. Needs Zig 0.17.1.
 
 The TypeScript in `packages/hereabouts` is the reference. Both test suites run the shared cases
 in [`conformance/`](../conformance) (about 109,000), so the two give the same answers.
@@ -125,7 +125,7 @@ Advanced date-formatting helpers live under core.internals.calendars; parsers un
 | `core` | `@billie-coop/hereabouts` | locale data, number/currency/unit/date/list formatting, display names, calendars, the convenience object (`core.CLDRFramework`) |
 | `decimal`, `rational` | `/decimal` | arbitrary precision decimals and rationals |
 | `datetime` | `/datetime` | `Day`, `TimeOfDay`, `LocalDateTime`, instants, zones |
-| `recurrence` | `/recurrence` | rules, RRULE text and repeating dates |
+| `recurrence` | `/recurrence` | rules, RRULE text, date searches and series edits |
 | `timezone` | `/timezone` | the IANA time zone database |
 | `plurals` | `/plurals` | CLDR plural rules |
 | `messageformat` | `/messageformat` | ICU messages and the translator |
@@ -217,6 +217,34 @@ A zoned result also has an `instant`. If the clock skips 02:30, the ID still say
 while the start shows the time after the jump. Looking up one date allocates nothing.
 Free a range with `gpa.free`. Keep ranges short for frequent rules, since every matching
 date goes into the returned slice.
+
+### Changing a series
+
+Use the original ID to move, remove or restore a date. Moving it again keeps the same ID.
+Adding a date that was removed or moved puts it back at its original time.
+
+```zig
+const moved = try meetings.move(gpa, "2027-01-12", try Day.fromString("2027-01-13"));
+defer moved.deinit(gpa);
+const next = (try moved.next(start)).?;
+const cancelled = try moved.remove(gpa, &next.id);
+defer cancelled.deinit(gpa);
+const restored = try cancelled.restore(gpa, &next.id);
+defer restored.deinit(gpa);
+const extra = try restored.add(gpa, try Day.fromString("2027-01-23"));
+defer extra.deinit(gpa);
+```
+
+Each edit returns a new series. It owns its changes and borrows the rule and zone.
+Free each result once with `deinit(gpa)`. You can free earlier edits in any order.
+
+You can also pass `added` (dates), `removed` (IDs) and `moved` (entries with `id` and `to`)
+as slices on the series. `Series.init` checks the series and borrows these slices.
+`isRecurrenceSeries` gives the same check as a boolean. Neither looks up a zone.
+Use `timeZoneId` to check the name before searching.
+
+When a move puts two dates at the same time, a range returns both in ID order.
+The next date is the first by ID and the previous date is the last.
 
 ## Timezone data
 

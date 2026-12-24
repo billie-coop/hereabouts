@@ -192,13 +192,58 @@ fn checkDate(a: Allocator, want: Value, actual: anytype) !void {
     if (@hasField(@TypeOf(actual), "instant")) try testing.expectEqual(o.get("instant").?.integer, actual.instant);
 }
 
+fn argSeries(comptime S: type, a: Allocator, v: Value) !S {
+    const T = @FieldType(S, "start");
+    const start = try point(T, a, v.object.get("start").?);
+    const rule = try argRule(a, v.object.get("rule").?);
+    var s = if (S == Zoned)
+        S{ .start = start, .rule = rule, .zone = v.object.get("zone").?.string }
+    else
+        S{ .start = start, .rule = rule };
+    s.added = try optional([]const T, a, v, "added") orelse &.{};
+    s.removed = try optional([]const String, a, v, "removed") orelse &.{};
+    if (v.object.get("moved")) |moves| {
+        const list = try a.alloc(rec.RecurrenceChanges(T).Move, moves.object.count());
+        var it = moves.object.iterator();
+        for (list) |*m| {
+            const entry = it.next().?;
+            m.* = .{ .id = entry.key_ptr.*, .to = try point(T, a, entry.value_ptr.*) };
+        }
+        s.moved = list;
+    }
+    return s;
+}
+
 fn checkDates(comptime S: type, a: Allocator, name: String, args: []const Value, want: Value) !void {
     const T = @FieldType(S, "start");
+    const s = try argSeries(S, a, args[0]);
+    if (std.mem.eql(u8, name, "isRecurrenceSeries")) {
+        try testing.expectEqual(want.bool, rec.isRecurrenceSeries(s));
+        if (want.bool) return testing.expectEqualDeep(s, try S.init(s));
+        if (S.init(s)) |_| return error.ExpectedInvalidSeries else |_| return;
+    }
     const bound = args[1];
-    var s: S = undefined;
-    s.start = try point(T, a, args[0].object.get("start").?);
-    s.rule = try argRule(a, args[0].object.get("rule").?);
-    if (S == Zoned) s.zone = args[0].object.get("zone").?.string;
+    const edit: ?(anyerror!S) = if (std.mem.eql(u8, name, "recurrenceAdd"))
+        s.add(a, try point(T, a, bound))
+    else if (std.mem.eql(u8, name, "recurrenceRemove"))
+        s.remove(a, bound.string)
+    else if (std.mem.eql(u8, name, "recurrenceMove"))
+        s.move(a, bound.string, try point(T, a, args[2]))
+    else if (std.mem.eql(u8, name, "recurrenceRestore"))
+        s.restore(a, bound.string)
+    else
+        null;
+    if (edit) |result| {
+        if (want.object.contains("error")) {
+            if (result) |_| return error.ExpectedInvalidEdit else |err| switch (err) {
+                error.InvalidRecurrenceId, error.InvalidSeriesDate => return,
+                else => return err,
+            }
+        }
+        var actual = try result;
+        actual.arena = null;
+        return testing.expectEqualDeep(try argSeries(S, a, want), actual);
+    }
     if (std.mem.eql(u8, name, "recurrenceBetween") or std.mem.eql(u8, name, "recurrenceBetweenInZone")) {
         const P = if (S == Zoned) Zoned.Point else T;
         const range: rec.RecurrenceRange(P) = .{
@@ -278,4 +323,61 @@ fn rangeAllocations(a: Allocator) !void {
 
 test "range results own one slice and no separate id strings" {
     try testing.checkAllAllocationFailures(testing.allocator, rangeAllocations, .{});
+}
+
+fn editAllocations(a: Allocator) !void {
+    const start = try Day.fromString("2027-01-05");
+    const extra = try Day.fromString("2027-01-23");
+    const lessons = try Days.init(.{ .start = start, .rule = .{ .frequency = .weekly, .count = 3 } });
+    const edited = blk: {
+        const added = try lessons.add(a, extra);
+        defer added.deinit(a);
+        var id = "2027-01-12".*;
+        const moved = try added.move(a, &id, extra);
+        defer moved.deinit(a);
+        id[0] = '9';
+        try testing.expectEqualStrings("2027-01-12", moved.moved[0].id);
+        const removed = try moved.remove(a, "2027-01-19");
+        defer removed.deinit(a);
+        try testing.expectEqual(0, moved.removed.len);
+        break :blk try removed.remove(a, "2027-01-05");
+    };
+    defer edited.deinit(a);
+    try testing.expectEqual(0, lessons.added.len);
+    try testing.expectEqual(12, (try lessons.next(start)).?.start.day);
+    const next = (try edited.next(start)).?;
+    try testing.expectEqualStrings("2027-01-12", &next.id);
+    try testing.expectEqual(extra, next.start);
+    const both = try edited.between(a, .{ .from = start, .count = 3 });
+    defer a.free(both);
+    try testing.expectEqual(2, both.len);
+    try testing.expectEqualStrings("2027-01-23", &both[1].id);
+    const restored = try edited.restore(a, &next.id);
+    defer restored.deinit(a);
+    try testing.expectEqual(12, (try restored.next(start)).?.start.day);
+}
+
+test "edits own their changes and leave earlier series intact" {
+    try testing.checkAllAllocationFailures(testing.allocator, editAllocations, .{});
+}
+
+test "series checks and edits leave a zone lookup to the search" {
+    const start = try Local.fromString("2027-03-13T02:30");
+    const s = try Zoned.init(.{ .start = start, .rule = .{ .frequency = .daily }, .zone = "Mars/Base" });
+    const moved = try s.move(testing.allocator, "2027-03-14T02:30:00", start);
+    defer moved.deinit(testing.allocator);
+    try testing.expect(rec.isRecurrenceSeries(moved));
+    try testing.expectError(error.UnknownTimeZone, moved.nextInZone(0));
+    try testing.expectError(error.InvalidRecurrenceId, s.restore(testing.allocator, "2027-03-14T02:30"));
+}
+
+test "searches and edits check changes even outside the requested range" {
+    const start = try Day.fromString("2027-01-05");
+    const s = Days{ .start = start, .rule = .{ .frequency = .daily }, .removed = &.{"2028-01-5"} };
+    try testing.expect(!rec.isRecurrenceSeries(s.rule));
+    try testing.expect(!rec.isRecurrenceSeries(s));
+    try testing.expectError(error.InvalidRecurrenceId, s.next(start));
+    try testing.expectError(error.InvalidRecurrenceId, s.previous(start));
+    try testing.expectError(error.InvalidRecurrenceId, s.between(testing.allocator, .{ .from = start, .count = 0 }));
+    try testing.expectError(error.InvalidRecurrenceId, s.remove(testing.allocator, "2027-01-05"));
 }
