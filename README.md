@@ -348,12 +348,12 @@ both what the clocks show and the instant:
 import { day, localDateTime, timeOfDay } from '@billie-coop/hereabouts/datetime';
 import { recurrenceNextInZone } from '@billie-coop/hereabouts/recurrence';
 
-const walk = {
+const meeting = {
   start: localDateTime(day(2026, 12, 1), timeOfDay(9)),
   rule: recurrenceRule({ frequency: 'weekly' }),
   zone: 'America/Vancouver',
 };
-recurrenceNextInZone(walk, Date.now());
+recurrenceNextInZone(meeting, Date.now());
 // { id: '2026-12-29T09:00:00', start: 2026-12-29T09:00:00, instant: 1798560000000 }
 ```
 
@@ -380,21 +380,21 @@ import { recurrenceBetweenInZone } from '@billie-coop/hereabouts/recurrence';
 
 const at = (d: number, hour: number) => localDateTime(day(2026, 12, d), timeOfDay(hour));
 
-// Every Tuesday at 9:00. The 8th is cancelled, the 15th is on Wednesday at 10:00 instead, and
-// there's an extra walk on Friday the 18th at 14:00.
-const walks = {
-  ...walk,
+// A team meeting every Tuesday at 9:00. The 8th is cancelled, the 15th is on Wednesday at 10:00
+// instead, and there's an extra one on Friday the 18th at 14:00.
+const changed = {
+  ...meeting,
   removed: ['2026-12-08T09:00:00'],
   moved: { '2026-12-15T09:00:00': at(16, 10) },
   added: [at(18, 14)],
 };
-recurrenceBetweenInZone(walks, { from: Date.UTC(2026, 11, 7), before: Date.UTC(2026, 11, 21) });
+recurrenceBetweenInZone(changed, { from: Date.UTC(2026, 11, 7), before: Date.UTC(2026, 11, 21) });
 // { id: '2026-12-15T09:00:00', start: 2026-12-16T10:00:00, instant: 1797440400000 }
 // { id: '2026-12-18T14:00:00', start: 2026-12-18T14:00:00, instant: 1797627600000 }
 ```
 
 Every date has an `id`: the date the rule gave, before any move, as text. Keep a booking, a note or
-a payment under it, and it still belongs to that walk after it moves. `removed` and `moved` name a
+a payment under it, and it still belongs to that date after it moves. `removed` and `moved` name a
 date by its id. To undo a change, take it out again.
 
 - **Show `start`, and store `id`.** They differ for a moved date, and when the clocks change: 2:30

@@ -93,9 +93,9 @@ const list = (start: string, rule: string, changes: Changes) => {
 	return all.map(write);
 };
 
-const WALKS = "FREQ=WEEKLY;COUNT=5";
+const MEETINGS = "FREQ=WEEKLY;COUNT=5";
 
-describe("the dog walks: every Tuesday at 9:00", () => {
+describe("a team meeting every Tuesday at 9:00", () => {
 	// One is cancelled, one moves to Wednesday at 10:00, and there's an extra one.
 	const changes = {
 		added: ["2026-12-18T14:00"],
@@ -111,16 +111,16 @@ describe("the dog walks: every Tuesday at 9:00", () => {
 	];
 
 	test("without a zone", () => {
-		expect(list("2026-12-01T09:00", WALKS, changes)).toEqual(expected);
+		expect(list("2026-12-01T09:00", MEETINGS, changes)).toEqual(expected);
 	});
 
 	test("in a zone, from stored JSON", () => {
-		const walks = {
-			...series("2026-12-01T09:00", WALKS, changes),
+		const meetings = {
+			...series("2026-12-01T09:00", MEETINGS, changes),
 			zone: "America/Vancouver",
 		};
-		const stored = JSON.parse(JSON.stringify(walks));
-		expect(stored).toEqual(walks);
+		const stored = JSON.parse(JSON.stringify(meetings));
+		expect(stored).toEqual(meetings);
 		const range = { from: 0, before: Date.UTC(2100, 0) };
 		const all = recurrenceBetweenInZone(stored, range);
 		expect(all.map(write)).toEqual(expected);
@@ -138,7 +138,7 @@ describe("the dog walks: every Tuesday at 9:00", () => {
 
 	test("on whole days", () => {
 		expect(
-			list("2026-12-01", WALKS, {
+			list("2026-12-01", MEETINGS, {
 				added: ["2026-12-18"],
 				removed: ["2026-12-08"],
 				moved: { "2026-12-15": "2026-12-16" },
