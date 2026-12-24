@@ -103,6 +103,23 @@ describe("a point exactly on a date", () => {
 		expect(between("2026-03-31", "2026-01-31")).toEqual([]);
 		expect(between("1999-01-01", "2026-01-31")).toEqual([]);
 	});
+
+	test("a count has from, and stops when the series ends", () => {
+		const first = (from: string, count: number, ends = {}) =>
+			recurrenceBetween(
+				{ ...rent, rule: { ...rent.rule, ...ends } },
+				{ from: read(from), count },
+			).map(write);
+		expect(first("2026-02-28", 2)).toEqual(["2026-02-28", "2026-03-31"]);
+		expect(first("2026-03-01", 1)).toEqual(["2026-03-31"]);
+		expect(first("1999-01-01", 1)).toEqual(["2026-01-31"]);
+		expect(first("2026-03-01", 0)).toEqual([]);
+		expect(first("2026-02-01", 5, { count: 3 })).toEqual([
+			"2026-02-28",
+			"2026-03-31",
+		]);
+		expect(first("2026-04-01", 5, { count: 3 })).toEqual([]);
+	});
 });
 
 describe("the start", () => {
@@ -535,6 +552,26 @@ describe("what isn't valid", () => {
 		expect(() =>
 			recurrenceNext(days, { year: 2026, month: 2, day: 30 }),
 		).toThrow(new RangeError(`Invalid after: ${wants("Day")}`));
+	});
+
+	test("a range that ends two ways, or not at all", () => {
+		const days = { start: at.day, rule: daily };
+		const from = at.day;
+		expect(() =>
+			// @ts-expect-error: one or the other
+			recurrenceBetween(days, { from, before: from, count: 5 }),
+		).toThrow(
+			new RangeError("Invalid range: it has both a before and a count"),
+		);
+		// @ts-expect-error: it needs an end
+		expect(() => recurrenceBetween(days, { from })).toThrow(
+			"Invalid before: it must be a Day",
+		);
+		for (const count of [-1, 1.5, NaN, Infinity, "5" as never]) {
+			expect(() => recurrenceBetween(days, { from, count })).toThrow(
+				"Invalid count: it must be a whole number, not ",
+			);
+		}
 	});
 });
 

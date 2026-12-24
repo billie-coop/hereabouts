@@ -316,7 +316,7 @@ const yogaClass = {
 };
 
 recurrenceNext(yogaClass, day(2027, 1, 5)); // { id: '2027-01-19', start: 2027-01-20 }
-recurrenceBetween(yogaClass, { from: day(2027, 1, 1), before: day(2027, 2, 1) });
+recurrenceBetween(yogaClass, { from: day(2027, 1, 1), count: 3 }); // or before: day(2027, 2, 1)
 // 2027-01-05, 2027-01-20 and 2027-01-21
 recurrenceRuleToString(yogaClass.rule); // 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH'
 ```

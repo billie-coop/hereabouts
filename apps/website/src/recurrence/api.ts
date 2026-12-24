@@ -57,7 +57,7 @@ export const FUNCTIONS: [group: string, functions: ApiFunction[]][] = [
 				name: "recurrenceBetween",
 				signature:
 					"(series: RecurrenceSeries<T>, range: RecurrenceRange<T>): RecurrenceDate<T>[]",
-				about: "Every date in a range, such as a month.",
+				about: "The dates in a month, or the next five.",
 			},
 		],
 	],
@@ -219,11 +219,9 @@ export const TYPES: [group: string, types: ApiType[]][] = [
 		[
 			{
 				name: "RecurrenceRange<T>",
-				about: "Where to look for dates.",
-				fields: [
-					["from", "T", "Included."],
-					["before", "T", "Not included."],
-				],
+				about:
+					"Where to look for dates: from one point up to another, which isn’t included, or for a number of dates.",
+				is: "{ from: T; before: T } | { from: T; count: number }",
 			},
 			{
 				name: "RecurrenceDay",

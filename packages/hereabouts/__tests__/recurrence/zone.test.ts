@@ -51,6 +51,7 @@ const list = (start: string, rule: string, zone: string, most: number) => {
 	}
 	const before = d ? d.instant : Date.UTC(2100, 0);
 	expect(recurrenceBetweenInZone(s, { from: 0, before })).toEqual(found);
+	expect(recurrenceBetweenInZone(s, { from: 0, count: most })).toEqual(found);
 	found.forEach((f, i) => {
 		expect(recurrencePreviousInZone(s, f.instant)).toEqual(found[i - 1]);
 	});

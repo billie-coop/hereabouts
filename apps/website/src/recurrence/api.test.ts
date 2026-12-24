@@ -15,7 +15,7 @@ const report = readFileSync(
 // Extractor ends its lines with \r\n.
 const code = report
 	.replace(/\r/g, "")
-	.replace(/^\s*\/\/.*\n/gm, "")
+	.replace(/^ *\/\/.*\n/gm, "")
 	.replace(/readonly /g, "")
 	.replace(/<T extends [^>=]+(?: = [^>]+)?>/g, "<T>");
 
@@ -48,9 +48,18 @@ test("the docs have every type, with its fields", () => {
 			.map(([, field, type]) => `${field}: ${type}`)
 			.sort(),
 	}));
-	const aliases = [...code.matchAll(/export type (\w+) = (.+);/g)].map(
-		([, name, is]) => ({ name, and: undefined, is, fields: undefined }),
-	);
+	const aliases = [
+		...code.matchAll(/export type ([\w<>]+) = ([\s\S]+?);\n\n/g),
+	].map(([, name, is]) => ({
+		name,
+		and: undefined,
+		// On one line, without the fields that are there to be left out
+		is: is
+			.replace(/\w+\?: undefined;/g, "")
+			.replace(/\s+/g, " ")
+			.replace(/; \}/g, " }"),
+		fields: undefined,
+	}));
 	const byName = (a: { name: string }, b: { name: string }) =>
 		a.name < b.name ? -1 : 1;
 	expect(interfaces.length).toBeGreaterThan(0);

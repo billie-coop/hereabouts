@@ -12,7 +12,6 @@ import {
 	isLocalDateTime,
 	type LocalDateTime,
 	localDateTime,
-	localDateTimeAdd,
 	localDateTimeCompare,
 	localDateTimeParse,
 	localDateTimeToString,
@@ -27,7 +26,6 @@ import {
 	type RecurrenceWeekday,
 	recurrenceBetween,
 	recurrenceBetweenInZone,
-	recurrenceNext,
 	recurrenceRuleToString,
 	recurrenceRuleToStringInZone,
 } from "@billie-coop/hereabouts/recurrence";
@@ -149,49 +147,44 @@ const ruleSeriesOf = (c: Choices): RecurrenceSeries => ({
 	rule: ruleOf(c),
 });
 
+/** Without the zone. */
+const seriesOf = (c: Choices): RecurrenceSeries => ({
+	...ruleSeriesOf(c),
+	...changesOf(c),
+});
+
+/** The start of a day, as something to look from. */
+const startOf = (c: Choices, d: Day): When => at(d, c.time && timeOfDay(0));
+
 const isInZone = (c: Choices): c is Choices & { zone: string } =>
 	Boolean(c.time && c.zone);
 
-/** The days to look between: the rule's first dates, and every date that was changed. */
-const rangeOf = (c: Choices): { from: Day; before: Day } => {
-	const series = ruleSeriesOf(c);
-	let last: When = series.start;
-	for (let i = 1; i < SHOWN; i++) {
-		last = recurrenceNext(series, last)?.start ?? last;
-	}
+/** Where to look: from the first date, for enough dates to have every changed one. */
+const rangeOf = (c: Choices): { from: Day; count: number } => {
 	const { removed = [], moved = {}, added = [] } = c;
 	const days = [
-		series.start,
-		last,
-		...removed.map(dateOfId),
-		...Object.values(moved),
-		...added,
-	]
-		.map(dayOf)
-		.sort(dayCompare);
-	return {
-		from: days[0] as Day,
-		before: dayAdd(days[days.length - 1] as Day, { days: 1 }),
-	};
+		c.start,
+		...[...removed.map(dateOfId), ...Object.values(moved), ...added].map(dayOf),
+	].sort(dayCompare);
+	const from = days[0] as Day;
+	const last = days[days.length - 1] as Day;
+	const upToLast = recurrenceBetween(seriesOf(c), {
+		from: startOf(c, from),
+		before: startOf(c, dayAdd(last, { days: 1 })),
+	});
+	return { from, count: Math.max(SHOWN, upToLast.length) };
 };
 
 /** The dates to show, in order, with the cancelled ones where they were. */
 export const datesOf = (c: Choices): ChosenDate[] => {
-	const { from, before } = rangeOf(c);
-	const series = { ...ruleSeriesOf(c), ...changesOf(c) };
-	const midnight = timeOfDay(0);
+	const { from, count } = rangeOf(c);
+	const series = seriesOf(c);
 	const dates: ChosenDate[] = isInZone(c)
 		? recurrenceBetweenInZone(
 				{ ...series, zone: c.zone } as RecurrenceSeriesInZone,
-				{
-					from: dayStartInstant(from, c.zone),
-					before: dayStartInstant(before, c.zone),
-				},
+				{ from: dayStartInstant(from, c.zone), count },
 			)
-		: recurrenceBetween(series, {
-				from: at(from, c.time && midnight),
-				before: at(before, c.time && midnight),
-			});
+		: recurrenceBetween(series, { from: startOf(c, from), count });
 	const added = new Set(c.added?.map(idOf));
 	const changeOf = (id: string): ChosenDate["change"] =>
 		added.has(id) ? "added" : c.moved?.[id] ? "moved" : undefined;
@@ -255,10 +248,8 @@ export const moveDate = (
 const ruleHas = (c: Choices, id: string): boolean => {
 	const from = dateOfId(id);
 	if (isDay(from) === Boolean(c.time)) return false;
-	const before = isDay(from)
-		? dayAdd(from, { days: 1 })
-		: localDateTimeAdd(from, { seconds: 1 });
-	return recurrenceBetween(ruleSeriesOf(c), { from, before }).length > 0;
+	const [first] = recurrenceBetween(ruleSeriesOf(c), { from, count: 1 });
+	return first?.id === id;
 };
 
 /**
@@ -318,7 +309,7 @@ const importLine = (body: string, names: string[], path: string): string => {
 
 /** The code that gives the dates in the list. */
 export const codeOf = (c: Choices): string => {
-	const { from, before } = rangeOf(c);
+	const { from, count } = rangeOf(c);
 	const { start } = ruleSeriesOf(c);
 	const fields = [
 		`start: ${print(start, "  ")}`,
@@ -326,17 +317,16 @@ export const codeOf = (c: Choices): string => {
 		...(isInZone(c) ? [`zone: ${q(c.zone)}`] : []),
 		...Object.entries(changesOf(c)).map(([k, v]) => `${k}: ${print(v, "  ")}`),
 	];
-	const point = (d: Day): string =>
-		isInZone(c)
-			? `dayStartInstant(${print(d)}, series.zone)`
-			: print(at(d, c.time && timeOfDay(0)));
+	const point = isInZone(c)
+		? `dayStartInstant(${print(from)}, series.zone)`
+		: print(startOf(c, from));
 	const find = isInZone(c) ? "recurrenceBetweenInZone" : "recurrenceBetween";
 	const body = `const series = {
 ${fields.map((f) => `  ${f},\n`).join("")}};
 
 const dates = ${find}(series, {
-  from: ${point(from)},
-  before: ${point(before)},
+  from: ${point},
+  count: ${count},
 });`;
 	return [
 		importLine(
@@ -364,14 +354,9 @@ export const rruleOf = (c: Choices): { code: string; text: string } =>
 
 /** Whether the series goes on after the dates in the list. */
 export const goesOn = (c: Choices): boolean => {
-	const { before } = rangeOf(c);
-	const series = ruleSeriesOf(c);
-	return Boolean(
-		recurrenceNext(
-			series,
-			at(dayAdd(before, { days: -1 }), c.time && timeOfDay(23, 59, 59)),
-		),
-	);
+	const { from, count } = rangeOf(c);
+	const range = { from: startOf(c, from), count: count + 1 };
+	return recurrenceBetween(seriesOf(c), range).length > count;
 };
 
 /** What the example starts with: every Tuesday and Thursday at 9:00, from the next Tuesday. */

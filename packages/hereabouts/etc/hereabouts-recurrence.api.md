@@ -91,12 +91,15 @@ export const recurrencePrevious: <T extends Day | LocalDateTime>(series: Recurre
 export const recurrencePreviousInZone: (series: RecurrenceSeriesInZone, before: Instant) => RecurrenceDateInZone | undefined;
 
 // @public
-export interface RecurrenceRange<T extends Day | LocalDateTime | Instant> {
-    // (undocumented)
-    readonly before: T;
-    // (undocumented)
+export type RecurrenceRange<T extends Day | LocalDateTime | Instant> = {
     readonly from: T;
-}
+    readonly before: T;
+    readonly count?: undefined;
+} | {
+    readonly from: T;
+    readonly count: number;
+    readonly before?: undefined;
+};
 
 // @public
 export interface RecurrenceRule {

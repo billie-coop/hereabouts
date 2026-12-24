@@ -211,12 +211,14 @@ export interface RecurrenceDateInZone extends RecurrenceDate<LocalDateTime> {
 }
 
 /**
- * Where to look for dates: from `from`, included, up to `before`, which isn't. So one week's
- * `before` is the next week's `from`, and no date is in both.
+ * Where to look for dates: from `from`, included, up to `before`, which isn't, or as many as
+ * `count`. With `before`, one week's is the next week's `from`, and no date is in both.
+ *
+ * A `count` is of the dates there are, after the changes: a removed one isn't counted, and an added
+ * one is. There are fewer when the series ends first.
  *
  * @public
  */
-export interface RecurrenceRange<T extends Day | LocalDateTime | Instant> {
-	readonly from: T;
-	readonly before: T;
-}
+export type RecurrenceRange<T extends Day | LocalDateTime | Instant> =
+	| { readonly from: T; readonly before: T; readonly count?: undefined }
+	| { readonly from: T; readonly count: number; readonly before?: undefined };

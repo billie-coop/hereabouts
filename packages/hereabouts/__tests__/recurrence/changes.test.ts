@@ -90,6 +90,10 @@ const list = (start: string, rule: string, changes: Changes) => {
 	// Of the ones at the same time, next gives the first and previous the last.
 	expect(forward).toEqual(all.filter((_, i) => times.indexOf(times[i]) === i));
 	expect(back).toEqual(all.filter((_, i) => times.lastIndexOf(times[i]) === i));
+	// A count neither skips nor repeats one, also where two are at the same time.
+	for (let count = 0; count <= Math.min(all.length, 12); count++) {
+		expect(recurrenceBetween(s, { from, count })).toEqual(all.slice(0, count));
+	}
 	return all.map(write);
 };
 
