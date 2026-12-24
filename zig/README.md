@@ -1,12 +1,12 @@
 # hereabouts for Zig
 
 A port of [hereabouts](../README.md) to Zig, with no dependencies beyond the standard library.
-It covers the whole TypeScript library: exact decimal math, number, currency, unit and date
-formatting, calendars, time zones, plurals, ICU messages, language tags, locale matching and
-unit conversion. Needs Zig 0.17.1.
+It covers exact decimal math, number, currency, unit and date formatting, calendars, time
+zones, plurals, ICU messages, language tags, locale matching and unit conversion. It also checks
+recurrence rules and reads and writes RRULE text. Needs Zig 0.17.1.
 
 The TypeScript in `packages/hereabouts` is the reference. Both test suites run the shared cases
-in [`conformance/`](../conformance) (about 107,000), so the two give the same answers.
+in [`conformance/`](../conformance) (about 109,000), so the two give the same answers.
 
 ## Using it as a package
 
@@ -125,6 +125,7 @@ Advanced date-formatting helpers live under core.internals.calendars; parsers un
 | `core` | `@billie-coop/hereabouts` | locale data, number/currency/unit/date/list formatting, display names, calendars, the convenience object (`core.CLDRFramework`) |
 | `decimal`, `rational` | `/decimal` | arbitrary precision decimals and rationals |
 | `datetime` | `/datetime` | `Day`, `TimeOfDay`, `LocalDateTime`, instants, zones |
+| `recurrence` | `/recurrence` | rule validation and RRULE text |
 | `timezone` | `/timezone` | the IANA time zone database |
 | `plurals` | `/plurals` | CLDR plural rules |
 | `messageformat` | `/messageformat` | ICU messages and the translator |
@@ -169,6 +170,27 @@ A negative number counts from the end. The result is null if that weekday is abs
 `try datetime.LocalDateTime.fromString("2026-12-15T09:00")` pairs a day and a time of day.
 `local.add(.{ .hours = 24 })` moves to the same time tomorrow, even across a clock change.
 Choose a zone with `try local.toInstant("America/Vancouver", .{})`.
+
+## Recurrence rules
+
+The second Tuesday of each month, written as a rule and read back from RRULE text:
+
+```zig
+const Rule = hereabouts.recurrence.RecurrenceRule;
+const rule = try Rule.init(.{
+    .frequency = .monthly,
+    .by_day = &.{.{ .day = .tu, .nth_of_period = 2 }},
+});
+const text = try rule.toString(gpa); // FREQ=MONTHLY;BYDAY=2TU
+defer gpa.free(text);
+const parsed = try Rule.fromString(gpa, text);
+defer parsed.deinit(gpa);
+```
+
+`init` checks the fields and borrows the lists. `fromString` owns the result, including its lists.
+`parse` returns null for invalid text. For a series with a zone use `fromStringInZone`,
+`parseInZone` and `toStringInZone`. They convert a timed `until` between local time in the
+rule and UTC in the text. An unknown zone is always an error.
 
 ## Timezone data
 

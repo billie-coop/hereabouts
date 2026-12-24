@@ -6,6 +6,7 @@ const suites = [_][]const u8{
     "decimal",
     "timezone",
     "datetime",
+    "recurrence",
     "plurals",
     "messageformat",
     "language-tag",
