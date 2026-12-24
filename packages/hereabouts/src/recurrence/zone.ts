@@ -1,10 +1,12 @@
 import {
+	dayStartInstant,
+	isDay,
 	localDateTimeFromInstant,
 	localDateTimeToInstant,
 	timeZoneId,
 	timeZoneOffset,
 } from "../datetime";
-import type { Instant } from "../datetime";
+import type { Day, Instant } from "../datetime";
 import { checkInstant, MAX_INSTANT, wallToInstant } from "../datetime/zone";
 import {
 	type ChangedSearch,
@@ -214,17 +216,18 @@ export const recurrencePreviousInZone = (
 };
 
 /**
- * The dates of a series from the instant `range.from`, included, up to `range.before`, which
- * isn't, or as many as `range.count`, in order. For a day or a week in the zone, `dayStartInstant`
- * gives both. Otherwise it's like {@link recurrenceNextInZone}, and {@link recurrenceBetween} about
- * long ranges.
+ * The dates of a series from `range.from`, included, up to `range.before`, which isn't, or as many
+ * as `range.count`, in order. Each end is an instant, such as `Date.now()`, or a {@link Day}, which
+ * is when that day starts in the series' zone. So December there is
+ * `{ from: day(2026, 12, 1), before: day(2027, 1, 1) }`. Otherwise it's like
+ * {@link recurrenceNextInZone}, and {@link recurrenceBetween} about long ranges.
  *
  * @public
  */
 export const recurrenceBetweenInZone = (
 	series: RecurrenceSeriesInZone,
-	range: RecurrenceRange<Instant>,
+	range: RecurrenceRange<Day | Instant>,
 ): RecurrenceDateInZone[] =>
-	searchRange(searchInZone(series), range, (_, v) => pointOf(v)).map((d) =>
-		dateOf(series, d),
-	);
+	searchRange(searchInZone(series), range, (_, v) =>
+		isDay(v) ? dayStartInstant(v, series.zone) : pointOf(v),
+	).map((d) => dateOf(series, d));

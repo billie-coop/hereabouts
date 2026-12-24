@@ -79,8 +79,8 @@ export const FUNCTIONS: [group: string, functions: ApiFunction[]][] = [
 			{
 				name: "recurrenceBetweenInZone",
 				signature:
-					"(series: RecurrenceSeriesInZone, range: RecurrenceRange<Instant>): RecurrenceDateInZone[]",
-				about: "Every date between two instants.",
+					"(series: RecurrenceSeriesInZone, range: RecurrenceRange<Day | Instant>): RecurrenceDateInZone[]",
+				about: "The dates between two days there, or the next five.",
 			},
 		],
 	],

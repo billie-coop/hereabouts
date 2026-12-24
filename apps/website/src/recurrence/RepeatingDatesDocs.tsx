@@ -33,8 +33,9 @@ const EXAMPLES: { title: string; text: ReactNode; code: string }[] = [
 			<>
 				Add a <code>zone</code>, and use the functions that end in{" "}
 				<code>InZone</code>. They take a moment, such as <code>Date.now()</code>
-				, and each date has one too. New York’s clocks change on 14 March: the
-				meeting stays at 9:00 there, and is an hour earlier in UTC.
+				, and a range can also have days there. Each date has its moment too.
+				New York’s clocks change on 14 March: the meeting stays at 9:00 there,
+				and is an hour earlier in UTC.
 			</>
 		),
 		code: timeZone,

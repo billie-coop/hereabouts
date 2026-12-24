@@ -1,6 +1,5 @@
 import {
   day,
-  dayStartInstant,
   instantToString,
   localDateTime,
   localDateTimeToString,
@@ -18,10 +17,7 @@ const teamMeeting = {
   zone: 'America/New_York',
 };
 
-const dates = recurrenceBetweenInZone(teamMeeting, {
-  from: dayStartInstant(day(2027, 3, 1), teamMeeting.zone),
-  before: dayStartInstant(day(2027, 3, 22), teamMeeting.zone),
-});
+const dates = recurrenceBetweenInZone(teamMeeting, { from: day(2027, 3, 1), count: 3 });
 dates.map((date) => localDateTimeToString(date.start));
 // ['2027-03-02T09:00:00', '2027-03-09T09:00:00', '2027-03-16T09:00:00']
 dates.map((date) => instantToString(date.instant));

@@ -42,7 +42,7 @@ export interface LocalDateTime {
 export const recurrenceBetween: <T extends Day | LocalDateTime>(series: RecurrenceSeries<T>, range: RecurrenceRange<T>) => RecurrenceDate<T>[];
 
 // @public
-export const recurrenceBetweenInZone: (series: RecurrenceSeriesInZone, range: RecurrenceRange<Instant>) => RecurrenceDateInZone[];
+export const recurrenceBetweenInZone: (series: RecurrenceSeriesInZone, range: RecurrenceRange<Day | Instant>) => RecurrenceDateInZone[];
 
 // @public
 export interface RecurrenceChanges<T extends Day | LocalDateTime = Day | LocalDateTime> {

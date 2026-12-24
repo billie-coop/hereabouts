@@ -322,7 +322,8 @@ recurrenceRuleToString(yogaClass.rule); // 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH'
 ```
 
 For something at a time, the start is a `LocalDateTime`. For a time in a time zone, add a `zone` and
-use the functions that end in `InZone`, which take and give instants.
+use the functions that end in `InZone`, which take and give instants. A range can also have days,
+read in that zone.
 
 The details, for when you need them:
 

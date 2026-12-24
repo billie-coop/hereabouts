@@ -5,7 +5,6 @@ import {
 	dayDaysInMonth,
 	dayOfWeek,
 	dayParse,
-	dayStartInstant,
 	dayToString,
 	type Instant,
 	isDay,
@@ -182,7 +181,7 @@ export const datesOf = (c: Choices): ChosenDate[] => {
 	const dates: ChosenDate[] = isInZone(c)
 		? recurrenceBetweenInZone(
 				{ ...series, zone: c.zone } as RecurrenceSeriesInZone,
-				{ from: dayStartInstant(from, c.zone), count },
+				{ from, count },
 			)
 		: recurrenceBetween(series, { from: startOf(c, from), count });
 	const added = new Set(c.added?.map(idOf));
@@ -317,9 +316,7 @@ export const codeOf = (c: Choices): string => {
 		...(isInZone(c) ? [`zone: ${q(c.zone)}`] : []),
 		...Object.entries(changesOf(c)).map(([k, v]) => `${k}: ${print(v, "  ")}`),
 	];
-	const point = isInZone(c)
-		? `dayStartInstant(${print(from)}, series.zone)`
-		: print(startOf(c, from));
+	const point = print(isInZone(c) ? from : startOf(c, from));
 	const find = isInZone(c) ? "recurrenceBetweenInZone" : "recurrenceBetween";
 	const body = `const series = {
 ${fields.map((f) => `  ${f},\n`).join("")}};
@@ -329,11 +326,7 @@ const dates = ${find}(series, {
   count: ${count},
 });`;
 	return [
-		importLine(
-			body,
-			["day", "dayStartInstant", "localDateTime", "timeOfDay"],
-			"datetime",
-		),
+		importLine(body, ["day", "localDateTime", "timeOfDay"], "datetime"),
 		importLine(body, [find, "recurrenceRule"], "recurrence"),
 		"",
 		body,
