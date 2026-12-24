@@ -8,15 +8,20 @@ import { useEffect, useMemo, useState } from "react";
 import { Docs } from "./Docs";
 import { pageLanguage, translatorFor } from "./i18n";
 import { cldrDataVersion, initialLocale, LOCALES, loadLocale } from "./locale";
-import { localeDetail, localeItems, zoneDetail, zoneItems } from "./pickers";
+import { localeDetail, localeItems, zoneItems } from "./pickers";
 import { SearchSelect } from "./SearchSelect";
 import { Dates } from "./sections/Dates";
 import { DecimalMath } from "./sections/DecimalMath";
 import { Matching } from "./sections/Matching";
 import { Messages } from "./sections/Messages";
 import { Currency, Numbers } from "./sections/Numbers";
+import {
+	RepeatingDates,
+	RepeatingDatesExample,
+} from "./sections/RepeatingDates";
 import { Translations } from "./sections/Translations";
 import { Units } from "./sections/Units";
+import { ZonePicker } from "./ZonePicker";
 
 const ZONES = [...timeZoneIds()].sort();
 
@@ -88,7 +93,27 @@ export const App = () => {
 		[cldr, en],
 	);
 
-	const demoReady = Boolean(cldr && localeOptions && zoneOptions);
+	const zonePicker = cldr && zoneOptions && (
+		<ZonePicker
+			cldr={cldr}
+			items={zoneOptions}
+			value={zone}
+			onChange={setZone}
+			t={t}
+		/>
+	);
+
+	// The docs are in English, and so is the example in them.
+	const enT = useMemo(() => translatorFor("en"), []);
+	const enZoneOptions = useMemo(
+		() =>
+			docs && en ? zoneItems(en, undefined, ZONES, Date.now()) : undefined,
+		[docs, en],
+	);
+
+	const demoReady = docs
+		? Boolean(enZoneOptions)
+		: Boolean(cldr && localeOptions && zoneOptions);
 	useEffect(() => {
 		document.title = docs
 			? "hereabouts · Docs"
@@ -134,7 +159,28 @@ export const App = () => {
 				</div>
 			</header>
 			{docs ? (
-				<Docs />
+				<Docs
+					repeatingDates={
+						en && enZoneOptions ? (
+							<RepeatingDatesExample
+								cldr={en}
+								zone={zone}
+								zonePicker={
+									<ZonePicker
+										cldr={en}
+										items={enZoneOptions}
+										value={zone}
+										onChange={setZone}
+										t={enT}
+									/>
+								}
+								t={enT}
+							/>
+						) : (
+							<p role="status">{enT("Loading locale data…")}</p>
+						)
+					}
+				/>
 			) : (
 				<main id="main" tabIndex={-1}>
 					<section className="site-container site-hero">
@@ -187,20 +233,7 @@ export const App = () => {
 													}
 													className="min-w-0"
 												/>
-												<SearchSelect
-													label={t("Time zone")}
-													placeholder={t("Search time zones")}
-													empty={(query) =>
-														t("No matches for “{query}”", { query })
-													}
-													value={zone}
-													onChange={setZone}
-													items={zoneOptions}
-													detail={(item) => (
-														<div dir="auto">{zoneDetail(cldr, item.value)}</div>
-													)}
-													className="min-w-0"
-												/>
+												{zonePicker}
 											</div>
 											<p className="text-xs text-muted" dir="ltr">
 												v{cldrVersion()} · CLDR {cldrDataVersion}
@@ -216,6 +249,12 @@ export const App = () => {
 											<Matching cldr={cldr} t={t} />
 											<Translations cldr={cldr} localeId={localeId} t={t} />
 											<Dates cldr={cldr} zone={zone} t={t} />
+											<RepeatingDates
+												cldr={cldr}
+												zone={zone}
+												zonePicker={zonePicker}
+												t={t}
+											/>
 										</div>
 									</>
 								)}

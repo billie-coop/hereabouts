@@ -1,7 +1,7 @@
 # website
 
-Live examples of the library: numbers, currency, decimal math, days / times / zones, units,
-lists and messages, and locale matching. Every example shows the call next to its result, for
+Live examples of the library: numbers, currency, decimal math, days / times / zones, repeating
+dates, units, lists and messages, and locale matching. Every example shows the call next to its result, for
 any of the 429 locales and any time zone. Vite + React + Tailwind.
 
 ```sh
@@ -34,3 +34,11 @@ selected locale, including right-to-left Arabic. The introduction and documentat
 Documentation lives at `#docs` with section links such as `#docs/locale-data`, so direct links
 work on GitHub Pages without a server fallback. The guide in `src/Docs.tsx` follows the root
 README and links to it for the full reference; keep its examples in sync when the API changes.
+
+Repeating dates (`#docs/repeating-dates`) are documented in `src/recurrence`, not in the root
+README, and tests keep them true:
+
+- `examples/*.ts` are the examples as the page shows them. `examples.test.ts` runs each one and
+  compares the outputs. An output is a comment on the lines right below a statement.
+- `api.ts` lists every function and type. `api.test.ts` compares it with the library's API report.
+- `choices.ts` has the live example's dates and the code it shows. `choices.test.ts` runs that code.

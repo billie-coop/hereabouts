@@ -42,6 +42,26 @@ export const Section = (props: {
 	</details>
 );
 
+/** A block of code, with the imports quieter and the outputs (in comments) easier to find. */
+export const Code = ({ children }: { children: string }) => (
+	<pre className="code-block" dir="ltr">
+		<code>
+			{children.split(/(^import [^;]*;$|\/\/ .*$)/m).map((part, i) =>
+				i % 2 ? (
+					<span
+						key={i}
+						className={part.startsWith("import") ? "code-import" : "code-note"}
+					>
+						{part}
+					</span>
+				) : (
+					part
+				),
+			)}
+		</code>
+	</pre>
+);
+
 /** One example: the call on the left, its result on the right. */
 export const Example = (props: {
 	code: string;
@@ -75,12 +95,14 @@ export const Field = (props: {
 	value: string;
 	onChange: (v: string) => void;
 	type?: string;
+	min?: number;
 	className?: string;
 }) => (
 	<label className="flex flex-col gap-1 text-xs font-medium text-muted">
 		{props.label}
 		<input
 			type={props.type ?? "text"}
+			min={props.min}
 			value={props.value}
 			onChange={(e) => props.onChange(e.target.value)}
 			className={`${fieldClass} ${props.className ?? "w-44"}`}

@@ -77,7 +77,7 @@ and from a subpath is the same function.
 |---|---|
 | `@billie-coop/hereabouts` | locale data and the locale functions (number, currency, unit, date and list formatting, display names, calendars), plus everything in `/datetime`, `/decimal`, `/messageformat`, `/plurals`, `/language-tag`, `/locale`, `/locale-matcher`; the [convenience object](#the-convenience-object) |
 | `@billie-coop/hereabouts/datetime` | `Day`, `TimeOfDay`, instants, zones |
-| `@billie-coop/hereabouts/recurrence` | [rules for repeating dates](#recurrence-rules), their dates, and RRULE text |
+| `@billie-coop/hereabouts/recurrence` | [repeating dates](#repeating-dates), and RRULE text |
 | `@billie-coop/hereabouts/decimal` | arbitrary precision decimals and rationals |
 | `@billie-coop/hereabouts/timezone` | the IANA time zone database (`tz*`, `setTimeZoneData`) |
 | `@billie-coop/hereabouts/messageformat` | ICU message formatting and the translator |
@@ -295,151 +295,64 @@ Day math alone is about 1.2 KB min+gzip, or 2.2 KB with local date-times, nth we
 numbers; the zone functions add the time zone database (about 32 KB). Moving from date-fns:
 [examples/date-fns-migration](https://github.com/billie-coop/hereabouts/tree/main/examples/date-fns-migration).
 
-## Recurrence rules
+## Repeating dates
 
-`@billie-coop/hereabouts/recurrence` has the rule for something that repeats, as plain data. It
-finds the dates, and reads and writes the rule as RRULE text, the form calendar apps use.
+`@billie-coop/hereabouts/recurrence` finds the dates of something that repeats: rent, a class, a team
+meeting. You store when it starts and how it repeats, as plain data.
 
-```typescript
-import { day } from '@billie-coop/hereabouts/datetime';
-import { recurrenceRule, recurrenceRuleFromString, recurrenceRuleToString } from '@billie-coop/hereabouts/recurrence';
-
-// The second Tuesday of every month, until the end of the year
-const rule = recurrenceRule({
-  frequency: 'monthly',
-  byDay: [{ day: 'tu', nthOfPeriod: 2 }],
-  until: day(2026, 12, 31),
-});
-recurrenceRuleToString(rule); // 'FREQ=MONTHLY;UNTIL=20261231;BYDAY=2TU'
-
-recurrenceRuleFromString('FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH');
-// { frequency: 'weekly', interval: 2, byDay: [{ day: 'tu' }, { day: 'th' }] }
-```
-
-A rule has no time zone, and says nothing about when the series starts. It can be stored as JSON
-or as its text. Rules that mean the same because only the order of a list differs, or a default
-such as `interval: 1` is spelled out, have the same text.
-
-### Finding the dates
-
-A start and a rule make a series. The start is a `Day` for whole days, or a `LocalDateTime` for
-something at a time, and you ask with, and get back, the same kind of value:
+**[Read the guide](https://billie-coop.github.io/hereabouts/#docs/repeating-dates)**: an example for
+each thing apps do, one to try, and every function and type.
 
 ```typescript
 import { day } from '@billie-coop/hereabouts/datetime';
-import { recurrenceBetween, recurrenceNext, recurrencePrevious } from '@billie-coop/hereabouts/recurrence';
+import { recurrenceBetween, recurrenceNext, recurrenceRule, recurrenceRuleToString } from '@billie-coop/hereabouts/recurrence';
 
-// The last day of every month
-const rent = { start: day(2026, 1, 31), rule: recurrenceRule({ frequency: 'monthly', byMonthDay: [-1] }) };
-
-recurrenceNext(rent, day(2026, 2, 28)); // { id: '2026-03-31', start: 2026-03-31 }, the first after that day
-recurrencePrevious(rent, day(2026, 2, 28)); // { id: '2026-01-31', start: 2026-01-31 }, the last before it
-recurrenceBetween(rent, { from: day(2026, 2, 28), before: day(2026, 4, 30) });
-// 2026-02-28 and 2026-03-31, with `from` and without `before`
-```
-
-When there are no more, next and previous give `undefined`. Dates are worked out as you ask for
-them, so a series that started 20 years ago is quick too.
-
-For a time in a time zone, use the functions that end in `InZone`. They take instants, and give
-both what the clocks show and the instant:
-
-```typescript
-import { day, localDateTime, timeOfDay } from '@billie-coop/hereabouts/datetime';
-import { recurrenceNextInZone } from '@billie-coop/hereabouts/recurrence';
-
-const meeting = {
-  start: localDateTime(day(2026, 12, 1), timeOfDay(9)),
-  rule: recurrenceRule({ frequency: 'weekly' }),
-  zone: 'America/Vancouver',
+// A class every other Tuesday and Thursday
+const yogaClass = {
+  start: day(2027, 1, 5),
+  rule: recurrenceRule({ frequency: 'weekly', interval: 2, byDay: [{ day: 'tu' }, { day: 'th' }] }),
+  removed: ['2027-01-07'], // cancelled
+  moved: { '2027-01-19': day(2027, 1, 20) }, // on Wednesday instead
 };
-recurrenceNextInZone(meeting, Date.now());
-// { id: '2026-12-29T09:00:00', start: 2026-12-29T09:00:00, instant: 1798560000000 }
+
+recurrenceNext(yogaClass, day(2027, 1, 5)); // { id: '2027-01-19', start: 2027-01-20 }
+recurrenceBetween(yogaClass, { from: day(2027, 1, 1), before: day(2027, 2, 1) });
+// 2027-01-05, 2027-01-20 and 2027-01-21
+recurrenceRuleToString(yogaClass.rule); // 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH'
 ```
 
-- The start is always the first date of the rule, and `count` includes it, even when it doesn't fit.
-- What the rule leaves out comes from the start: `{ frequency: 'weekly' }` from a Tuesday is every
-  Tuesday. A yearly rule with days of the month and no month is in the start's month, as RFC 8984
-  says; rrule.js uses every month.
-- Dates that don't exist, such as 31 April, are left out and not counted. `skip: 'backward'` or
+For something at a time, the start is a `LocalDateTime`. For a time in a time zone, add a `zone` and
+use the functions that end in `InZone`, which take and give instants.
+
+The details, for when you need them:
+
+- **The start** is always the first date, and `count` includes it, even when it doesn't fit the rule.
+  What the rule leaves out comes from it: `{ frequency: 'weekly' }` from a Tuesday is every Tuesday.
+  A yearly rule with days of the month and no month is in the start's month, as RFC 8984 says;
+  rrule.js uses every month.
+- **Dates that don't exist**, such as 31 April, are left out and not counted. `skip: 'backward'` or
   `'forward'` moves them to the day before or after.
-- When the clocks change, 9:00 stays 9:00. A time that's skipped moves forward by the gap (2:30
-  becomes 3:30), and one that happens twice is the first one.
-- An `until` that is a `Day` includes all of that day. When the start is a `Day`, hours, minutes
-  and seconds in the rule are ignored, and an hourly rule or finer is an error.
-- Dates are only found in the Gregorian calendar, up to the year 9999. Another one, such as
-  `rscale: 'hebrew'`, throws a `RangeError` that says it's not supported.
-
-### Cancelling, moving and adding single dates
-
-A series can have dates that were `removed`, `moved` or `added` by hand. They're plain data too, so
-the whole series can be stored as JSON, and the same functions take them into account:
-
-```typescript
-import { recurrenceBetweenInZone } from '@billie-coop/hereabouts/recurrence';
-
-const at = (d: number, hour: number) => localDateTime(day(2026, 12, d), timeOfDay(hour));
-
-// A team meeting every Tuesday at 9:00. The 8th is cancelled, the 15th is on Wednesday at 10:00
-// instead, and there's an extra one on Friday the 18th at 14:00.
-const changed = {
-  ...meeting,
-  removed: ['2026-12-08T09:00:00'],
-  moved: { '2026-12-15T09:00:00': at(16, 10) },
-  added: [at(18, 14)],
-};
-recurrenceBetweenInZone(changed, { from: Date.UTC(2026, 11, 7), before: Date.UTC(2026, 11, 21) });
-// { id: '2026-12-15T09:00:00', start: 2026-12-16T10:00:00, instant: 1797440400000 }
-// { id: '2026-12-18T14:00:00', start: 2026-12-18T14:00:00, instant: 1797627600000 }
-```
-
-Every date has an `id`: the date the rule gave, before any move, as text. Keep a booking, a note or
-a payment under it, and it still belongs to that date after it moves. `removed` and `moved` name a
-date by its id. To undo a change, take it out again.
-
-- **Show `start`, and store `id`.** They differ for a moved date, and when the clocks change: 2:30
-  that is skipped has `start` 3:30 and 2:30 in its id.
-- **Moved and added dates can be anywhere**, also before the start or after `until`. `count`
-  includes a removed date, and doesn't include an added one.
-- **Two dates can be at the same time**, when one was moved onto another. `recurrenceBetween` gives
-  both. `recurrenceNext` and `recurrencePrevious` give only one of them, so don't step from date to
-  date with those to list them all.
-- **One id is one date.** Adding a date that the series already has changes nothing, also when that
-  one was moved away. An id in `removed` is out, whatever else is said about it.
-- **An id has to be written exactly as you got it.** Anything else throws a `RangeError`, because a
+- **When the clocks change**, 9:00 stays 9:00. A time that's skipped moves forward by the gap (2:30
+  becomes 3:30, with 2:30 still in its id), and one that happens twice is the first one.
+- **`until`** is the same kind of value as the start. A `Day` includes all of that day.
+- **A start that is a `Day`** ignores hours, minutes and seconds in the rule. An hourly rule or finer
+  is then an error.
+- **Changed dates.** `count` includes a removed date, and doesn't include an added one. Moved and
+  added dates can be anywhere, also before the start or after `until`. An id in `removed` is out,
+  whatever else is said about it. Adding a date that the series already has changes nothing.
+- **Ids** have to be written exactly as you got them. Anything else is a `RangeError`, because a
   cancelled date would quietly be back.
-
-**Changing the rule or the start later** can change the ids. Changing the time of the series, say
-from 9:00 to 9:30, changes every one, because the time is in the id. Then a removed or moved date
-whose id the rule no longer gives does nothing, and what your app keeps under that id has no date
-any more. So end the series with `until`, and start another one: the ids of past dates stay. Added
-dates after the `until` are still there, so take those to the new series. If you change the rule in
-place instead, compare the ids you have with the ones that come out now, and ask people about the
-rest.
-
-### Checking, storing and RRULE text
-
-**Checking.** `recurrenceRule` returns the rule, or throws a `RangeError` that says what's wrong:
-`byWeekNo needs a yearly rule, and this one is monthly`. `isRecurrenceRule` gives true or false, and
-`recurrenceRuleParse` gives `undefined` for text that isn't a valid rule. Reading accepts what has
-one meaning (lower case, a leading `RRULE:`, spaces around the parts) and refuses what it would have
-to ignore or guess, such as a part it doesn't know or one given twice.
-
-**Other calendars.** A rule can name any calendar, such as `rscale: 'hebrew'`, and have leap months,
-so that none is lost when you store it, though only Gregorian dates can be found.
-
-**until** is the same kind of value as the start of the series: a `Day` for whole days, or a
-`LocalDateTime` for a series with a time. RRULE text has it in UTC when the start has a time zone
-(`UNTIL=20261231T140000Z`). Only for those, use the functions that take the zone, which add the time
-zone data to your bundle:
-
-```typescript
-import { recurrenceRuleFromStringInZone, recurrenceRuleToStringInZone } from '@billie-coop/hereabouts/recurrence';
-
-const daily = recurrenceRuleFromStringInZone('FREQ=DAILY;UNTIL=20261231T140000Z', 'America/New_York');
-daily.until; // 2026-12-31T09:00:00, the local time
-recurrenceRuleToStringInZone(daily, 'America/New_York'); // 'FREQ=DAILY;UNTIL=20261231T140000Z'
-```
+- **Two dates can be at the same time**, when one was moved onto another. `recurrenceBetween` gives
+  both, and `recurrenceNext` and `recurrencePrevious` give one of them.
+- **Changing the rule or the start later** can change the ids, and a new time changes them all. A
+  removed or moved date whose id the rule no longer gives does nothing. So end the series with
+  `until` and start another one: the ids of past dates stay. Added dates after the `until` are still
+  there, so take those to the new series.
+- **Reading RRULE text** accepts what has one meaning (lower case, a leading `RRULE:`, spaces around
+  the parts) and refuses what it would have to ignore or guess, such as a part it doesn't know. An
+  `UNTIL` in UTC (`UNTIL=20261231T140000Z`) needs `recurrenceRuleFromStringInZone`.
+- **Other calendars.** A rule can name one, such as `rscale: 'hebrew'`, so that it isn't lost when you
+  store it. Dates are only found in the Gregorian calendar, up to the year 9999.
 
 **JSCalendar** (RFC 8984) has the same rule with the same fields. Only `until` differs: there it's
 text.
