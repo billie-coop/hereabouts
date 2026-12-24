@@ -9,12 +9,14 @@ import {
 	type LocalDateTime,
 } from "../../src/datetime";
 import {
+	isRecurrenceSeries,
 	recurrenceBetween,
 	type RecurrenceDate,
 	recurrenceNext,
 	recurrencePrevious,
 	type RecurrenceRule,
 	recurrenceRuleFromString,
+	recurrenceSeries,
 	type RecurrenceSeries,
 } from "../../src/recurrence";
 import { RNG } from "../utils/rng";
@@ -508,23 +510,30 @@ describe("what isn't valid", () => {
 			{ start: day(2026, 1, 1), rule: { frequency: "hourly" } },
 			"the start is a day, and the rule is hourly: it needs a start with a time",
 		],
-		[
-			"a zone",
-			{ start: at, rule: daily, zone: "America/New_York" },
-			"it has a zone, so use the function whose name ends in InZone",
-		],
 	])("%s", (_, value, why) => {
 		const s = value as RecurrenceSeries;
 		const error = new RangeError(`Invalid recurrence series: ${why}`);
 		expect(() => recurrenceNext(s, at)).toThrow(error);
 		expect(() => recurrencePrevious(s, at)).toThrow(error);
 		expect(() => recurrenceBetween(s, { from: at, before: at })).toThrow(error);
+		expect(() => recurrenceSeries(s)).toThrow(error);
+		expect(isRecurrenceSeries(s)).toBe(false);
 	});
 
 	test("the rule", () => {
 		const rule = { frequency: "monthly", byWeekNo: [20] } as const;
-		expect(() => recurrenceNext({ start: at, rule }, at)).toThrow(
-			"Invalid recurrence rule: byWeekNo needs a yearly rule, and this one is monthly",
+		const message =
+			"Invalid recurrence rule: byWeekNo needs a yearly rule, and this one is monthly";
+		expect(() => recurrenceNext({ start: at, rule }, at)).toThrow(message);
+		expect(() => recurrenceSeries({ start: at, rule })).toThrow(message);
+		expect(isRecurrenceSeries({ start: at, rule })).toBe(false);
+	});
+
+	test("a zone, for the functions without one", () => {
+		const s = { start: at, rule: daily, zone: "America/New_York" };
+		// @ts-expect-error: it has a zone
+		expect(() => recurrenceNext(s, at)).toThrow(
+			"it has a zone, so use the function whose name ends in InZone",
 		);
 	});
 

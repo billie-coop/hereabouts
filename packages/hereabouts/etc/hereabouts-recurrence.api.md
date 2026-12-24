@@ -23,6 +23,9 @@ export type Instant = number;
 // @public
 export const isRecurrenceRule: (v: unknown) => v is RecurrenceRule;
 
+// @public
+export const isRecurrenceSeries: (v: unknown) => v is RecurrenceSeries | RecurrenceSeriesInZone;
+
 // Warning: (ae-unresolved-link) The @link reference could not be resolved: The package "@billie-coop/hereabouts" does not have an export "TimeOfDay"
 // Warning: (ae-unresolved-link) The @link reference could not be resolved: The package "@billie-coop/hereabouts" does not have an export "localDateTimeToInstant"
 // Warning: (ae-unresolved-link) The @link reference could not be resolved: The package "@billie-coop/hereabouts" does not have an export "localDateTime"
@@ -150,6 +153,12 @@ export interface RecurrenceSeries<T extends Day | LocalDateTime = Day | LocalDat
     readonly start: T;
     readonly zone?: undefined;
 }
+
+// @public
+export function recurrenceSeries<T extends Day | LocalDateTime>(series: RecurrenceSeries<T>): RecurrenceSeries<T>;
+
+// @public
+export function recurrenceSeries(series: RecurrenceSeriesInZone): RecurrenceSeriesInZone;
 
 // @public
 export interface RecurrenceSeriesInZone extends RecurrenceChanges<LocalDateTime> {

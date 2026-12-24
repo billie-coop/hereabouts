@@ -15,7 +15,7 @@ import {
 	searchChanged,
 	searchRange,
 } from "./changes";
-import { invalidSeries, MS_PER_DAY, type Search, searchSeries } from "./search";
+import { MS_PER_DAY, type Search, searchSeries } from "./search";
 import {
 	type Convert,
 	readRule,
@@ -118,11 +118,6 @@ const pointOf = (instant: Instant): Instant => {
 const searchInZone = (series: RecurrenceSeriesInZone): ChangedSearch => {
 	const search = searchSeries(series);
 	const zone = timeZoneId(series.zone);
-	if (!series.start.time) {
-		throw invalidSeries(
-			"the start is a day, which is the same in every zone, so use the function whose name doesn't end in InZone",
-		);
-	}
 	const toInstant = (wall: number) => wallToInstant(wall, zone, "compatible");
 
 	const between = (from: Instant, before: Instant): Found[] =>

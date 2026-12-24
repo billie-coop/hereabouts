@@ -2,6 +2,7 @@
 export { Day, Instant, LocalDateTime } from "../datetime";
 export { recurrenceBetween, recurrenceNext, recurrencePrevious } from "./dates";
 export { isRecurrenceRule, recurrenceRule } from "./rule";
+export { isRecurrenceSeries, recurrenceSeries } from "./series";
 export {
 	recurrenceRuleFromString,
 	recurrenceRuleParse,

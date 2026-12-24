@@ -48,18 +48,20 @@ export const idToString = (id: number, wholeDays: boolean): string => {
 	return isDay(date) ? dayToString(date) : localDateTimeToString(date);
 };
 
-/**
- * Looks for the dates of a series with its changes. `rule` looks for the ones the rule gives, and
- * `toPoint` turns wall clock milliseconds into a point.
- *
- * It takes no more time for a long series. Moved dates are found in the list of moves, by where
- * they are now, and the rule is then only asked whether it still gives that id.
- */
-export const searchChanged = (
-	series: RecurrenceChanges & { readonly start: Day | LocalDateTime },
-	rule: Search<Found>,
-	toPoint: (wall: number) => number,
-): ChangedSearch => {
+type ChangedSeries = RecurrenceChanges & {
+	readonly start: Day | LocalDateTime;
+};
+
+/** The changes by id. */
+interface ById {
+	readonly isAdded: { [id: number]: boolean };
+	readonly isRemoved: { [id: number]: boolean };
+	/** Where an added or moved one is now, in wall clock milliseconds. */
+	readonly walls: { [id: number]: number };
+}
+
+/** Checks the changes of a series that starts at a valid date. */
+export const readChanges = (series: ChangedSeries): ById => {
 	const { start, added = [], removed = [], moved = {} } = series;
 	const wholeDays = isDay(start);
 
@@ -96,7 +98,6 @@ export const searchChanged = (
 		);
 	}
 
-	// By id: whether it's added or removed, and where an added or moved one is now.
 	const isAdded: { [id: number]: boolean } = {};
 	const isRemoved: { [id: number]: boolean } = {};
 	const walls: { [id: number]: number } = {};
@@ -111,6 +112,22 @@ export const searchChanged = (
 	for (const id of Object.keys(moved)) {
 		walls[readId("moved", id)] = readDate("moved", moved[id]);
 	}
+	return { isAdded, isRemoved, walls };
+};
+
+/**
+ * Looks for the dates of a series with its changes. `rule` looks for the ones the rule gives, and
+ * `toPoint` turns wall clock milliseconds into a point.
+ *
+ * It takes no more time for a long series. Moved dates are found in the list of moves, by where
+ * they are now, and the rule is then only asked whether it still gives that id.
+ */
+export const searchChanged = (
+	series: ChangedSeries,
+	rule: Search<Found>,
+	toPoint: (wall: number) => number,
+): ChangedSearch => {
+	const { isAdded, isRemoved, walls } = readChanges(series);
 
 	/** The added and moved ones, in order. The rule's own search gives the rest. */
 	const changed = Object.keys(walls)

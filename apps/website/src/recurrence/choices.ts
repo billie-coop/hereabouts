@@ -312,14 +312,14 @@ export const codeOf = (c: Choices): string => {
 	const { start } = ruleSeriesOf(c);
 	const fields = [
 		`start: ${print(start, "  ")}`,
-		`rule: recurrenceRule(${print(ruleOf(c), "  ")})`,
+		`rule: ${print(ruleOf(c), "  ")}`,
 		...(isInZone(c) ? [`zone: ${q(c.zone)}`] : []),
 		...Object.entries(changesOf(c)).map(([k, v]) => `${k}: ${print(v, "  ")}`),
 	];
 	const point = print(isInZone(c) ? from : startOf(c, from));
 	const find = isInZone(c) ? "recurrenceBetweenInZone" : "recurrenceBetween";
-	const body = `const series = {
-${fields.map((f) => `  ${f},\n`).join("")}};
+	const body = `const series = recurrenceSeries({
+${fields.map((f) => `  ${f},\n`).join("")}});
 
 const dates = ${find}(series, {
   from: ${point},
@@ -327,7 +327,7 @@ const dates = ${find}(series, {
 });`;
 	return [
 		importLine(body, ["day", "localDateTime", "timeOfDay"], "datetime"),
-		importLine(body, [find, "recurrenceRule"], "recurrence"),
+		importLine(body, [find, "recurrenceSeries"], "recurrence"),
 		"",
 		body,
 	].join("\n");

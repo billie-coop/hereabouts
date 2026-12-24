@@ -1,10 +1,10 @@
 import { day } from '@billie-coop/hereabouts/datetime';
-import { recurrenceBetween, recurrenceRule } from '@billie-coop/hereabouts/recurrence';
+import { recurrenceBetween, recurrenceSeries } from '@billie-coop/hereabouts/recurrence';
 
-const rent = {
+const rent = recurrenceSeries({
   start: day(2027, 1, 1),
-  rule: recurrenceRule({ frequency: 'monthly' }),
-};
+  rule: { frequency: 'monthly' },
+});
 
 recurrenceBetween(rent, { from: day(2027, 2, 1), count: 3 });
 // [

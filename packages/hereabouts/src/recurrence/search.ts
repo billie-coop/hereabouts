@@ -14,7 +14,7 @@ import {
 	weeksInYear,
 } from "../datetime";
 import type { Day, LocalDateTime } from "../datetime";
-import { isGregorian, recurrenceRule, WEEKDAYS } from "./rule";
+import { isGregorian, isObject, recurrenceRule, show, WEEKDAYS } from "./rule";
 import type { RecurrenceRule, RecurrenceWeekday } from "./types";
 
 /**
@@ -535,39 +535,62 @@ export const checkSeriesDate = (what: string, v: Day | LocalDateTime): void => {
 };
 
 /**
- * Checks the start and the rule of a series, and gets ready to look for the dates the rule gives.
- * Throws a RangeError if they aren't valid.
+ * Checks the start, the rule and the zone of a series, without looking up the zone: that takes the
+ * time zone data. Throws a RangeError if one isn't valid.
  */
-export const searchSeries = (series: {
+export const checkSeries = (series: {
 	readonly start: Day | LocalDateTime;
 	readonly rule: RecurrenceRule;
-}): Search => {
-	if (typeof series !== "object" || series === null) {
+	readonly zone?: string;
+}): void => {
+	if (!isObject(series)) {
 		throw invalidSeries("it must be an object with a start and a rule");
 	}
-	const { start } = series;
-	const rule = recurrenceRule(series.rule);
+	const { start, zone } = series;
+	const { frequency, rscale } = recurrenceRule(series.rule);
 	const wholeDays = isDay(start);
 	if (!wholeDays && !isLocalDateTime(start)) {
 		throw invalidSeries("the start must be a Day or a LocalDateTime");
 	}
 	checkSeriesDate("the start", start);
-	if (!isGregorian(rule.rscale)) {
+	if (!isGregorian(rscale)) {
 		throw invalidSeries(
-			`finding dates in the ${rule.rscale} calendar is not supported, only in the gregorian one`,
+			`finding dates in the ${rscale} calendar is not supported, only in the gregorian one`,
 		);
 	}
-	if (!wholeDays) {
-		return searchRule(rule, start);
-	}
-	if (UNITS[rule.frequency]) {
+	if (wholeDays && UNITS[frequency]) {
 		throw invalidSeries(
-			`the start is a day, and the rule is ${rule.frequency}: it needs a start with a time`,
+			`the start is a day, and the rule is ${frequency}: it needs a start with a time`,
 		);
 	}
-	// RFC 5545, section 3.3.10: when the start is a day, the fields about times are ignored.
-	return searchRule(
-		{ ...rule, byHour: undefined, byMinute: undefined, bySecond: undefined },
-		{ day: start, time: timeOfDay(0) },
-	);
+	if (zone !== undefined && typeof zone !== "string") {
+		throw invalidSeries(
+			`the zone must be text, such as "America/Vancouver", not ${show(zone)}`,
+		);
+	}
+	if (wholeDays && zone !== undefined) {
+		throw invalidSeries(
+			"the start is a day, which is the same in every zone, so leave out the zone",
+		);
+	}
+};
+
+/** Checks a series, and gets ready to look for the dates its rule gives. */
+export const searchSeries = (
+	series: Parameters<typeof checkSeries>[0],
+): Search => {
+	checkSeries(series);
+	const { start, rule } = series;
+	return isDay(start)
+		? // RFC 5545, section 3.3.10: when the start is a day, the fields about times are ignored.
+			searchRule(
+				{
+					...rule,
+					byHour: undefined,
+					byMinute: undefined,
+					bySecond: undefined,
+				},
+				{ day: start, time: timeOfDay(0) },
+			)
+		: searchRule(rule, start);
 };

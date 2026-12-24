@@ -8,14 +8,14 @@ import {
 import {
   recurrenceBetweenInZone,
   recurrenceNextInZone,
-  recurrenceRule,
+  recurrenceSeries,
 } from '@billie-coop/hereabouts/recurrence';
 
-const teamMeeting = {
+const teamMeeting = recurrenceSeries({
   start: localDateTime(day(2027, 3, 2), timeOfDay(9)),
-  rule: recurrenceRule({ frequency: 'weekly' }),
+  rule: { frequency: 'weekly' },
   zone: 'America/New_York',
-};
+});
 
 const dates = recurrenceBetweenInZone(teamMeeting, { from: day(2027, 3, 1), count: 3 });
 dates.map((date) => localDateTimeToString(date.start));

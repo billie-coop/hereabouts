@@ -22,6 +22,7 @@ const code = report
 test("the docs have every function, with its signature", () => {
 	const exported = [
 		...code.matchAll(/export const (\w+): (?:<T>)?(.+) => (.+);/g),
+		...code.matchAll(/export function (\w+)(?:<T>)?(.+): (.+);/g),
 	].map(([, name, args, result]) => `${name}${args}: ${result}`);
 	expect(exported.length).toBeGreaterThan(0);
 	expect(

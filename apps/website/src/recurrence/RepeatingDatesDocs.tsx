@@ -71,8 +71,8 @@ const EXAMPLES: { title: string; text: ReactNode; code: string }[] = [
 		title: "Save it as JSON",
 		text: (
 			<>
-				A series is plain data, with its changes. <code>isRecurrenceRule</code>{" "}
-				checks a rule that you read back.
+				A series is plain data, with its changes.{" "}
+				<code>isRecurrenceSeries</code> checks one that you read back.
 			</>
 		),
 		code: json,
@@ -87,7 +87,7 @@ const EXAMPLES: { title: string; text: ReactNode; code: string }[] = [
 const Functions = ({ functions }: { functions: ApiFunction[] }) => (
 	<dl className="api-functions">
 		{functions.map(({ name, signature, about }) => (
-			<div key={name}>
+			<div key={name + signature}>
 				<dt>
 					<code>
 						<strong>{name}</strong>

@@ -10,6 +10,7 @@ import {
 	type LocalDateTime,
 } from "../../src/datetime";
 import {
+	isRecurrenceSeries,
 	recurrenceBetween,
 	recurrenceBetweenInZone,
 	type RecurrenceChanges,
@@ -19,6 +20,7 @@ import {
 	recurrencePrevious,
 	recurrencePreviousInZone,
 	recurrenceRuleFromString,
+	recurrenceSeries,
 	type RecurrenceSeries,
 } from "../../src/recurrence";
 
@@ -70,6 +72,7 @@ const series = (
 /** Every date from 2000 to 2099, checked against next and previous. */
 const list = (start: string, rule: string, changes: Changes) => {
 	const s = series(start, rule, changes);
+	expect(isRecurrenceSeries(s)).toBe(true);
 	const edge = (year: number): Start =>
 		isDay(s.start) ? day(year, 1, 1) : { ...s.start, day: day(year, 1, 1) };
 	const [from, before] = [edge(2000), edge(2100)];
@@ -490,6 +493,8 @@ describe("what isn't valid", () => {
 			message,
 		);
 		expect(() => recurrenceNextInZone(inZone, 0)).toThrow(message);
+		expect(() => recurrenceSeries(s)).toThrow(message);
+		expect(isRecurrenceSeries(inZone)).toBe(false);
 	});
 
 	test("a change with a time, when the start is a day", () => {

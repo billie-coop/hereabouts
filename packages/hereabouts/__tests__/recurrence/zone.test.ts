@@ -284,7 +284,7 @@ describe("what isn't valid", () => {
 		// @ts-expect-error: it needs a time
 		expect(() => recurrenceNextInZone({ ...s, start: s.start.day }, 0)).toThrow(
 			new RangeError(
-				"Invalid recurrence series: the start is a day, which is the same in every zone, so use the function whose name doesn't end in InZone",
+				"Invalid recurrence series: the start is a day, which is the same in every zone, so leave out the zone",
 			),
 		);
 	});

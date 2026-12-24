@@ -2,13 +2,13 @@ import { day } from '@billie-coop/hereabouts/datetime';
 import {
   recurrenceNext,
   recurrencePrevious,
-  recurrenceRule,
+  recurrenceSeries,
 } from '@billie-coop/hereabouts/recurrence';
 
-const rent = {
+const rent = recurrenceSeries({
   start: day(2027, 1, 1),
-  rule: recurrenceRule({ frequency: 'monthly' }),
-};
+  rule: { frequency: 'monthly' },
+});
 
 const today = day(2027, 3, 10);
 

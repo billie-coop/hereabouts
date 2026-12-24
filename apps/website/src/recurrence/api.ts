@@ -23,7 +23,30 @@ export interface ApiType {
 
 export const FUNCTIONS: [group: string, functions: ApiFunction[]][] = [
 	[
-		"Check a rule",
+		"Write a series, and check it",
+		[
+			{
+				name: "recurrenceSeries",
+				signature: "(series: RecurrenceSeries<T>): RecurrenceSeries<T>",
+				about:
+					"Gives the same object back, or throws an error that says what’s wrong.",
+			},
+			{
+				name: "recurrenceSeries",
+				signature: "(series: RecurrenceSeriesInZone): RecurrenceSeriesInZone",
+				about:
+					"The same, with a time zone. It doesn’t look up the zone’s name.",
+			},
+			{
+				name: "isRecurrenceSeries",
+				signature:
+					"(v: unknown): v is RecurrenceSeries | RecurrenceSeriesInZone",
+				about: "True for a valid series, such as one from stored JSON.",
+			},
+		],
+	],
+	[
+		"Check only a rule",
 		[
 			{
 				name: "recurrenceRule",

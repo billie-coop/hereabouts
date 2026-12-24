@@ -305,15 +305,15 @@ each thing apps do, one to try, and every function and type.
 
 ```typescript
 import { day } from '@billie-coop/hereabouts/datetime';
-import { recurrenceBetween, recurrenceNext, recurrenceRule, recurrenceRuleToString } from '@billie-coop/hereabouts/recurrence';
+import { recurrenceBetween, recurrenceNext, recurrenceRuleToString, recurrenceSeries } from '@billie-coop/hereabouts/recurrence';
 
 // A class every other Tuesday and Thursday
-const yogaClass = {
+const yogaClass = recurrenceSeries({
   start: day(2027, 1, 5),
-  rule: recurrenceRule({ frequency: 'weekly', interval: 2, byDay: [{ day: 'tu' }, { day: 'th' }] }),
+  rule: { frequency: 'weekly', interval: 2, byDay: [{ day: 'tu' }, { day: 'th' }] },
   removed: ['2027-01-07'], // cancelled
   moved: { '2027-01-19': day(2027, 1, 20) }, // on Wednesday instead
-};
+});
 
 recurrenceNext(yogaClass, day(2027, 1, 5)); // { id: '2027-01-19', start: 2027-01-20 }
 recurrenceBetween(yogaClass, { from: day(2027, 1, 1), count: 3 }); // or before: day(2027, 2, 1)
