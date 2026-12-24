@@ -18,10 +18,12 @@ export interface Day {
 }
 
 // @public
+export type Instant = number;
+
+// @public
 export const isRecurrenceRule: (v: unknown) => v is RecurrenceRule;
 
 // Warning: (ae-unresolved-link) The @link reference could not be resolved: The package "@billie-coop/hereabouts" does not have an export "TimeOfDay"
-// Warning: (ae-unresolved-link) The @link reference could not be resolved: The package "@billie-coop/hereabouts" does not have an export "Instant"
 // Warning: (ae-unresolved-link) The @link reference could not be resolved: The package "@billie-coop/hereabouts" does not have an export "localDateTimeToInstant"
 // Warning: (ae-unresolved-link) The @link reference could not be resolved: The package "@billie-coop/hereabouts" does not have an export "localDateTime"
 // Warning: (ae-unresolved-link) The @link reference could not be resolved: The package "@billie-coop/hereabouts" does not have an export "localDateTimeParse"
@@ -37,6 +39,24 @@ export interface LocalDateTime {
 }
 
 // @public
+export const recurrenceBetween: <T extends Day | LocalDateTime>(series: RecurrenceSeries<T>, range: RecurrenceRange<T>) => RecurrenceDate<T>[];
+
+// @public
+export const recurrenceBetweenInZone: (series: RecurrenceSeriesInZone, range: RecurrenceRange<Instant>) => RecurrenceDateInZone[];
+
+// @public
+export interface RecurrenceDate<T extends Day | LocalDateTime = Day | LocalDateTime> {
+    // (undocumented)
+    readonly start: T;
+}
+
+// @public
+export interface RecurrenceDateInZone extends RecurrenceDate<LocalDateTime> {
+    // (undocumented)
+    readonly instant: Instant;
+}
+
+// @public
 export interface RecurrenceDay {
     // (undocumented)
     readonly day: RecurrenceWeekday;
@@ -46,6 +66,26 @@ export interface RecurrenceDay {
 
 // @public
 export type RecurrenceFrequency = "yearly" | "monthly" | "weekly" | "daily" | "hourly" | "minutely" | "secondly";
+
+// @public
+export const recurrenceNext: <T extends Day | LocalDateTime>(series: RecurrenceSeries<T>, after: T) => RecurrenceDate<T> | undefined;
+
+// @public
+export const recurrenceNextInZone: (series: RecurrenceSeriesInZone, after: Instant) => RecurrenceDateInZone | undefined;
+
+// @public
+export const recurrencePrevious: <T extends Day | LocalDateTime>(series: RecurrenceSeries<T>, before: T) => RecurrenceDate<T> | undefined;
+
+// @public
+export const recurrencePreviousInZone: (series: RecurrenceSeriesInZone, before: Instant) => RecurrenceDateInZone | undefined;
+
+// @public
+export interface RecurrenceRange<T extends Day | LocalDateTime | Instant> {
+    // (undocumented)
+    readonly before: T;
+    // (undocumented)
+    readonly from: T;
+}
 
 // @public
 export interface RecurrenceRule {
@@ -87,6 +127,24 @@ export const recurrenceRuleToString: (rule: RecurrenceRule) => string;
 
 // @public
 export const recurrenceRuleToStringInZone: (rule: RecurrenceRule, zone: string) => string;
+
+// @public
+export interface RecurrenceSeries<T extends Day | LocalDateTime = Day | LocalDateTime> {
+    // (undocumented)
+    readonly rule: RecurrenceRule;
+    // (undocumented)
+    readonly start: T;
+    readonly zone?: undefined;
+}
+
+// @public
+export interface RecurrenceSeriesInZone {
+    // (undocumented)
+    readonly rule: RecurrenceRule;
+    // (undocumented)
+    readonly start: LocalDateTime;
+    readonly zone: string;
+}
 
 // @public
 export type RecurrenceSkip = "omit" | "backward" | "forward";

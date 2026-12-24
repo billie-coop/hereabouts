@@ -671,6 +671,7 @@ Daylight saving is handled in `dayAtTime` only, with Temporal's `disambiguation`
   defaults to skeleton `'jm'` (locale's 12/24 h clock). Both format in UTC internally so the
   output never shifts. `formatInstant` requires a zone.
 - Recurrence rules (every Monday, 3 days before due) stay in apps; the package gives the parts.
+  (Changed since: `/recurrence` has the rules and finds their dates.)
 
 **API:** `day`, `isDay`, `dayParse`, `dayFromString`, `dayToString`, `dayToEpochDay`,
 `dayFromEpochDay`, `dayAdd`, `daySubtract`, `dayUntil`, `dayCompare`, `dayEquals`,

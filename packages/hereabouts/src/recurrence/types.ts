@@ -1,4 +1,4 @@
-import type { Day, LocalDateTime } from "../datetime";
+import type { Day, Instant, LocalDateTime } from "../datetime";
 
 /**
  * How often a rule repeats: the period that `interval` counts.
@@ -46,7 +46,8 @@ export interface RecurrenceDay {
 
 /**
  * How something repeats: every week on Tuesday, or on the last Friday of each month. It says
- * nothing about when the series starts, and it has no time zone: those belong to the series.
+ * nothing about when the series starts, and it has no time zone: those belong to the
+ * {@link RecurrenceSeries}.
  *
  * It's plain data, so it can be written as an object and stored as JSON. {@link recurrenceRule}
  * checks one.
@@ -105,4 +106,72 @@ export interface RecurrenceRule {
 	 * RRULE's UNTIL.
 	 */
 	readonly until?: Day | LocalDateTime;
+}
+
+/**
+ * Something that repeats: its first date, and the rule for the others. An object with more in it,
+ * such as an app's own booking, works too.
+ *
+ * `start` is a {@link Day} for whole days, such as a due date or a birthday, and a
+ * {@link LocalDateTime} in whole seconds for something at a time. It's always the first date, and
+ * a `count` includes it, even when it doesn't fit the rule.
+ *
+ * What the rule leaves out comes from the start: a monthly rule with no days is on the start's day
+ * of the month, at its time. A yearly rule with days of the month but no month is in the start's
+ * month. (RFC 8984 and RFC 5545 agree on that; rrule.js uses every month.)
+ *
+ * @public
+ */
+export interface RecurrenceSeries<
+	T extends Day | LocalDateTime = Day | LocalDateTime,
+> {
+	readonly start: T;
+	readonly rule: RecurrenceRule;
+	/** A series with a zone is a {@link RecurrenceSeriesInZone}, which has its own functions. */
+	readonly zone?: undefined;
+}
+
+/**
+ * A {@link RecurrenceSeries} at a time in a time zone: every Tuesday at 9:00 in Vancouver. The
+ * time on the clock stays the same when the clocks change.
+ *
+ * @public
+ */
+export interface RecurrenceSeriesInZone {
+	readonly start: LocalDateTime;
+	readonly rule: RecurrenceRule;
+	/** An IANA id, such as 'America/Vancouver'. */
+	readonly zone: string;
+}
+
+/**
+ * One of the dates of a series. `start` is the same kind of value as the start of the series.
+ *
+ * @public
+ */
+export interface RecurrenceDate<
+	T extends Day | LocalDateTime = Day | LocalDateTime,
+> {
+	readonly start: T;
+}
+
+/**
+ * One of the dates of a series with a time zone: `start` is what the clocks there show, and
+ * `instant` is the moment.
+ *
+ * @public
+ */
+export interface RecurrenceDateInZone extends RecurrenceDate<LocalDateTime> {
+	readonly instant: Instant;
+}
+
+/**
+ * Where to look for dates: from `from`, included, up to `before`, which isn't. So one week's
+ * `before` is the next week's `from`, and no date is in both.
+ *
+ * @public
+ */
+export interface RecurrenceRange<T extends Day | LocalDateTime | Instant> {
+	readonly from: T;
+	readonly before: T;
 }

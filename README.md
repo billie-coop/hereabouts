@@ -77,7 +77,7 @@ and from a subpath is the same function.
 |---|---|
 | `@billie-coop/hereabouts` | locale data and the locale functions (number, currency, unit, date and list formatting, display names, calendars), plus everything in `/datetime`, `/decimal`, `/messageformat`, `/plurals`, `/language-tag`, `/locale`, `/locale-matcher`; the [convenience object](#the-convenience-object) |
 | `@billie-coop/hereabouts/datetime` | `Day`, `TimeOfDay`, instants, zones |
-| `@billie-coop/hereabouts/recurrence` | [rules for repeating dates](#recurrence-rules), and RRULE text |
+| `@billie-coop/hereabouts/recurrence` | [rules for repeating dates](#recurrence-rules), their dates, and RRULE text |
 | `@billie-coop/hereabouts/decimal` | arbitrary precision decimals and rationals |
 | `@billie-coop/hereabouts/timezone` | the IANA time zone database (`tz*`, `setTimeZoneData`) |
 | `@billie-coop/hereabouts/messageformat` | ICU message formatting and the translator |
@@ -297,8 +297,8 @@ numbers; the zone functions add the time zone database (about 32 KB). Moving fro
 
 ## Recurrence rules
 
-`@billie-coop/hereabouts/recurrence` has the rule for something that repeats, as plain data, and
-reads and writes it as RRULE text, the form calendar apps use. It doesn't find the dates yet.
+`@billie-coop/hereabouts/recurrence` has the rule for something that repeats, as plain data. It
+finds the dates, and reads and writes the rule as RRULE text, the form calendar apps use.
 
 ```typescript
 import { day } from '@billie-coop/hereabouts/datetime';
@@ -320,6 +320,58 @@ A rule has no time zone, and says nothing about when the series starts. It can b
 or as its text. Rules that mean the same because only the order of a list differs, or a default
 such as `interval: 1` is spelled out, have the same text.
 
+### Finding the dates
+
+A start and a rule make a series. The start is a `Day` for whole days, or a `LocalDateTime` for
+something at a time, and you ask with, and get back, the same kind of value:
+
+```typescript
+import { day } from '@billie-coop/hereabouts/datetime';
+import { recurrenceBetween, recurrenceNext, recurrencePrevious } from '@billie-coop/hereabouts/recurrence';
+
+// The last day of every month
+const rent = { start: day(2026, 1, 31), rule: recurrenceRule({ frequency: 'monthly', byMonthDay: [-1] }) };
+
+recurrenceNext(rent, day(2026, 2, 28)); // { start: 2026-03-31 }, the first after that day
+recurrencePrevious(rent, day(2026, 2, 28)); // { start: 2026-01-31 }, the last before it
+recurrenceBetween(rent, { from: day(2026, 2, 28), before: day(2026, 4, 30) });
+// [{ start: 2026-02-28 }, { start: 2026-03-31 }], with `from` and without `before`
+```
+
+When there are no more, next and previous give `undefined`. Dates are worked out as you ask for
+them, so a series that started 20 years ago is quick too.
+
+For a time in a time zone, use the functions that end in `InZone`. They take instants, and give
+both what the clocks show and the instant:
+
+```typescript
+import { day, localDateTime, timeOfDay } from '@billie-coop/hereabouts/datetime';
+import { recurrenceNextInZone } from '@billie-coop/hereabouts/recurrence';
+
+const walk = {
+  start: localDateTime(day(2026, 12, 1), timeOfDay(9)),
+  rule: recurrenceRule({ frequency: 'weekly' }),
+  zone: 'America/Vancouver',
+};
+recurrenceNextInZone(walk, Date.now());
+// { start: 2026-12-29T09:00:00, instant: 1798560000000 }
+```
+
+- The start is always the first date, and `count` includes it, even when it doesn't fit the rule.
+- What the rule leaves out comes from the start: `{ frequency: 'weekly' }` from a Tuesday is every
+  Tuesday. A yearly rule with days of the month and no month is in the start's month, as RFC 8984
+  says; rrule.js uses every month.
+- Dates that don't exist, such as 31 April, are left out and not counted. `skip: 'backward'` or
+  `'forward'` moves them to the day before or after.
+- When the clocks change, 9:00 stays 9:00. A time that's skipped moves forward by the gap (2:30
+  becomes 3:30), and one that happens twice is the first one.
+- An `until` that is a `Day` includes all of that day. When the start is a `Day`, hours, minutes
+  and seconds in the rule are ignored, and an hourly rule or finer is an error.
+- Dates are only found in the Gregorian calendar, up to the year 9999. Another one, such as
+  `rscale: 'hebrew'`, throws a `RangeError` that says it's not supported.
+
+### Checking, storing and RRULE text
+
 **Checking.** `recurrenceRule` returns the rule, or throws a `RangeError` that says what's wrong:
 `byWeekNo needs a yearly rule, and this one is monthly`. `isRecurrenceRule` gives true or false, and
 `recurrenceRuleParse` gives `undefined` for text that isn't a valid rule. Reading accepts what has
@@ -327,7 +379,7 @@ one meaning (lower case, a leading `RRULE:`, spaces around the parts) and refuse
 to ignore or guess, such as a part it doesn't know or one given twice.
 
 **Other calendars.** A rule can name any calendar, such as `rscale: 'hebrew'`, and have leap months,
-so that none is lost when you store it.
+so that none is lost when you store it, though only Gregorian dates can be found.
 
 **until** is the same kind of value as the start of the series: a `Day` for whole days, or a
 `LocalDateTime` for a series with a time. RRULE text has it in UTC when the start has a time zone
@@ -355,7 +407,8 @@ const again = { ...rule, until: rule.until && localDateTimeToString(rule.until a
 
 It always has a time there, so give a `Day` one first: `localDateTime(rule.until, timeOfDay(0))`.
 
-Rules and RRULE text are about 4.2 KB min+gzip, or 37 KB with the functions that take a zone.
+Finding dates is about 5.5 KB min+gzip, and rules and RRULE text about 4.2 KB, or 7.3 KB together.
+The functions that take a zone add the time zone database: about 40 KB for everything.
 
 ## Time zone data
 
@@ -608,7 +661,7 @@ no `.format`. Pass them to functions instead: `dateAdd(date, { day: 1 })`,
 - Arbitrary precision decimal and rational math.
 - `Day`, `TimeOfDay` and instants with explicit IANA time zones, and date, interval and relative
   time formatting. Gregorian, ISO-8601, Japanese, Persian and Buddhist calendars.
-- Rules for repeating dates, checked, to and from RRULE text.
+- Rules for repeating dates: their dates, with or without a time zone, and RRULE text.
 - The IANA time zone database, with aliases and deprecated ids resolved.
 - Cardinal, ordinal and range plural rules.
 - ICU message formatting, and a translator for an app's own text.

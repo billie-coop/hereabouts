@@ -32,11 +32,12 @@ if no module has import-time side effects.
 | `days.js` | day math only (`/datetime`), no zone | 2.4 KB | **1.2 KB** | | |
 | `local-date-times.js` | local date-times, nth weekdays, week numbers, no zone | 5.4 KB | **2.2 KB** | | |
 | `recurrence-rules.js` | check a recurrence rule, read and write RRULE text (`/recurrence`), no zone | 10.8 KB | **4.2 KB** | | |
+| `recurrence-dates.js` | find the dates of a recurrence rule (`/recurrence`), no zone | 14.6 KB | **5.7 KB** | | |
 | `convenience.js` | convenience object (`cldrFramework().get('en').Numbers...`) | 331.9 KB | 106.2 KB | | |
 | `side-effects-probe.js` | only `cldrVersion()` | 0.03 KB | | | |
 
-The two day entries were added and measured on 2026-12-23, and `recurrence-rules.js` on
-2026-12-24.
+The two day entries were added and measured on 2026-12-23, and the two
+recurrence entries on 2026-12-24.
 
 The 2026-11-03 measurement had 107.2 KB / 41.7 KB for numbers. Part of the difference is the
 locale data modules: assembling a locale from them needs the section tables
@@ -46,8 +47,8 @@ before minifying) and the code in `core/resource/`, in place of the resource pac
 
 Notes:
 
-- `days.js`, `local-date-times.js` and `recurrence-rules.js` use no zone, so none may have the time
-  zone database in it (about 32 KB gzipped). `MODULES=20` shows what is in each.
+- `days.js`, `local-date-times.js` and the two recurrence entries use no zone, so none may have the
+  time zone database in it (about 32 KB gzipped). `MODULES=20` shows what is in each.
 - In 1.x every entry ships the whole library: the `Calendars`/`Numbers`/... classes reference
   everything, and the packages are not marked side-effect free (and can't be: the default
   schema config is installed by an import side effect).
