@@ -29,6 +29,7 @@ the files change only when behavior or inputs change.
 | `unit-converter.json` | unit conversion over exact factors |
 | `timezone.json` | the tz database: UTC and wall time lookups, every transition |
 | `datetime.json` | days, week numbers, times of day, local date-times, instants and zones |
+| `recurrence.json` | rule validation, RRULE parsing and writing with and without a zone |
 | `core-numbers.json` | resource packs, schema, number and currency formatting |
 | `core-units.json` | unit formatting |
 | `core-calendars.json` | calendar systems: fields, math, differences, week rules, metazones |

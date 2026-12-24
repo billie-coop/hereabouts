@@ -7,6 +7,7 @@ pub const decimal = @import("decimal/decimal.zig");
 pub const rational = @import("decimal/rational.zig");
 pub const timezone = @import("timezone/timezone.zig");
 pub const datetime = @import("datetime/datetime.zig");
+pub const recurrence = @import("recurrence/recurrence.zig");
 pub const plurals = @import("plurals/plurals.zig");
 pub const messageformat = @import("messageformat/messageformat.zig");
 pub const language_tag = @import("language_tag/language_tag.zig");
