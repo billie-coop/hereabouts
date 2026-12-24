@@ -56,6 +56,12 @@
 			"module": "./dist/esm/datetime/index.js",
 			"default": "./dist/cjs/datetime.js"
 		},
+		"./recurrence": {
+			"@billie-coop/source": "./src/recurrence/index.ts",
+			"types": "./dist/types/recurrence/index.d.ts",
+			"module": "./dist/esm/recurrence/index.js",
+			"default": "./dist/cjs/recurrence.js"
+		},
 		"./timezone": {
 			"@billie-coop/source": "./src/timezone/index.ts",
 			"types": "./dist/types/timezone/index.d.ts",
@@ -125,6 +131,9 @@
 			],
 			"datetime": [
 				"./dist/types/datetime/index.d.ts"
+			],
+			"recurrence": [
+				"./dist/types/recurrence/index.d.ts"
 			],
 			"timezone": [
 				"./dist/types/timezone/index.d.ts"

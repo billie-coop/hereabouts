@@ -20,11 +20,16 @@ import {
 	translate,
 } from "@billie-coop/hereabouts/messageformat";
 import { getPluralRules } from "@billie-coop/hereabouts/plurals";
+import {
+	type RecurrenceRule,
+	recurrenceRuleToString,
+} from "@billie-coop/hereabouts/recurrence";
 import { setTimeZoneData, tzZoneIds } from "@billie-coop/hereabouts/timezone";
 import { convertUnits } from "@billie-coop/hereabouts/unit-converter";
 
 const sum: Decimal = decimalAdd(decimal("0.1"), "0.2");
 const due: Day | undefined = dayFromString("2026-01-31");
+const weekly: RecurrenceRule = { frequency: "weekly", until: due };
 const en = {
 	"{n} items": "{n, plural, one {# item} other {# items}}",
 	Save: "Save",
@@ -37,6 +42,7 @@ const fw = createFramework({ data: [de] });
 const fmt = (l: LocaleData) => formatDecimal(l, sum);
 export const all = [
 	due && dayAdd(due, { days: 1 }),
+	recurrenceRuleToString(weekly),
 	s,
 	fw,
 	fmt,
