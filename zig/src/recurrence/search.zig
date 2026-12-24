@@ -10,6 +10,7 @@ const day_ms = clock.day_ms;
 pub const end = (calendar.last_day + 1) * day_ms;
 pub const Error = rules.RuleError || dt.Error || error{
     InvalidSeriesDate,
+    InvalidRecurrenceId,
     UnsupportedCalendar,
     TimeRequired,
     InvalidRange,
@@ -31,6 +32,16 @@ pub fn checkDate(date: anytype) Error!void {
     const day = if (@TypeOf(date) == dt.Day) date else date.day;
     if (!dt.isDay(day) or day.year < 0 or day.year > 9999) return error.InvalidSeriesDate;
     if (@TypeOf(date) != dt.Day and (!dt.isTimeOfDay(date.time) or date.time.millis != 0)) return error.InvalidSeriesDate;
+}
+
+pub fn checkSeries(start: anytype, rule: rules.RecurrenceRule) Error!void {
+    _ = try rules.RecurrenceRule.init(rule);
+    try checkDate(start);
+    if (!rules.isGregorian(rule.rscale)) return error.UnsupportedCalendar;
+    if (@TypeOf(start) == dt.Day) switch (rule.frequency) {
+        .hourly, .minutely, .secondly => return error.TimeRequired,
+        else => {},
+    };
 }
 
 fn gcd(a: i64, b: i64) i64 {
@@ -102,15 +113,10 @@ pub const Search = struct {
     count: Count,
 
     pub fn init(start: anytype, original: rules.RecurrenceRule) Error!Search {
-        var rule = try rules.RecurrenceRule.init(original);
-        try checkDate(start);
-        if (!rules.isGregorian(rule.rscale)) return error.UnsupportedCalendar;
+        try checkSeries(start, original);
+        var rule = original;
         const first = try wall(start);
         if (@TypeOf(start) == dt.Day) {
-            switch (rule.frequency) {
-                .hourly, .minutely, .secondly => return error.TimeRequired,
-                else => {},
-            }
             rule.by_hour = null;
             rule.by_minute = null;
             rule.by_second = null;
