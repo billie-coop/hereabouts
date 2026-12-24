@@ -61,17 +61,19 @@ const list = (start: string, rule: string, most = 6): string[] => {
 
 describe("a point exactly on a date", () => {
 	const rent = series("2026-01-31", "FREQ=MONTHLY;BYMONTHDAY=-1");
-	const walk = series("2026-12-01T09:00", "FREQ=WEEKLY");
+	const meeting = series("2026-12-01T09:00", "FREQ=WEEKLY");
 
 	test("next is after it, previous is before it", () => {
 		expect(next(rent, "2026-02-27")).toBe("2026-02-28");
 		expect(next(rent, "2026-02-28")).toBe("2026-03-31");
 		expect(previous(rent, "2026-03-01")).toBe("2026-02-28");
 		expect(previous(rent, "2026-02-28")).toBe("2026-01-31");
-		expect(next(walk, "2026-12-08T08:59:59.999")).toBe("2026-12-08T09:00");
-		expect(next(walk, "2026-12-08T09:00")).toBe("2026-12-15T09:00");
-		expect(previous(walk, "2026-12-08T09:00:00.001")).toBe("2026-12-08T09:00");
-		expect(previous(walk, "2026-12-08T09:00")).toBe("2026-12-01T09:00");
+		expect(next(meeting, "2026-12-08T08:59:59.999")).toBe("2026-12-08T09:00");
+		expect(next(meeting, "2026-12-08T09:00")).toBe("2026-12-15T09:00");
+		expect(previous(meeting, "2026-12-08T09:00:00.001")).toBe(
+			"2026-12-08T09:00",
+		);
+		expect(previous(meeting, "2026-12-08T09:00")).toBe("2026-12-01T09:00");
 	});
 
 	test("the start is a date like the others", () => {
@@ -446,7 +448,7 @@ test("a series is only read", () => {
 	});
 	// It can have more in it, such as an app's own booking.
 	const booking = Object.freeze({
-		title: "Walk",
+		title: "Team meeting",
 		start: Object.freeze(read("2026-01-01T09:00")),
 		rule,
 	});

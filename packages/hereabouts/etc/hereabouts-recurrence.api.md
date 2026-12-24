@@ -45,7 +45,18 @@ export const recurrenceBetween: <T extends Day | LocalDateTime>(series: Recurren
 export const recurrenceBetweenInZone: (series: RecurrenceSeriesInZone, range: RecurrenceRange<Instant>) => RecurrenceDateInZone[];
 
 // @public
+export interface RecurrenceChanges<T extends Day | LocalDateTime = Day | LocalDateTime> {
+    readonly added?: readonly T[];
+    readonly moved?: {
+        readonly [id: string]: T;
+    };
+    readonly removed?: readonly string[];
+}
+
+// @public
 export interface RecurrenceDate<T extends Day | LocalDateTime = Day | LocalDateTime> {
+    // (undocumented)
+    readonly id: string;
     // (undocumented)
     readonly start: T;
 }
@@ -129,7 +140,7 @@ export const recurrenceRuleToString: (rule: RecurrenceRule) => string;
 export const recurrenceRuleToStringInZone: (rule: RecurrenceRule, zone: string) => string;
 
 // @public
-export interface RecurrenceSeries<T extends Day | LocalDateTime = Day | LocalDateTime> {
+export interface RecurrenceSeries<T extends Day | LocalDateTime = Day | LocalDateTime> extends RecurrenceChanges<T> {
     // (undocumented)
     readonly rule: RecurrenceRule;
     // (undocumented)
@@ -138,7 +149,7 @@ export interface RecurrenceSeries<T extends Day | LocalDateTime = Day | LocalDat
 }
 
 // @public
-export interface RecurrenceSeriesInZone {
+export interface RecurrenceSeriesInZone extends RecurrenceChanges<LocalDateTime> {
     // (undocumented)
     readonly rule: RecurrenceRule;
     // (undocumented)

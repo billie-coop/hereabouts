@@ -6,7 +6,8 @@ import {
 } from "../datetime";
 import type { Instant } from "../datetime";
 import { checkInstant, MAX_INSTANT, wallToInstant } from "../datetime/zone";
-import { MS_PER_DAY, searchSeries, sortedSet } from "./search";
+import { type Found, idToString, searchChanged } from "./changes";
+import { invalidSeries, MS_PER_DAY, type Search, searchSeries } from "./search";
 import {
 	type Convert,
 	readRule,
@@ -106,50 +107,55 @@ const pointOf = (instant: Instant): Instant => {
 };
 
 /** Looks for the dates of a series, by instant. */
-const searchInZone = (series: RecurrenceSeriesInZone) => {
+const searchInZone = (series: RecurrenceSeriesInZone): Search<Found> => {
 	const search = searchSeries(series);
 	const zone = timeZoneId(series.zone);
 	if (!series.start.time) {
-		throw new RangeError(
-			"Invalid recurrence series: the start is a day, which is the same in every zone, so use the function whose name doesn't end in InZone",
+		throw invalidSeries(
+			"the start is a day, which is the same in every zone, so use the function whose name doesn't end in InZone",
 		);
 	}
 	const toInstant = (wall: number) => wallToInstant(wall, zone, "compatible");
 
-	const between = (from: Instant, before: Instant): Instant[] => {
-		const walls = search.between(
-			wallsAround(zone, from)[0],
-			wallsAround(zone, before)[1],
-		);
-		// Two dates can be at the same instant: 2:00 is skipped and becomes 3:00. Only one is kept,
-		// the one that is at 3:00 anyway. (An id for it has to come from that one too.)
-		return sortedSet(
-			walls.map(toInstant).filter((t) => t >= from && t < before),
-		);
-	};
+	const between = (from: Instant, before: Instant): Found[] =>
+		search
+			.between(wallsAround(zone, from)[0], wallsAround(zone, before)[1])
+			.map((id): Found => ({ id, at: toInstant(id) }))
+			.filter((d) => d.at >= from && d.at < before)
+			// Two dates can be at the same instant: 2:00 is skipped and becomes 3:00. Only one is
+			// kept, the one that is at 3:00 anyway, which is the later one on the clock.
+			.sort((a, b) => a.at - b.at || b.id - a.id)
+			.filter((d, i, all) => !i || d.at !== all[i - 1].at);
 
-	return {
+	const rule: Search<Found> = {
 		between,
 
-		next: (after: Instant): Instant | undefined => {
+		next: (after) => {
 			// This one is later for sure. One that a clock change moved can still be sooner.
 			const wall = search.next(wallsAround(zone, after)[1]);
 			const to = wall === undefined ? after + MS_PER_DAY : toInstant(wall);
 			return between(after + 1, to + 1)[0];
 		},
 
-		previous: (before: Instant): Instant | undefined => {
+		previous: (before) => {
 			const wall = search.previous(wallsAround(zone, before)[0]);
 			const from = wall === undefined ? before - MS_PER_DAY : toInstant(wall);
 			return between(from, before).pop();
 		},
-
-		dateAt: (instant: Instant): RecurrenceDateInZone => ({
-			start: localDateTimeFromInstant(instant, zone),
-			instant,
-		}),
 	};
+	// Those two dates are one before any change. Otherwise, removing the date at 3:00 would leave
+	// the other one there.
+	return searchChanged(series, rule, toInstant);
 };
+
+const dateOf = (
+	{ zone }: RecurrenceSeriesInZone,
+	{ id, at }: Found,
+): RecurrenceDateInZone => ({
+	id: idToString(id, false),
+	start: localDateTimeFromInstant(at, zone),
+	instant: at,
+});
 
 /**
  * The first date of a series after an instant, such as `Date.now()`, or undefined if there are no
@@ -162,8 +168,16 @@ const searchInZone = (series: RecurrenceSeriesInZone) => {
  *
  * - A time that is skipped moves forward by the length of the gap: 2:30 becomes 3:30.
  * - A time that happens twice is the first one.
- * - Two dates that are then at the same time come out once, and a `count` counts both. An hourly
- *   rule has nothing at 2:00 when that's skipped, only its date at 3:00.
+ * - Two dates of the rule that are then at the same time come out once, and a `count` counts both.
+ *   An hourly rule has nothing at 2:00 when that's skipped, only its date at 3:00.
+ *
+ * `start` is what the clocks show, and `id` has the time from before a clock change moved it: 2:30
+ * for the date at 3:30. Show `start`, and use `id` to remove or move the date, or to keep something
+ * with it.
+ *
+ * Dates that were added, removed or moved are taken into account like in {@link recurrenceNext}.
+ * So when one was moved onto another, this gives only the first by id, and
+ * {@link recurrenceBetweenInZone} gives both.
  *
  * Throws a RangeError for an unknown zone, and for a series that starts on a day: that's the same
  * day in every zone, so use {@link recurrenceNext}, with `dayToday` for today.
@@ -174,14 +188,14 @@ export const recurrenceNextInZone = (
 	series: RecurrenceSeriesInZone,
 	after: Instant,
 ): RecurrenceDateInZone | undefined => {
-	const search = searchInZone(series);
-	const instant = search.next(pointOf(after));
-	return instant === undefined ? instant : search.dateAt(instant);
+	const d = searchInZone(series).next(pointOf(after));
+	return d && dateOf(series, d);
 };
 
 /**
- * The last date of a series before an instant, or undefined if that's before the start. A date
- * exactly at `before` isn't it. Otherwise it's like {@link recurrenceNextInZone}.
+ * The last date of a series before an instant, or undefined if there is none. A date exactly at
+ * `before` isn't it. Of two at the same time, it gives only the last by id. Otherwise it's like
+ * {@link recurrenceNextInZone}.
  *
  * @public
  */
@@ -189,9 +203,8 @@ export const recurrencePreviousInZone = (
 	series: RecurrenceSeriesInZone,
 	before: Instant,
 ): RecurrenceDateInZone | undefined => {
-	const search = searchInZone(series);
-	const instant = search.previous(pointOf(before));
-	return instant === undefined ? instant : search.dateAt(instant);
+	const d = searchInZone(series).previous(pointOf(before));
+	return d && dateOf(series, d);
 };
 
 /**
@@ -204,9 +217,7 @@ export const recurrencePreviousInZone = (
 export const recurrenceBetweenInZone = (
 	series: RecurrenceSeriesInZone,
 	range: RecurrenceRange<Instant>,
-): RecurrenceDateInZone[] => {
-	const search = searchInZone(series);
-	return search
+): RecurrenceDateInZone[] =>
+	searchInZone(series)
 		.between(pointOf(range.from), pointOf(range.before))
-		.map(search.dateAt);
-};
+		.map((d) => dateOf(series, d));

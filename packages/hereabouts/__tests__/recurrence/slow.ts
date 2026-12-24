@@ -295,3 +295,38 @@ export const slowDates = (
 	}
 	return all.slice(0, count || Infinity).filter((t) => t <= horizon);
 };
+
+/** A date and its id. `at` is an instant in a zone, and the wall clock time without one. */
+export interface SlowDate {
+	readonly id: number;
+	readonly at: number;
+}
+
+/** Changes to a series, with every date and id as a wall clock time. */
+export interface SlowChanges {
+	readonly added: readonly number[];
+	readonly removed: readonly number[];
+	readonly moved: readonly (readonly [id: number, to: number])[];
+}
+
+/** The dates after the changes, which are made one after the other to the whole list. */
+export const slowChanged = (
+	dates: readonly SlowDate[],
+	{ added, removed, moved }: SlowChanges,
+	toAt: (wall: number) => number,
+): SlowDate[] => {
+	// RFC 5545, section 3.8.5.2: "Duplicate instances are ignored."
+	const extra = [...new Set(added)]
+		.filter((id) => !dates.some((d) => d.id === id))
+		.map((id) => ({ id, at: toAt(id) }));
+	return (
+		[...dates, ...extra]
+			// Section 3.8.5.1: excluded dates "take precedence over those specified by inclusion"
+			.filter((d) => !removed.includes(d.id))
+			.map((d) => {
+				const move = moved.find(([id]) => id === d.id);
+				return move ? { id: d.id, at: toAt(move[1]) } : d;
+			})
+			.sort((a, b) => a.at - b.at || a.id - b.id)
+	);
+};

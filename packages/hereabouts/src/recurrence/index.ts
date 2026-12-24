@@ -8,6 +8,7 @@ export {
 	recurrenceRuleToString,
 } from "./text";
 export {
+	RecurrenceChanges,
 	RecurrenceDate,
 	RecurrenceDateInZone,
 	RecurrenceDay,
